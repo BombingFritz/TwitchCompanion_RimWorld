@@ -230,3 +230,142 @@ namespace TwitchCompanion.RimWorld.Core
             !lastBuildUtc.HasValue || nowUtc - lastBuildUtc.Value >= interval;
     }
 }
+
+namespace TwitchCompanion.RimWorld.Core
+{
+    /// <summary>
+    /// ENTWURF gegen den Vertragsentwurf von Server-Issue #98 (Übergabe der Server-Session, 30.11.2026): Antwort von
+    /// <c>POST /api/kartei/rimworld</c>.
+    /// </summary>
+    public sealed class KarteiReply
+    {
+        public bool Accepted;
+        /// <summary>„scheduled“ oder „unchanged“ bei Annahme.</summary>
+        public string Status;
+        public DateTime? NextPublishAt;
+        /// <summary>Grund einer Ablehnung: <c>invalid</c>, <c>forbidden</c>, <c>disabled</c>, <c>not_configured</c>; eigene: <c>not_supported</c>, <c>unreachable</c>, <c>http_…</c>.</summary>
+        public string Reason;
+        public string Error;
+
+        public static KarteiReply Parse(int status, string body, string transportError = null)
+        {
+            var r = new KarteiReply();
+            if (status == 0) { r.Reason = "unreachable"; r.Error = transportError; return r; }
+            Dictionary<string, object> o = Json.TryParseObject(body);
+            if (status == 404 && (o == null || !o.ContainsKey("reason"))) { r.Reason = "not_supported"; return r; }
+            if (status == 200 && o != null && Json.GetBool(o, "ok"))
+            {
+                r.Accepted = true;
+                r.Status = Json.GetString(o, "status");
+                r.NextPublishAt = Json.GetTime(o, "nextPublishAt");
+                return r;
+            }
+            r.Reason = Json.GetString(o, "reason")
+                ?? (status == 413 || status == 415 || status == 400 ? "invalid" : status == 403 ? "forbidden" : "http_" + status);
+            r.Error = Json.GetString(o, "error");
+            return r;
+        }
+
+        /// <summary>Denselben Stand später erneut senden? Nur, wenn es am Weg lag (nicht erreichbar, Modul aus, älterer Server), nicht am Inhalt.</summary>
+        public bool RetrySameContent =>
+            !Accepted && (Reason == "unreachable" || Reason == "disabled" || Reason == "not_configured" || Reason == "not_supported" || (Reason ?? string.Empty).StartsWith("http_5"));
+
+        public string Describe()
+        {
+            if (Accepted)
+                return Status == "unchanged" ? "unverändert, nichts zu veröffentlichen"
+                    : "angenommen" + (NextPublishAt.HasValue ? ", geht um " + NextPublishAt.Value.ToLocalTime().ToString("HH:mm") + " raus" : string.Empty);
+            switch (Reason)
+            {
+                case "not_supported": return "der Server kennt den Endpunkt noch nicht (Server-Issue #98)";
+                case "unreachable": return "Server nicht erreichbar";
+                case "disabled": return "Stream-Kartei im Server ausgeschaltet";
+                case "not_configured": return "Stream-Kartei im Server nicht eingerichtet (Token oder Repository fehlt)";
+                case "forbidden": return "Server lehnt ab (nicht lokal)";
+                case "invalid": return "Server lehnt den Stand ab: " + Error;
+                default: return "nicht angenommen (" + Reason + (string.IsNullOrEmpty(Error) ? string.Empty : ": " + Error) + ")";
+            }
+        }
+    }
+
+    /// <summary>Prüft den Körper vor dem Senden nach den Pflichtfeldern des Vertragsentwurfs (Server-Issue #98).</summary>
+    public static class KarteiValidation
+    {
+        public const int MaxBytes = 256 * 1024;
+
+        /// <summary><c>null</c>, wenn der Körper passt, sonst ein kurzer Grund.</summary>
+        public static string Check(string body)
+        {
+            if (string.IsNullOrEmpty(body)) return "leer";
+            if (Encoding.UTF8.GetByteCount(body) > MaxBytes) return "größer als 256 KB";
+            Dictionary<string, object> o = Json.TryParseObject(body);
+            if (o == null) return "kein JSON-Objekt";
+            Dictionary<string, object> pawns = Json.GetObject(o, "pawns"), colony = Json.GetObject(o, "colony");
+            if (pawns == null || colony == null) return "pawns und colony erwartet";
+            foreach (var (part, name) in new[] { (pawns, "pawns"), (colony, "colony") })
+            {
+                if (Json.GetNumber(part, "schemaVersion") != 1) return name + ".schemaVersion muss 1 sein";
+                if (Json.GetString(part, "game") != "rimworld") return name + ".game muss rimworld sein";
+            }
+            foreach (string list in new[] { "colonists", "deceased" })
+            {
+                List<object> items = Json.GetArray(pawns, list);
+                if (items == null) return "pawns." + list + " fehlt";
+                foreach (object item in items)
+                {
+                    if (!(item is Dictionary<string, object> p)) return "pawns." + list + ": Eintrag ist kein Objekt";
+                    if (string.IsNullOrWhiteSpace(Json.GetString(p, "name"))) return "pawns." + list + ": name fehlt";
+                    if (p.TryGetValue("linkedUserId", out object id) && id != null && !(id is string s && IsDigits(s)))
+                        return "pawns." + list + ": linkedUserId nur Ziffern";
+                }
+            }
+            return null;
+        }
+
+        public static bool IsDigits(string s) => !string.IsNullOrEmpty(s) && s.All(char.IsDigit);
+
+        /// <summary>Twitch-ID aus der Plattform-ID von RICS („twitch:123“); nur Ziffern, sonst <c>null</c>.</summary>
+        public static string UserIdFromPlatformId(string platformId)
+        {
+            if (string.IsNullOrEmpty(platformId)) return null;
+            int i = platformId.IndexOf(':');
+            if (i <= 0 || !platformId.Substring(0, i).Equals("twitch", StringComparison.OrdinalIgnoreCase)) return null;
+            string id = platformId.Substring(i + 1);
+            return IsDigits(id) ? id : null;
+        }
+    }
+}
+
+namespace TwitchCompanion.RimWorld.Core
+{
+    /// <summary>
+    /// Wann ein Stand (erneut) rausgeht: nur bei geändertem Fingerabdruck, nach einem Fehler am Weg erneut, nach einem neuen <c>hello</c>
+    /// auch unverändert (der Server hält den Stand nur im Arbeitsspeicher). Reine Logik, im Hauptthread benutzt.
+    /// </summary>
+    public sealed class KarteiSendGate
+    {
+        public string LastFingerprint { get; private set; }
+        /// <summary>Takt überspringen und sofort bauen (nach <c>hello</c>).</summary>
+        public bool BuildNow { get; private set; }
+
+        /// <summary><c>true</c>: Stand weitergeben und als weitergegeben merken.</summary>
+        public bool TryTake(string fingerprint, bool force)
+        {
+            BuildNow = false;
+            if (!force && fingerprint == LastFingerprint) return false;
+            LastFingerprint = fingerprint;
+            return true;
+        }
+
+        public void OnReply(string fingerprint, KarteiReply reply)
+        {
+            if (reply.RetrySameContent && fingerprint == LastFingerprint) LastFingerprint = null;
+        }
+
+        public void OnHello()
+        {
+            LastFingerprint = null;
+            BuildNow = true;
+        }
+    }
+}

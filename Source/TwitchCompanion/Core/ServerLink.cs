@@ -36,7 +36,7 @@ namespace TwitchCompanion.RimWorld.Core
     public sealed class PollResultEvent { public PollResult Result; }
     public sealed class RaidEvent { public RaidInfo Raid; }
     /// <summary>Antwort auf das Senden des Kartei-Stands (ENTWURF gegen den vorgeschlagenen Endpunkt, Server-Issue #98).</summary>
-    public sealed class KarteiSendEvent { public int Status; public string Reason; public string Error; public string Fingerprint; }
+    public sealed class KarteiSendEvent { public KarteiReply Reply; public string Fingerprint; }
 
     /// <summary>
     /// Verbindung nach der Server-Spec „Chat-Brücke“ (Server-Issues #74, #79; gemergt, Server-PR #82):
@@ -180,17 +180,11 @@ namespace TwitchCompanion.RimWorld.Core
             {
                 LinkConfig cfg = SafeConfig();
                 var ev = new KarteiSendEvent { Fingerprint = fingerprint };
-                if (cfg == null || !_connected) ev.Reason = "unreachable";
+                if (cfg == null || !_connected) ev.Reply = KarteiReply.Parse(0, null, "nicht verbunden");
                 else
                 {
                     HttpResult r = Request(Base(cfg) + KarteiPath, "POST", body);
-                    ev.Status = r.Status;
-                    var o = Json.TryParseObject(r.Body);
-                    ev.Reason = r.Status == 200 && o != null && Json.GetBool(o, "ok") ? null
-                        : r.Status == 404 && (o == null || !o.ContainsKey("reason")) ? "not_supported"
-                        : r.Status == 0 ? "unreachable"
-                        : Json.GetString(o, "reason") ?? "http_" + r.Status;
-                    ev.Error = o == null ? r.Error : Json.GetString(o, "error");
+                    ev.Reply = KarteiReply.Parse(r.Status, r.Body, r.Error);
                 }
                 Events.Enqueue(ev);
             });

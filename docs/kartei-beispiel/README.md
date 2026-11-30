@@ -6,7 +6,7 @@ Erfundene Daten im vorgeschlagenen Format (`docs/specs/kartei.md`). Alle Namen s
 |---|---|
 | `rimworld/pawns.json` | Personalakten: 4 Kolonisten, 1 Verstorbener, so wie sie veröffentlicht würden (ohne Twitch-IDs) |
 | `rimworld/colony.json` | Statistik der Kolonie für die Unterseite |
-| `an-den-server.json` | Vorschlag für den Körper von `POST /api/kartei/rimworld`: beide Teile, Personalakten mit `linkedUserId` (hier erfunden: `beispiel-1` …), die der Server vor dem Veröffentlichen entfernt |
+| `an-den-server.json` | Vorschlag für den Körper von `POST /api/kartei/rimworld`: beide Teile, Personalakten mit `linkedUserId` (hier erfunden: `1000001` …, nur Ziffern), die der Server vor dem Veröffentlichen entfernt |
 
 Die Dateien erzeugt die Mod selbst aus `Core/KarteiBeispiel.cs`; der Test `KarteiBeispielTests` prüft, dass sie aktuell sind. Neu erzeugen im Ordner `Source`:
 

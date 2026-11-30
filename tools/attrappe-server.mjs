@@ -11,8 +11,11 @@
 //   GET  /attrappe/status                                                     → Verbindungen, Anmeldungen
 //   POST /attrappe/poll     {votes?:[n,...], status?}  → laufende Abstimmung jetzt beenden (Vorgabe: zufällige Stimmen, COMPLETED)
 //   POST /attrappe/raid     {login, name?, viewers?}   → Ereignis raid an alle Verbindungen
-//   GET  /attrappe/kartei                             → ENTWURF: letzter Kartei-Stand, so wie er veröffentlicht würde (ohne linkedUserId)
-// ENTWURF Stream-Kartei (nicht vereinbart, Server-Issue #98): POST /api/kartei/rimworld {pawns, colony}.
+//   GET  /attrappe/kartei                             → ENTWURF: letzter angenommener und wartender Kartei-Stand, so wie er veröffentlicht würde (ohne linkedUserId)
+//   POST /attrappe/kartei   {mode}                    → ENTWURF: Antwort des Moduls: "ok" (Vorgabe), "disabled", "not_configured", "missing" (404 wie ein älterer Server)
+// ENTWURF Stream-Kartei (Vertragsentwurf von Server-Issue #98, noch nicht gemergt): POST /api/kartei/rimworld {pawns, colony},
+// JSON, höchstens 256 KB, Antworten scheduled/unchanged bzw. invalid/disabled/not_configured; „veröffentlicht“ wird hier nur gespielt,
+// höchstens alle 10 min, ein wartender Stand wird ersetzt.
 // Abstimmung (Teil C, Server-PR #83): POST /api/twitch/poll/start startet eine gespielte Abstimmung; nach durationS
 // kommt poll_result an die Verbindungen des startenden client. Läuft schon eine: 409 poll_active.
 import http from 'node:http';
@@ -32,7 +35,56 @@ let channel = { category: 'RimWorld', categoryChangedAt: new Date(Date.now() - 3
 let active = [];
 let poll = null; // {id, client, title, choices, endsAt, timer}
 let lastPollStart = 0;
-let kartei = null; // ENTWURF: letzter Stand der Stream-Kartei
+let kartei = null; // ENTWURF: letzter angenommener Stand der Stream-Kartei
+let karteiHash = null; // Inhalt ohne Zeitstempel, für „unchanged“
+let karteiMode = 'ok';
+let karteiLastPublish = 0;
+let karteiTimer = null;
+let karteiNextAt = null;
+const KARTEI_GAP_MS = 10 * 60_000;
+const KARTEI_MAX_BYTES = 256 * 1024;
+
+function readRaw(req) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (c) => { size += c.length; if (size <= KARTEI_MAX_BYTES + 1) chunks.push(c); });
+    req.on('end', () => resolve({ size, text: Buffer.concat(chunks).toString('utf8') }));
+  });
+}
+
+// Pflichtfelder laut Vertragsentwurf; null, wenn alles passt.
+function karteiProblem(b) {
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return 'Objekt erwartet';
+  const { pawns, colony } = b;
+  if (!pawns || typeof pawns !== 'object' || !colony || typeof colony !== 'object') return 'pawns und colony erwartet';
+  for (const [name, part] of [['pawns', pawns], ['colony', colony]]) {
+    if (part.schemaVersion !== 1) return `${name}.schemaVersion muss 1 sein`;
+    if (part.game !== 'rimworld') return `${name}.game muss rimworld sein`;
+  }
+  for (const list of ['colonists', 'deceased']) {
+    if (!Array.isArray(pawns[list])) return `pawns.${list} fehlt`;
+    for (const [i, p] of pawns[list].entries()) {
+      if (!p || typeof p !== 'object' || typeof p.name !== 'string' || !p.name.trim()) return `pawns.${list}[${i}].name fehlt`;
+      if (p.linkedUserId != null && !(typeof p.linkedUserId === 'string' && /^\d+$/.test(p.linkedUserId))) return `pawns.${list}[${i}].linkedUserId nur Ziffern`;
+    }
+  }
+  return null;
+}
+
+function karteiContentHash(b) {
+  const { generatedAt: g1, ...pawns } = b.pawns;
+  const { generatedAt: g2, ...colony } = b.colony;
+  return JSON.stringify({ pawns, colony });
+}
+
+function karteiPublish() {
+  karteiTimer = null;
+  karteiNextAt = null;
+  karteiLastPublish = Date.now();
+  if (kartei) kartei.publishedAt = new Date().toISOString();
+  console.log(`[attrappe] Kartei „veröffentlicht“ (gespielt): ${kartei?.pawns.colonists.length} Kolonisten`);
+}
 
 function endPoll(votes, status = 'COMPLETED') {
   if (!poll) return null;
@@ -141,19 +193,44 @@ const handler = async (req, res) => {
     return json(res, 200, { ok: true, pollId: poll.id, startedAt, endsAt });
   }
   if (req.method === 'POST' && path === '/api/kartei/rimworld') {
-    const b = await readBody(req);
-    if (!b || typeof b.pawns !== 'object' || typeof b.colony !== 'object' || !Array.isArray(b.pawns?.colonists) || !Array.isArray(b.pawns?.deceased))
-      return json(res, 400, { ok: false, reason: 'invalid', error: 'pawns.colonists, pawns.deceased und colony erwartet' });
+    if (karteiMode === 'missing') return json(res, 404, { error: 'not found' });
+    if (!(req.headers['content-type'] || '').includes('application/json')) return json(res, 415, { ok: false, reason: 'invalid', error: 'JSON nötig' });
+    const raw = await readRaw(req);
+    if (raw.size > KARTEI_MAX_BYTES) return json(res, 413, { ok: false, reason: 'invalid', error: 'größer als 256 KB' });
+    if (karteiMode === 'disabled' || karteiMode === 'not_configured') return json(res, 503, { ok: false, reason: karteiMode });
+    let b = null;
+    try { b = JSON.parse(raw.text); } catch { b = null; }
+    const problem = karteiProblem(b);
+    if (problem) return json(res, 400, { ok: false, reason: 'invalid', error: problem });
+    const hash = karteiContentHash(b);
+    if (hash === karteiHash) {
+      console.log('[attrappe] Kartei-Stand unverändert');
+      return json(res, 200, { ok: true, status: 'unchanged' });
+    }
+    karteiHash = hash;
     const strip = (p) => { const { linkedUserId, ...rest } = p; return rest; };
     kartei = {
       receivedAt: new Date().toISOString(),
       pawns: { ...b.pawns, colonists: b.pawns.colonists.map(strip), deceased: b.pawns.deceased.map(strip) },
       colony: b.colony,
     };
-    console.log(`[attrappe] Kartei-Stand: ${b.pawns.colonists.length} Kolonisten, ${b.pawns.deceased.length} Verstorbene`);
-    return json(res, 200, { ok: true, queued: true });
+    // Ein wartender Stand wird ersetzt; der Termin bleibt.
+    if (!karteiTimer) {
+      const wait = Math.max(0, karteiLastPublish + KARTEI_GAP_MS - Date.now());
+      karteiNextAt = new Date(Date.now() + wait).toISOString();
+      karteiTimer = setTimeout(karteiPublish, wait);
+    }
+    console.log(`[attrappe] Kartei-Stand: ${b.pawns.colonists.length} Kolonisten, ${b.pawns.deceased.length} Verstorbene, ${raw.size} Bytes, geht um ${karteiNextAt} raus`);
+    return json(res, 200, { ok: true, status: 'scheduled', nextPublishAt: karteiNextAt });
   }
-  if (req.method === 'GET' && path === '/attrappe/kartei') return json(res, kartei ? 200 : 404, kartei || { error: 'noch kein Stand' });
+  if (req.method === 'GET' && path === '/attrappe/kartei') return json(res, kartei ? 200 : 404, kartei ? { ...kartei, nextPublishAt: karteiNextAt } : { error: 'noch kein Stand' });
+  if (req.method === 'POST' && path === '/attrappe/kartei') {
+    const b = (await readBody(req)) || {};
+    if (!['ok', 'disabled', 'not_configured', 'missing'].includes(b.mode)) return json(res, 400, { error: 'mode: ok, disabled, not_configured, missing' });
+    karteiMode = b.mode;
+    console.log(`[attrappe] Kartei-Modus: ${karteiMode}`);
+    return json(res, 200, { mode: karteiMode });
+  }
   if (req.method === 'POST' && path === '/attrappe/poll') {
     const b = (await readBody(req)) || {};
     const r = endPoll(b.votes, b.status || 'COMPLETED');

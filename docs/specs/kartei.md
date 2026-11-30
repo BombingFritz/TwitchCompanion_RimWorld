@@ -58,7 +58,7 @@ Alle Zeitpunkte ISO, Zahlen ohne Einheit. Texte kommen aus dem Spiel (in der Spi
 - `mood`: Stimmung in Prozent; `null` bei Verstorbenen.
 - `relations`: nur zu anderen Menschen der Kolonie, wichtigste Beziehung je Person.
 - `viewerLinked`: Die Figur gehört einem Zuschauer, ohne zu sagen, welchem.
-- An den Server zusätzlich `linkedUserId` (Twitch-ID, nur lokal, siehe oben).
+- An den Server zusätzlich `linkedUserId` (Twitch-ID, nur Ziffern, nur lokal, siehe oben), bei Kolonisten und Verstorbenen. Figuren ohne Twitch-ID aus Ziffern (andere Plattform, unbekannt) bekommen keins.
 
 ### `rimworld/colony.json` – Statistik der Kolonie (Unterseite)
 ```json
@@ -89,9 +89,13 @@ Bei 10 bis 20 Kolonisten etwa 30 bis 60 KB für `pawns.json`, unter 2 KB für `c
 - **Senden an den Server: noch nicht.** Erst nach dem Merge des Server-Vertrags (Serveranforderung), in einem eigenen PR. Der Server wird vorher umfangreich gewartet und umgebaut (Nutzer, 24.11.2026); bis dahin nur Vorarbeiten mit Dummys, am Server nur Issues.
 
 ## Entwurf: Senden (Branch `entwurf/kartei-senden`, nicht mergen vor dem Server-Vertrag)
-- Schalter „ENTWURF: an den Server senden“ (Vorgabe aus, nicht im Stream): Die Mod schickt den Stand an den **vorgeschlagenen** Endpunkt `POST /api/kartei/rimworld` (Körper wie `docs/kartei-beispiel/an-den-server.json`). Nicht angenommen → beim nächsten Takt erneut. Der heutige Server antwortet mit 404 („kennt den Endpunkt noch nicht“).
-- Attrappe `tools/attrappe-server.mjs`: nimmt den Stand an, prüft die Grundform, `GET /attrappe/kartei` zeigt ihn so, wie er veröffentlicht würde (ohne `linkedUserId`).
-- Nach dem Merge des Server-Vertrags: an den vereinbarten Endpunkt und das vereinbarte Antwortformat anpassen, eigener PR.
+Gebaut gegen den **Vertragsentwurf** aus Server-Issue #98 (Übergabe der Server-Session, 30.11.2026). Dieser ist noch nicht auf `main` des Servers und damit kein verfügbarer Vertrag; nach dem Merge wird gegen den gemergten Stand abgeglichen.
+- Schalter „ENTWURF: an den Server senden“ (Vorgabe aus, nicht im Stream): `POST /api/kartei/rimworld`, JSON, nur lokal, ohne Token; Körper `{pawns, colony}` wie `docs/kartei-beispiel/an-den-server.json`.
+- **Vor dem Senden** prüft die Mod die Pflichtfelder des Entwurfs (`schemaVersion` 1 und `game` „rimworld“ in beiden Teilen, `pawns.colonists` und `pawns.deceased` als Listen, jeder Eintrag mit nicht leerem `name`, `linkedUserId` nur Ziffern) und die Grenze von 256 KB. Passt etwas nicht, geht nichts raus; die Einstellungen zeigen den Grund.
+- **Antworten:** `200 {ok:true, status:"scheduled", nextPublishAt}` (angenommen, die Einstellungen zeigen die Uhrzeit) und `200 {ok:true, status:"unchanged"}`. Ablehnungen nach `reason`: `invalid` (400, 413, 415, mit `error`), `forbidden` (403), `disabled` und `not_configured` (503). 404 ohne `reason` heißt: älterer Server ohne den Endpunkt. Unbekannte Zusatzfelder werden ignoriert.
+- **Erneut senden:** Liegt es am Weg (nicht erreichbar, `disabled`, `not_configured`, 404 ohne `reason`, 5xx), geht derselbe Stand beim nächsten Takt erneut raus. Liegt es am Inhalt (`invalid`, `forbidden`), erst nach einer Änderung. Nach einem neuen `hello` der Chat-Brücke (Server neu gestartet, er hält den Stand nur im Arbeitsspeicher) baut und sendet die Mod sofort, auch unverändert.
+- Attrappe `tools/attrappe-server.mjs`: prüft dieselben Pflichtfelder, 413 über 256 KB, 415 ohne JSON, antwortet `scheduled` mit `nextPublishAt` (höchstens alle 10 min, ein wartender Stand wird ersetzt) oder `unchanged`; `POST /attrappe/kartei {mode}` stellt `disabled`, `not_configured` oder `missing` (404) ein. `GET /attrappe/kartei` zeigt den Stand ohne `linkedUserId`.
+- Nach dem Merge des Server-Vertrags: mit dem gemergten Stand abgleichen, gemeinsamer Test, dann den Schalter zum normalen Teil machen.
 
 ## Offen
 - [UNGEKLÄRT] Todesdatum der Verstorbenen.

@@ -20,7 +20,7 @@ namespace TwitchCompanion.RimWorld
     {
         private const string LogPrefix = "[Twitch Companion] ";
         private static DateTime? _lastBuildUtc;
-        private static string _lastFingerprint;
+        private static readonly KarteiSendGate Gate = new KarteiSendGate();
 
         public static string LastResult { get; private set; }
         public static string LastSend { get; private set; }
@@ -28,12 +28,20 @@ namespace TwitchCompanion.RimWorld
         /// <summary>ENTWURF: Antwort des Servers (Hauptthread). Bei Fehlern gilt der Stand als nicht gesendet und geht beim nächsten Takt erneut raus.</summary>
         public static void OnSent(KarteiSendEvent ev)
         {
-            bool ok = ev.Reason == null;
-            if (!ok && ev.Fingerprint == _lastFingerprint) _lastFingerprint = null;
-            LastSend = DateTime.Now.ToString("HH:mm") + ": " + (ok ? "vom Server angenommen"
-                : ev.Reason == "not_supported" ? "der Server kennt den Endpunkt noch nicht (Server-Issue #98)"
-                : "nicht angenommen (" + ev.Reason + (string.IsNullOrEmpty(ev.Error) ? string.Empty : ": " + ev.Error) + ")");
-            if (!ok) Log.Warning(LogPrefix + "Stream-Kartei: " + LastSend);
+            KarteiReply r = ev.Reply;
+            // Am Weg gescheitert (nicht erreichbar, Modul aus, älterer Server): beim nächsten Takt erneut. Am Inhalt gescheitert: erst wieder nach einer Änderung.
+            Gate.OnReply(ev.Fingerprint, r);
+            LastSend = DateTime.Now.ToString("HH:mm") + ": " + r.Describe();
+            if (!r.Accepted) Log.Warning(LogPrefix + "Stream-Kartei: " + LastSend);
+        }
+
+        /// <summary>
+        /// Neues <c>hello</c> der Chat-Brücke (Server neu gestartet oder neu verbunden): Der Server hält einen angenommenen Stand nur im
+        /// Arbeitsspeicher. Daher beim nächsten Takt den aktuellen Stand erneut senden, auch ohne Änderung (Vorschlag der Server-Session, #98).
+        /// </summary>
+        public static void OnHello()
+        {
+            if (Settings.karteiSendDraft) Gate.OnHello();
         }
         public static KarteiSnapshot Last { get; private set; }
 
@@ -47,7 +55,7 @@ namespace TwitchCompanion.RimWorld
         {
             if (!(Settings.karteiPreview || Settings.karteiSendDraft) || Current.Game == null || Find.TickManager == null) return;
             DateTime now = DateTime.UtcNow;
-            if (!KarteiSchedule.IsDue(_lastBuildUtc, now, TimeSpan.FromMinutes(Math.Max(1, Settings.karteiIntervalMinutes)))) return;
+            if (!Gate.BuildNow && !KarteiSchedule.IsDue(_lastBuildUtc, now, TimeSpan.FromMinutes(Math.Max(1, Settings.karteiIntervalMinutes)))) return;
             _lastBuildUtc = now;
             BuildAndWrite(force: false);
         }
@@ -60,13 +68,22 @@ namespace TwitchCompanion.RimWorld
                 KarteiSnapshot s = Build();
                 Last = s;
                 string fingerprint = KarteiJson.Fingerprint(s);
-                if (!force && fingerprint == _lastFingerprint) { LastResult = DateTime.Now.ToString("HH:mm") + ": unverändert"; return; }
-                _lastFingerprint = fingerprint;
+                if (!Gate.TryTake(fingerprint, force)) { LastResult = DateTime.Now.ToString("HH:mm") + ": unverändert"; return; }
                 // ENTWURF: an den Server nur mit eigenem Schalter, gegen den vorgeschlagenen Endpunkt (Server-Issue #98).
                 if (Settings.karteiSendDraft && !Settings.testMode && Bridge.Link != null)
                 {
-                    Bridge.Link.SendKartei(KarteiJson.ServerBody(s), fingerprint);
-                    LastSend = DateTime.Now.ToString("HH:mm") + ": gesendet, Antwort steht aus";
+                    string body = KarteiJson.ServerBody(s);
+                    string problem = KarteiValidation.Check(body);
+                    if (problem != null)
+                    {
+                        LastSend = DateTime.Now.ToString("HH:mm") + ": nicht gesendet, " + problem;
+                        Log.Warning(LogPrefix + "Stream-Kartei: " + LastSend);
+                    }
+                    else
+                    {
+                        Bridge.Link.SendKartei(body, fingerprint);
+                        LastSend = DateTime.Now.ToString("HH:mm") + ": gesendet, Antwort steht aus";
+                    }
                 }
                 if (!Settings.karteiPreview && !force) return;
                 Directory.CreateDirectory(PreviewFolder);
@@ -163,7 +180,7 @@ namespace TwitchCompanion.RimWorld
                 if (links.TryGetValue(p.ThingID, out string platformId))
                 {
                     kp.ViewerLinked = true;
-                    kp.LinkedUserId = platformId.Contains(":") ? platformId.Substring(platformId.IndexOf(':') + 1) : null;
+                    kp.LinkedUserId = KarteiValidation.UserIdFromPlatformId(platformId); // nur Ziffern (Vertragsentwurf #98), auch bei Verstorbenen
                 }
                 return kp;
             }

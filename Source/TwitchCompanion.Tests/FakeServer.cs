@@ -33,7 +33,7 @@ namespace TwitchCompanion.RimWorld.Tests
         public readonly ConcurrentQueue<string> PollStarts = new ConcurrentQueue<string>();
         /// <summary>ENTWURF: vorgeschlagener Endpunkt für die Stream-Kartei (Server-Issue #98).</summary>
         public volatile int KarteiStatus = 200;
-        public volatile string KarteiJson = "{\"ok\":true,\"queued\":true}";
+        public volatile string KarteiJson = "{\"ok\":true,\"status\":\"scheduled\",\"nextPublishAt\":\"2026-11-30T20:10:00.000Z\"}";
         public readonly ConcurrentQueue<string> KarteiBodies = new ConcurrentQueue<string>();
         public int ActiveRequests;
 

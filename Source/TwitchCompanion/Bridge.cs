@@ -235,6 +235,7 @@ namespace TwitchCompanion.RimWorld
             switch (ev)
             {
                 case HelloEvent hello:
+                    KarteiExport.OnHello();
                     Log.Message(LogPrefix + (hello.Reconnect ? "Wieder mit dem Server verbunden" : "Mit dem Server verbunden")
                         + (hello.Info?.Version != null ? " (Version " + hello.Info.Version + ")" : string.Empty)
                         + ", angemeldet: " + string.Join(" ", _prefixes) + ". Verpasste Nachrichten liefert der Server nicht nach.");
