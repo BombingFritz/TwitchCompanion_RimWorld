@@ -235,6 +235,7 @@ namespace TwitchCompanion.RimWorld
             switch (ev)
             {
                 case HelloEvent hello:
+                    KarteiExport.OnHello();
                     Log.Message(LogPrefix + (hello.Reconnect ? "Wieder mit dem Server verbunden" : "Mit dem Server verbunden")
                         + (hello.Info?.Version != null ? " (Version " + hello.Info.Version + ")" : string.Empty)
                         + ", angemeldet: " + string.Join(" ", _prefixes) + ". Verpasste Nachrichten liefert der Server nicht nach.");
@@ -260,6 +261,9 @@ namespace TwitchCompanion.RimWorld
                     break;
                 case PollResultEvent pollResult:
                     EventVotes.OnPollResult(pollResult);
+                    break;
+                case KarteiSendEvent kartei:
+                    KarteiExport.OnSent(kartei);
                     break;
                 case RaidEvent raid:
                     Raids.OnRaid(raid.Raid, LastActiveChatters);

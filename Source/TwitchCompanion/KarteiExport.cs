@@ -20,9 +20,29 @@ namespace TwitchCompanion.RimWorld
     {
         private const string LogPrefix = "[Twitch Companion] ";
         private static DateTime? _lastBuildUtc;
-        private static string _lastFingerprint;
+        private static readonly KarteiSendGate Gate = new KarteiSendGate();
 
         public static string LastResult { get; private set; }
+        public static string LastSend { get; private set; }
+
+        /// <summary>Antwort des Servers (Hauptthread). Lag es am Weg, geht derselbe Stand beim nächsten Takt erneut raus.</summary>
+        public static void OnSent(KarteiSendEvent ev)
+        {
+            KarteiReply r = ev.Reply;
+            // Am Weg gescheitert (nicht erreichbar, Modul aus, älterer Server): beim nächsten Takt erneut. Am Inhalt gescheitert: erst wieder nach einer Änderung.
+            Gate.OnReply(ev.Fingerprint, r);
+            LastSend = DateTime.Now.ToString("HH:mm") + ": " + r.Describe();
+            if (!r.Accepted) Log.Warning(LogPrefix + "Stream-Kartei: " + LastSend);
+        }
+
+        /// <summary>
+        /// Neues <c>hello</c> der Chat-Brücke (Server neu gestartet oder neu verbunden): Der Server hält einen angenommenen Stand nur im
+        /// Arbeitsspeicher. Daher beim nächsten Takt den aktuellen Stand erneut senden, auch ohne Änderung (Server-Spec, Stufe 2).
+        /// </summary>
+        public static void OnHello()
+        {
+            if (Settings.karteiSend) Gate.OnHello();
+        }
         public static KarteiSnapshot Last { get; private set; }
 
         private static CompanionSettings Settings => TwitchCompanionMod.Settings;
@@ -33,9 +53,9 @@ namespace TwitchCompanion.RimWorld
         /// <summary>Im Hauptthread. Baut höchstens alle <c>karteiIntervalMinutes</c> einen Stand; schreibt nur bei Änderung.</summary>
         public static void Tick()
         {
-            if (!Settings.karteiPreview || Current.Game == null || Find.TickManager == null) return;
+            if (!(Settings.karteiPreview || Settings.karteiSend) || Current.Game == null || Find.TickManager == null) return;
             DateTime now = DateTime.UtcNow;
-            if (!KarteiSchedule.IsDue(_lastBuildUtc, now, TimeSpan.FromMinutes(Math.Max(1, Settings.karteiIntervalMinutes)))) return;
+            if (!Gate.BuildNow && !KarteiSchedule.IsDue(_lastBuildUtc, now, TimeSpan.FromMinutes(Math.Max(1, Settings.karteiIntervalMinutes)))) return;
             _lastBuildUtc = now;
             BuildAndWrite(force: false);
         }
@@ -48,8 +68,24 @@ namespace TwitchCompanion.RimWorld
                 KarteiSnapshot s = Build();
                 Last = s;
                 string fingerprint = KarteiJson.Fingerprint(s);
-                if (!force && fingerprint == _lastFingerprint) { LastResult = DateTime.Now.ToString("HH:mm") + ": unverändert"; return; }
-                _lastFingerprint = fingerprint;
+                if (!Gate.TryTake(fingerprint, force)) { LastResult = DateTime.Now.ToString("HH:mm") + ": unverändert"; return; }
+                // An den Server nur mit eigenem Schalter und nicht im Testmodus.
+                if (Settings.karteiSend && !Settings.testMode && Bridge.Link != null)
+                {
+                    string body = KarteiJson.ServerBody(s);
+                    string problem = KarteiValidation.Check(body);
+                    if (problem != null)
+                    {
+                        LastSend = DateTime.Now.ToString("HH:mm") + ": nicht gesendet, " + problem;
+                        Log.Warning(LogPrefix + "Stream-Kartei: " + LastSend);
+                    }
+                    else
+                    {
+                        Bridge.Link.SendKartei(body, fingerprint);
+                        LastSend = DateTime.Now.ToString("HH:mm") + ": gesendet, Antwort steht aus";
+                    }
+                }
+                if (!Settings.karteiPreview && !force) return;
                 Directory.CreateDirectory(PreviewFolder);
                 // Vorschau ohne Twitch-IDs (forServer: false).
                 File.WriteAllText(Path.Combine(PreviewFolder, "kartei-rimworld-pawns.json"), KarteiJson.Pawns(s, forServer: false));
@@ -144,7 +180,7 @@ namespace TwitchCompanion.RimWorld
                 if (links.TryGetValue(p.ThingID, out string platformId))
                 {
                     kp.ViewerLinked = true;
-                    kp.LinkedUserId = platformId.Contains(":") ? platformId.Substring(platformId.IndexOf(':') + 1) : null;
+                    kp.LinkedUserId = KarteiValidation.UserIdFromPlatformId(platformId); // nur Ziffern (Server-Spec), auch bei Verstorbenen
                 }
                 return kp;
             }

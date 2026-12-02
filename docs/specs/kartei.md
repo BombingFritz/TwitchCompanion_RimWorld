@@ -1,8 +1,6 @@
-# Spec: Stream-Kartei für RimWorld (Vorschlag der Mod)
+# Spec: Stream-Kartei für RimWorld
 
-**Status:** Entwurf, Vorarbeit (Nutzer, 24.11.2026). Feature-Issue #36, Serveranforderung BombingFritz/Twitch-Companion-JS-server#98. Gegenstück: Server-Spec [`stream-kartei.md`](https://github.com/BombingFritz/Twitch-Companion-JS-server/blob/bd5e720/docs/specs/stream-kartei.md), Abschnitt „Stufe 2: RimWorld“ (Server `main` @ `bd5e720`, nur gelesen). Dort: „Die Mod liefert ihre Pawn-Liste lokal an den Server, etwa `POST /api/kartei/rimworld` mit eigenem Format. Der Server veröffentlicht sie mit demselben Modul … Inhalt und Felder entscheiden Mod und Nutzer; dafür legt die Mod eine Serveranforderung an.“ Die Website ist `BombingFritz/StreamKartei`.
-
-Dieses Dokument ist der Vorschlag der Mod für Inhalt und Format. Verbindlich wird es erst mit dem Merge im Server.
+**Status:** umgesetzt. Feature-Issue #36, Server-Issue BombingFritz/Twitch-Companion-JS-server#98. Vertrag: Server-Spec [`stream-kartei.md`](https://github.com/BombingFritz/Twitch-Companion-JS-server/blob/d3a4ccc/docs/specs/stream-kartei.md), Abschnitt „Stufe 2: RimWorld“, vereinbart mit Server-PR #138, umgesetzt mit #139 (Server-`main` @ `d3a4ccc`). Grundlage des Vertrags ist der Formatvorschlag dieses Dokuments. Die Website ist `BombingFritz/StreamKartei`.
 
 ## Ziel
 Wie für UBOAT soll es für RimWorld eine eigene Seite der Stream-Kartei geben (Nutzer, 24.11.2026):
@@ -12,9 +10,9 @@ Wie für UBOAT soll es für RimWorld eine eigene Seite der Stream-Kartei geben (
 
 ## Aufbau
 ```
-RimWorld-Mod ──baut alle 10 min (nur bei Änderung)──> Stand (JSON)
+RimWorld-Mod ──baut alle 10 min (nur bei Änderung, nach hello sofort)──> Stand (JSON)
       │
-      └─POST lokal (Vorschlag: /api/kartei/rimworld)──> Server ──GitHub-API──> StreamKartei, Zweig „data“:
+      └─POST lokal /api/kartei/rimworld──> Server ──GitHub-API──> StreamKartei, Zweig „data“:
                                                           rimworld/pawns.json, rimworld/colony.json, Eintrag in index.json
 ```
 - Der Server liest den RimWorld-Spielstand nicht selbst (anders als bei UBOAT): Spielstände sind groß, und die Mod hat die Daten im Spiel ohnehin, samt deutscher Bezeichnungen und der Zuordnung zu Zuschauern.
@@ -24,10 +22,11 @@ RimWorld-Mod ──baut alle 10 min (nur bei Änderung)──> Stand (JSON)
 - Twitch-Logins und -Namen erscheinen nicht auf der Website (Server-Spec, Entscheidung vom 21.11.2026).
 - Die Mod schickt dem Server je verknüpfter Figur die Twitch-ID (`linkedUserId`), **nur lokal**: Damit kann der Server Figuren von `!privat`-Zuschauern ausblenden, auch wenn jemand `!privat` erst später einschaltet. Der Server entfernt das Feld vor dem Veröffentlichen. Die Vorschau-Datei der Mod enthält es nie.
 - Die Mod filtert selbst, soweit sie `!privat` in diesem Lauf gesehen hat; maßgeblich ist der Filter des Servers mit seiner vollständigen Liste.
+- **Kein Ausblenden nach Name** (Nutzer, 30.11.2026): Wer einen Pawn übernimmt, will offensichtlich angezeigt werden; der Server blendet nicht zusätzlich nach dem Namen aus (anders als bei UBOAT).
 - **Name der Figur** (Nutzer, 24.11.2026): Der Spitzname ist der Hauptname, den das Spiel überall zeigt, und passt zu den Zuschauern; er wird benutzt (`name`). Bei Figuren von Zuschauern ist er bei RICS gleich dem Twitch-Namen. Twitch-Logins als eigenes Feld oder Zuordnungen gehen trotzdem nicht auf die Seite.
 - Nicht enthalten: Raider, Killerkaninchen und andere Figuren außerhalb der Kolonie; Karma einzelner Zuschauer; Dateiname oder Ordner des Spielstands.
 
-## Format (Vorschlag)
+## Format
 Alle Zeitpunkte ISO, Zahlen ohne Einheit. Texte kommen aus dem Spiel (in der Spielsprache, beim Nutzer Deutsch) und sind für die Website nicht vertrauenswürdig. Unbekannte Felder ignorieren; `schemaVersion` steigt nur bei nicht rückwärtskompatiblen Änderungen. Ein Wert, den das Spiel nicht hergibt, ist `null` bzw. eine leere Liste.
 
 ### `rimworld/pawns.json` – Personalakten
@@ -58,7 +57,7 @@ Alle Zeitpunkte ISO, Zahlen ohne Einheit. Texte kommen aus dem Spiel (in der Spi
 - `mood`: Stimmung in Prozent; `null` bei Verstorbenen.
 - `relations`: nur zu anderen Menschen der Kolonie, wichtigste Beziehung je Person.
 - `viewerLinked`: Die Figur gehört einem Zuschauer, ohne zu sagen, welchem.
-- An den Server zusätzlich `linkedUserId` (Twitch-ID, nur lokal, siehe oben).
+- An den Server zusätzlich `linkedUserId` (Twitch-ID, nur Ziffern, nur lokal, siehe oben), bei Kolonisten und Verstorbenen. Figuren ohne Twitch-ID aus Ziffern (andere Plattform, unbekannt) bekommen keins.
 
 ### `rimworld/colony.json` – Statistik der Kolonie (Unterseite)
 ```json
@@ -77,17 +76,27 @@ Alle Zeitpunkte ISO, Zahlen ohne Einheit. Texte kommen aus dem Spiel (in der Spi
 - Später denkbar [nicht umgesetzt]: Verlauf über die Zeit (Wohlstand, Kolonisten), Zahl der überstandenen Raids, gewählte Ereignisse.
 
 ### Beispieldaten (Dummys)
-Erfundene Daten im Format liegen unter `docs/kartei-beispiel/` (Personalakten, Statistik, Vorschlag für den Körper an den Server). Sie dienen den Vorarbeiten für Website und Server, solange der Vertrag fehlt; die Mod erzeugt sie selbst, ein Test hält sie aktuell.
+Erfundene Daten im Format liegen unter `docs/kartei-beispiel/` (Personalakten, Statistik, Körper an den Server). Die Mod erzeugt sie selbst, ein Test hält sie aktuell.
 
 ### Größe
 Bei 10 bis 20 Kolonisten etwa 30 bis 60 KB für `pawns.json`, unter 2 KB für `colony.json`.
 
-## Vorarbeit in der Mod (umgesetzt)
-- `Core/Kartei.cs`: Datenmodell, JSON (`KarteiJson.Pawns`, `KarteiJson.Colony`), Fingerabdruck, Takt. Unit-Tests `KarteiTests`.
-- `KarteiExport.cs`: baut den Stand aus dem Spiel (Kolonisten, Verstorbene, Kolonie, Zuordnung zu Zuschauern aus RICS).
-- Einstellung „Stream-Kartei“: Vorschau-Datei regelmäßig schreiben (Vorgabe aus), Takt in Minuten, Knopf „Vorschau jetzt schreiben“. Die Vorschau liegt im RimWorld-Konfigurationsordner unter `TwitchCompanion/kartei-rimworld-pawns.json` und `…-colony.json`, ohne Twitch-IDs.
-- **Senden an den Server: noch nicht.** Erst nach dem Merge des Server-Vertrags (Serveranforderung), in einem eigenen PR. Der Server wird vorher umfangreich gewartet und umgebaut (Nutzer, 24.11.2026); bis dahin nur Vorarbeiten mit Dummys, am Server nur Issues.
+## In der Mod
+- `Core/Kartei.cs`: Datenmodell, JSON (`KarteiJson.Pawns`, `KarteiJson.Colony`, `KarteiJson.ServerBody`), Fingerabdruck, Takt, Prüfung vor dem Senden (`KarteiValidation`), Antwort (`KarteiReply`), wann gesendet wird (`KarteiSendGate`). Unit-Tests `KarteiTests`.
+- `KarteiExport.cs`: baut den Stand aus dem Spiel (Kolonisten, Verstorbene, Kolonie, Zuordnung zu Zuschauern aus RICS), schreibt die Vorschau und sendet.
+- `ServerLink.SendKartei`: `POST /api/kartei/rimworld` im Hintergrund, Antwort über die Warteschlange in den Hauptthread.
+- Einstellungen „Stream-Kartei“: Vorschau-Datei regelmäßig schreiben (Vorgabe aus), „An den Server senden“ (Vorgabe aus, nicht im Testmodus), Takt in Minuten, Knopf „Vorschau jetzt schreiben“, Anzeige der letzten Antwort. Die Vorschau liegt im RimWorld-Konfigurationsordner unter `TwitchCompanion/kartei-rimworld-pawns.json` und `…-colony.json`, ohne Twitch-IDs.
+
+## Senden an den Server
+Nach der Server-Spec (Stufe 2, `d3a4ccc`):
+- `POST /api/kartei/rimworld`, JSON, nur lokal, ohne Token und ohne `Origin`; Körper `{pawns, colony}` wie `docs/kartei-beispiel/an-den-server.json`.
+- **Vor dem Senden** prüft die Mod die Pflichtfelder (`schemaVersion` 1 und `game` „rimworld“ in beiden Teilen, `pawns.colonists` und `pawns.deceased` als Listen, jeder Eintrag mit nicht leerem `name`, `linkedUserId` nur als Text aus Ziffern) und die Grenze von 256 KB. Passt etwas nicht, geht nichts raus; die Einstellungen zeigen den Grund.
+- **Antworten:** `200 {ok:true, status:"scheduled", nextPublishAt}` (die Einstellungen zeigen die Uhrzeit) und `200 {ok:true, status:"unchanged"}`. Ablehnungen: `invalid` (400, 413, 415, mit `error`), **jeder 403** als „verboten“ (auch ohne `reason`, fremde Herkunft), `disabled` und `not_configured` (503), `error` (500). 404 ohne `reason`: älterer Server ohne den Endpunkt. Unbekannte Zusatzfelder werden ignoriert.
+- **Erneut senden:** Liegt es am Weg (nicht erreichbar, `disabled`, `not_configured`, 404 ohne `reason`, jeder 5xx), geht derselbe Stand beim nächsten Takt erneut raus. Liegt es am Inhalt (`invalid`, `forbidden`), erst nach einer Änderung. Nach einem neuen `hello` der Chat-Brücke (der Server hält den Stand nur im Arbeitsspeicher) baut und sendet die Mod sofort, auch unverändert; gleich nach einem Serverneustart antwortet der Server darauf einmal `scheduled` und veröffentlicht nur bei Änderung.
+- Ob und wann der Server bei GitHub veröffentlicht hat, steht nicht in der Antwort, sondern im Serverlog und in `kartei show`.
+- Test-Attrappe `tools/attrappe-server.mjs`: prüft dieselben Pflichtfelder, 413, 415, antwortet `scheduled`/`unchanged`; `POST /attrappe/kartei {mode}` stellt `disabled`, `not_configured`, `missing` (404) oder `error` (500) ein. Maßgeblich ist der echte Server.
 
 ## Offen
 - [UNGEKLÄRT] Todesdatum der Verstorbenen.
-- Gestaltung der Seiten liegt bei `BombingFritz/StreamKartei`; ihr Format kommt aus dem Server-Vertrag.
+- Gestaltung der Seiten liegt bei `BombingFritz/StreamKartei` (eigene Session); ihr Format steht im Server-Vertrag.
+- Reale Abnahme mit dem Server (Ergebnisse in Server-Issue #98).
