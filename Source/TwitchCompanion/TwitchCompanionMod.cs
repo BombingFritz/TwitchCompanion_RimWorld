@@ -229,7 +229,9 @@ namespace TwitchCompanion.RimWorld
         {
             var view = new Rect(0f, 0f, inRect.width - 20f, _viewHeight);
             Widgets.BeginScrollView(inRect, ref _scroll, view);
-            var list = new Listing_Standard();
+            // Eine Spalte: Sonst bricht Listing_Standard bei zu viel Inhalt in eine zweite Spalte rechts außerhalb des Fensters um,
+            // CurHeight misst nur noch diese Spalte und das Fenster scrollt nicht mehr.
+            var list = new Listing_Standard { maxOneColumn = true };
             list.Begin(view);
 
             list.CheckboxLabeled("Brücke aktiv", ref Settings.enabled,
@@ -366,10 +368,12 @@ namespace TwitchCompanion.RimWorld
             if (list.ButtonText(Current.Game != null ? "  Vorschau jetzt schreiben" : "  Vorschau: erst einen Spielstand laden") && Current.Game != null)
                 KarteiExport.BuildAndWrite(force: true);
             if (KarteiExport.LastResult != null) list.Label("  Zuletzt: " + KarteiExport.LastResult);
+            bool sendBefore = Settings.karteiSend;
             list.CheckboxLabeled("  An den Server senden (Website Stream-Kartei)", ref Settings.karteiSend,
                 "Schickt den Stand höchstens alle … min und nur bei Änderung an den Server (" + ServerLink.KarteiPath + ", nur lokal), "
                 + "nach einem Neustart des Servers sofort erneut. Der Server veröffentlicht ihn auf der Website Stream-Kartei ohne Twitch-IDs und blendet !privat-Zuschauer aus. "
                 + "Braucht den Server ab main d3a4ccc mit eingerichteter Stream-Kartei. Nicht im Testmodus.");
+            if (!sendBefore && Settings.karteiSend) KarteiExport.OnSendEnabled();
             if (KarteiExport.LastSend != null) list.Label("  Senden: " + KarteiExport.LastSend);
 
             list.GapLine();

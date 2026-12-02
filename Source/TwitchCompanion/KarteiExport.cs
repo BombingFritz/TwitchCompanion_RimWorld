@@ -43,6 +43,12 @@ namespace TwitchCompanion.RimWorld
         {
             if (Settings.karteiSend) Gate.OnHello();
         }
+
+        /// <summary>
+        /// Schalter „An den Server senden“ eingeschaltet: sofort bauen und senden, auch wenn die Vorschau denselben Stand schon
+        /// geschrieben hat (sonst gälte er als erledigt und ginge erst nach einer Änderung raus).
+        /// </summary>
+        public static void OnSendEnabled() => Gate.OnHello();
         public static KarteiSnapshot Last { get; private set; }
 
         private static CompanionSettings Settings => TwitchCompanionMod.Settings;

@@ -146,7 +146,8 @@ namespace TwitchCompanion.RimWorld.Core
             w.Arr("relations", p.Relations, r => { w.Open(); w.Str("label", r.Label).Str("other", r.Other); w.CloseInner(); });
             w.Num("killsHumanlike", p.KillsHumanlike).Num("killsAnimals", p.KillsAnimals).Num("daysAsColonist", Math.Round(p.DaysAsColonist, 1))
              .Bool("viewerLinked", p.ViewerLinked).Str("diedLabel", p.DiedLabel);
-            if (forServer) w.Str("linkedUserId", p.LinkedUserId);
+            // Ohne Zuschauer kein Feld (nicht null): Der Server nimmt linkedUserId nur fehlend oder als Text aus Ziffern an.
+            if (forServer && p.LinkedUserId != null) w.Str("linkedUserId", p.LinkedUserId);
             w.CloseInner();
         }
 
@@ -319,7 +320,7 @@ namespace TwitchCompanion.RimWorld.Core
                 {
                     if (!(item is Dictionary<string, object> p)) return "pawns." + list + ": Eintrag ist kein Objekt";
                     if (string.IsNullOrWhiteSpace(Json.GetString(p, "name"))) return "pawns." + list + ": name fehlt";
-                    if (p.TryGetValue("linkedUserId", out object id) && id != null && !(id is string s && IsDigits(s)))
+                    if (p.TryGetValue("linkedUserId", out object id) && !(id is string s && IsDigits(s)))
                         return "pawns." + list + ": linkedUserId nur Ziffern";
                 }
             }

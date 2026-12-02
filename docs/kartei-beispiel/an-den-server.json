@@ -354,8 +354,7 @@
         "killsAnimals": 0,
         "daysAsColonist": 9.8,
         "viewerLinked": false,
-        "diedLabel": null,
-        "linkedUserId": null
+        "diedLabel": null
       },
       {
         "name": "Kanzlerin",
