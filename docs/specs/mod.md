@@ -58,6 +58,8 @@ Was die Mod vom Server braucht, ist als Serveranforderung angelegt (Server-Issue
 ### `!privat`
 - Zuschauer mit `!privat` (Server-ADR 0022) nehmen nicht teil (Nutzer, 19.11.2026): RICS speichert Zuschauer, Coins und Kolonisten über den Stream hinaus. Nachrichten mit `private: true` gibt die Mod nicht an RICS weiter und antwortet höchstens einmal je Stream: „Mit !privat spielst du in RimWorld nicht mit.“ „Je Stream“: Die Liste wird geleert, wenn `/api/twitch/channel` von `live: false` auf `true` wechselt, und bei jedem Spielstart (nur im Arbeitsspeicher). Das Ereignis `privacy` protokolliert die Mod ohne Namen.
 - Die Liste aktiver Chatter des Servers enthält keine `!privat`-Zuschauer.
+- Später (Nutzer, 30.11.2026, #39): Der Hinweis soll geflüstert werden statt offen im Chat; blockiert durch Server-Issue #137. Bis dahin bleibt es wie oben, weil das am wenigsten Konflikte verursacht.
+- Stream-Kartei: Figuren von `!privat`-Zuschauern blendet der Server über die Twitch-ID aus, **nicht** nach Name (Nutzer, 30.11.2026: Wer einen Pawn übernimmt, will angezeigt werden).
 - Rückwirkend (Vorschlag, OFFEN.md #11): Erfährt die Mod vom Server, dass jemand `!privat` gewählt hat, entfernt sie dessen Eintrag in RICS und benennt einen zugeordneten Kolonisten um. Nicht in 0.1. [UNGEKLÄRT] welche RICS-Funktion einen Zuschauer sauber entfernt.
 
 ### Einstiegspunkte und Patches (Stufe 1)
