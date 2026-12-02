@@ -66,7 +66,7 @@ function karteiProblem(b) {
     if (!Array.isArray(pawns[list])) return `pawns.${list} fehlt`;
     for (const [i, p] of pawns[list].entries()) {
       if (!p || typeof p !== 'object' || typeof p.name !== 'string' || !p.name.trim()) return `pawns.${list}[${i}].name fehlt`;
-      if (p.linkedUserId != null && !(typeof p.linkedUserId === 'string' && /^\d+$/.test(p.linkedUserId))) return `pawns.${list}[${i}].linkedUserId nur Ziffern`;
+      if (p.linkedUserId !== undefined && !(typeof p.linkedUserId === 'string' && /^\d+$/.test(p.linkedUserId))) return `pawns.${list}[${i}].linkedUserId nur Ziffern`;
     }
   }
   return null;

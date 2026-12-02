@@ -277,6 +277,22 @@ namespace TwitchCompanion.RimWorld.Tests
             Assert.Equal(expected, KarteiValidation.UserIdFromPlatformId(platformId));
 
         [Fact]
+        public void OhneZuschauerKeinFeldStattNull()
+        {
+            var s = KarteiBeispiel.Snapshot();
+            string body = KarteiJson.ServerBody(s);
+            Assert.DoesNotContain("\"linkedUserId\":null", body.Replace(" ", string.Empty));
+            var dulli = Json.GetArray(Json.GetObject(Json.TryParseObject(body), "pawns"), "colonists")
+                .Cast<Dictionary<string, object>>().Single(p => Json.GetString(p, "name") == "Dulli");
+            Assert.False(dulli.ContainsKey("linkedUserId"));
+            Assert.Null(KarteiValidation.Check(body));
+        }
+
+        [Fact]
+        public void NullAlsIdLehntAuchDieModAb() =>
+            Assert.Contains("nur Ziffern", KarteiValidation.Check("{\"pawns\":{\"schemaVersion\":1,\"game\":\"rimworld\",\"colonists\":[{\"name\":\"A\",\"linkedUserId\":null}],\"deceased\":[]},\"colony\":{\"schemaVersion\":1,\"game\":\"rimworld\"}}"));
+
+        [Fact]
         public void VerstorbeneTragenDieIdAnDenServerAberNichtInDieVorschau()
         {
             var s = KarteiBeispiel.Snapshot();
