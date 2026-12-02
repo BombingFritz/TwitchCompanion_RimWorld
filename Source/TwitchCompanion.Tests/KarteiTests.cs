@@ -99,3 +99,247 @@ namespace TwitchCompanion.RimWorld.Tests
         }
     }
 }
+
+namespace TwitchCompanion.RimWorld.Tests
+{
+    /// <summary>Senden an <c>POST /api/kartei/rimworld</c> gegen die Test-Attrappe.</summary>
+    public class KarteiSendenTests
+    {
+        private static ServerLink NewLink(FakeServer server)
+        {
+            var cfg = new LinkConfig { Enabled = true, BaseUrl = server.BaseUrl, Prefixes = new[] { "!" } };
+            var link = new ServerLink(() => cfg, _ => { }) { ReconnectDelay = TimeSpan.FromMilliseconds(200), PollInterval = TimeSpan.FromMilliseconds(300) };
+            link.Start();
+            return link;
+        }
+
+        private static void WaitFor(Func<bool> condition, string what, int ms = 5000)
+        {
+            var until = DateTime.UtcNow.AddMilliseconds(ms);
+            while (DateTime.UtcNow < until) { if (condition()) return; System.Threading.Thread.Sleep(20); }
+            Assert.Fail("Zeitüberschreitung: " + what);
+        }
+
+        [Fact]
+        public void StandGehtAnDieAttrappe()
+        {
+            using var server = new FakeServer();
+            var link = NewLink(server);
+            try
+            {
+                WaitFor(() => link.Connected, "verbunden");
+                link.SendKartei(KarteiJson.ServerBody(KarteiBeispiel.Snapshot()), "abc");
+                WaitFor(() => link.Events.OfType<KarteiSendEvent>().Any(), "Antwort");
+                var ev = link.Events.OfType<KarteiSendEvent>().Single();
+                Assert.True(ev.Reply.Accepted);
+                Assert.Equal("scheduled", ev.Reply.Status);
+                Assert.NotNull(ev.Reply.NextPublishAt);
+                Assert.Equal("abc", ev.Fingerprint);
+                Assert.True(server.KarteiBodies.TryPeek(out string body));
+                var o = Json.TryParseObject(body);
+                Assert.NotNull(Json.GetObject(o, "pawns"));
+                Assert.NotNull(Json.GetObject(o, "colony"));
+            }
+            finally { link.Stop(); }
+        }
+
+        [Fact]
+        public void AeltererServerKenntDenEndpunktNicht()
+        {
+            using var server = new FakeServer { KarteiStatus = 404, KarteiJson = "{\"error\":\"not found\"}" };
+            var link = NewLink(server);
+            try
+            {
+                WaitFor(() => link.Connected, "verbunden");
+                link.SendKartei("{}", "x");
+                WaitFor(() => link.Events.OfType<KarteiSendEvent>().Any(), "Antwort");
+                Assert.Equal("not_supported", link.Events.OfType<KarteiSendEvent>().Single().Reply.Reason);
+            }
+            finally { link.Stop(); }
+        }
+
+        [Fact]
+        public void AbgelehnterStandNenntDenGrund()
+        {
+            using var server = new FakeServer { KarteiStatus = 503, KarteiJson = "{\"ok\":false,\"reason\":\"disabled\",\"error\":\"Modul aus\"}" };
+            var link = NewLink(server);
+            try
+            {
+                WaitFor(() => link.Connected, "verbunden");
+                link.SendKartei("{}", "x");
+                WaitFor(() => link.Events.OfType<KarteiSendEvent>().Any(), "Antwort");
+                var ev = link.Events.OfType<KarteiSendEvent>().Single();
+                Assert.Equal("disabled", ev.Reply.Reason);
+                Assert.Equal("Modul aus", ev.Reply.Error);
+                Assert.True(ev.Reply.RetrySameContent);
+            }
+            finally { link.Stop(); }
+        }
+    }
+}
+
+namespace TwitchCompanion.RimWorld.Tests
+{
+    /// <summary>Antworten und Pflichtfelder nach der Server-Spec <c>stream-kartei.md</c>, Stufe 2 (Server-main @ d3a4ccc).</summary>
+    public class KarteiVertragsentwurfTests
+    {
+        [Fact]
+        public void AngenommenUndGeplant()
+        {
+            var r = KarteiReply.Parse(200, "{\"ok\":true,\"status\":\"scheduled\",\"nextPublishAt\":\"2026-11-30T20:10:00.000Z\",\"neu\":1}");
+            Assert.True(r.Accepted);
+            Assert.Equal("scheduled", r.Status);
+            Assert.Equal(new DateTime(2026, 11, 30, 20, 10, 0, DateTimeKind.Utc), r.NextPublishAt.Value.ToUniversalTime());
+            Assert.False(r.RetrySameContent);
+        }
+
+        [Fact]
+        public void AngenommenUnveraendert()
+        {
+            var r = KarteiReply.Parse(200, "{\"ok\":true,\"status\":\"unchanged\"}");
+            Assert.True(r.Accepted);
+            Assert.Equal("unchanged", r.Status);
+            Assert.Null(r.NextPublishAt);
+            Assert.Contains("unverändert", r.Describe());
+        }
+
+        [Theory]
+        [InlineData(400, "{\"ok\":false,\"reason\":\"invalid\",\"error\":\"pawns.colonists[0].name fehlt\"}", "invalid", false)]
+        [InlineData(413, "{\"ok\":false,\"reason\":\"invalid\",\"error\":\"zu groß\"}", "invalid", false)]
+        [InlineData(415, "{\"ok\":false,\"reason\":\"invalid\",\"error\":\"kein JSON\"}", "invalid", false)]
+        [InlineData(413, "", "invalid", false)]
+        [InlineData(403, "{\"ok\":false,\"reason\":\"forbidden\"}", "forbidden", false)]
+        [InlineData(503, "{\"ok\":false,\"reason\":\"disabled\"}", "disabled", true)]
+        [InlineData(503, "{\"ok\":false,\"reason\":\"not_configured\"}", "not_configured", true)]
+        [InlineData(404, "{\"error\":\"not found\"}", "not_supported", true)]
+        [InlineData(404, "", "not_supported", true)]
+        [InlineData(500, "kaputt", "http_500", true)]
+        [InlineData(500, "{\"ok\":false,\"reason\":\"error\",\"error\":\"Interner Fehler\"}", "error", true)]
+        [InlineData(502, "", "http_502", true)]
+        [InlineData(403, "{\"error\":\"fremde Herkunft\",\"origin\":\"http://example.invalid\"}", "forbidden", false)]
+        [InlineData(0, null, "unreachable", true)]
+        public void AblehnungenWerdenErkannt(int status, string body, string reason, bool retry)
+        {
+            var r = KarteiReply.Parse(status, body);
+            Assert.False(r.Accepted);
+            Assert.Equal(reason, r.Reason);
+            Assert.Equal(retry, r.RetrySameContent);
+            Assert.False(string.IsNullOrEmpty(r.Describe()));
+        }
+
+        [Fact]
+        public void UngueltigerGrundNenntDenFehler()
+        {
+            var r = KarteiReply.Parse(400, "{\"ok\":false,\"reason\":\"invalid\",\"error\":\"name fehlt\"}");
+            Assert.Contains("name fehlt", r.Describe());
+        }
+
+        [Fact]
+        public void BeispielkoerperPasstZurServerSpec() =>
+            Assert.Null(KarteiValidation.Check(KarteiJson.ServerBody(KarteiBeispiel.Snapshot())));
+
+        [Fact]
+        public void LeereKolonieIstGueltig() =>
+            Assert.Null(KarteiValidation.Check(KarteiJson.ServerBody(new KarteiSnapshot { GameVersion = "1.6", GeneratedAtUtc = DateTime.UtcNow, Colony = new KarteiColony() })));
+
+        [Theory]
+        [InlineData("{\"colony\":{\"schemaVersion\":1,\"game\":\"rimworld\"}}", "pawns und colony")]
+        [InlineData("{\"pawns\":{\"schemaVersion\":2,\"game\":\"rimworld\",\"colonists\":[],\"deceased\":[]},\"colony\":{\"schemaVersion\":1,\"game\":\"rimworld\"}}", "pawns.schemaVersion")]
+        [InlineData("{\"pawns\":{\"schemaVersion\":1,\"game\":\"uboat\",\"colonists\":[],\"deceased\":[]},\"colony\":{\"schemaVersion\":1,\"game\":\"rimworld\"}}", "pawns.game")]
+        [InlineData("{\"pawns\":{\"schemaVersion\":1,\"game\":\"rimworld\",\"colonists\":[],\"deceased\":[]},\"colony\":{\"game\":\"rimworld\"}}", "colony.schemaVersion")]
+        [InlineData("{\"pawns\":{\"schemaVersion\":1,\"game\":\"rimworld\",\"colonists\":[]},\"colony\":{\"schemaVersion\":1,\"game\":\"rimworld\"}}", "pawns.deceased fehlt")]
+        [InlineData("{\"pawns\":{\"schemaVersion\":1,\"game\":\"rimworld\",\"colonists\":[{\"name\":\" \"}],\"deceased\":[]},\"colony\":{\"schemaVersion\":1,\"game\":\"rimworld\"}}", "name fehlt")]
+        [InlineData("{\"pawns\":{\"schemaVersion\":1,\"game\":\"rimworld\",\"colonists\":[],\"deceased\":[{\"title\":\"x\"}]},\"colony\":{\"schemaVersion\":1,\"game\":\"rimworld\"}}", "pawns.deceased: name fehlt")]
+        [InlineData("{\"pawns\":{\"schemaVersion\":1,\"game\":\"rimworld\",\"colonists\":[{\"name\":\"A\",\"linkedUserId\":\"twitch:1\"}],\"deceased\":[]},\"colony\":{\"schemaVersion\":1,\"game\":\"rimworld\"}}", "nur Ziffern")]
+        [InlineData("{\"pawns\":{\"schemaVersion\":1,\"game\":\"rimworld\",\"colonists\":[{\"name\":\"A\",\"linkedUserId\":123}],\"deceased\":[]},\"colony\":{\"schemaVersion\":1,\"game\":\"rimworld\"}}", "nur Ziffern")]
+        [InlineData("[]", "kein JSON-Objekt")]
+        public void PflichtfelderWerdenGeprueft(string body, string expected) =>
+            Assert.Contains(expected, KarteiValidation.Check(body));
+
+        [Fact]
+        public void ZuGrossWirdNichtGesendet()
+        {
+            var s = KarteiBeispiel.Snapshot();
+            string lang = new string('x', 2000);
+            for (int i = 0; i < 150; i++) s.Colonists.Add(new KarteiPawn { Name = "Figur " + i, Childhood = new KarteiStory { Title = "t", Description = lang } });
+            Assert.Equal("größer als 256 KB", KarteiValidation.Check(KarteiJson.ServerBody(s)));
+        }
+
+        [Theory]
+        [InlineData("twitch:12345", "12345")]
+        [InlineData("Twitch:9", "9")]
+        [InlineData("twitch:abc", null)]
+        [InlineData("youtube:12345", null)]
+        [InlineData("12345", null)]
+        [InlineData("twitch:", null)]
+        [InlineData(null, null)]
+        public void TwitchIdNurAusZiffern(string platformId, string expected) =>
+            Assert.Equal(expected, KarteiValidation.UserIdFromPlatformId(platformId));
+
+        [Fact]
+        public void VerstorbeneTragenDieIdAnDenServerAberNichtInDieVorschau()
+        {
+            var s = KarteiBeispiel.Snapshot();
+            var server = Json.TryParseObject(KarteiJson.ServerBody(s));
+            var dead = (Dictionary<string, object>)Json.GetArray(Json.GetObject(server, "pawns"), "deceased")[0];
+            Assert.True(KarteiValidation.IsDigits(Json.GetString(dead, "linkedUserId")));
+            // immer als Text, nie als Zahl (der Server lehnt eine Zahl ab)
+            Assert.Matches("\"linkedUserId\":\\s*\"\\d+\"", KarteiJson.ServerBody(s));
+            Assert.DoesNotMatch("\"linkedUserId\":\\s*\\d", KarteiJson.ServerBody(s));
+            Assert.DoesNotContain("linkedUserId", KarteiJson.Pawns(s, forServer: false, withTimestamp: true));
+        }
+
+        [Fact]
+        public void NurGeaenderterStandGehtRaus()
+        {
+            var g = new KarteiSendGate();
+            Assert.True(g.TryTake("a", force: false));
+            Assert.False(g.TryTake("a", force: false));
+            Assert.True(g.TryTake("a", force: true));
+            Assert.True(g.TryTake("b", force: false));
+        }
+
+        [Fact]
+        public void NachFehlerAmWegErneut()
+        {
+            var g = new KarteiSendGate();
+            g.TryTake("a", false);
+            g.OnReply("a", KarteiReply.Parse(0, null));
+            Assert.True(g.TryTake("a", false));
+        }
+
+        [Fact]
+        public void NachAbgelehntemInhaltErstBeiAenderung()
+        {
+            var g = new KarteiSendGate();
+            g.TryTake("a", false);
+            g.OnReply("a", KarteiReply.Parse(400, "{\"ok\":false,\"reason\":\"invalid\"}"));
+            Assert.False(g.TryTake("a", false));
+            Assert.True(g.TryTake("b", false));
+        }
+
+        [Fact]
+        public void SpaeteAntwortAufAeltereStaendeAendertNichts()
+        {
+            var g = new KarteiSendGate();
+            g.TryTake("a", false);
+            g.TryTake("b", false);
+            g.OnReply("a", KarteiReply.Parse(0, null));
+            Assert.False(g.TryTake("b", false));
+        }
+
+        [Fact]
+        public void NachHelloAuchUnveraendertSofortErneut()
+        {
+            var g = new KarteiSendGate();
+            g.TryTake("a", false);
+            g.OnReply("a", KarteiReply.Parse(200, "{\"ok\":true,\"status\":\"scheduled\"}"));
+            Assert.False(g.TryTake("a", false));
+            g.OnHello();
+            Assert.True(g.BuildNow);
+            Assert.True(g.TryTake("a", false));
+            Assert.False(g.BuildNow);
+            Assert.False(g.TryTake("a", false));
+        }
+    }
+}

@@ -32,7 +32,7 @@ namespace TwitchCompanion.RimWorld.Core
                 Health = new List<KarteiCondition> { new KarteiCondition { Label = "Narbe (Schnitt)", Part = "Linke Hand" } },
                 Weapon = "Ikwa (gut)", Apparel = new List<string> { "Hemd aus Baumwolle", "Hose aus Baumwolle", "Cowboyhut" },
                 Relations = new List<KarteiRelation> { new KarteiRelation { Label = "Ehefrau", Other = "Möhrchen" } },
-                KillsHumanlike = 3, KillsAnimals = 11, DaysAsColonist = 37.2, ViewerLinked = true, LinkedUserId = "beispiel-1",
+                KillsHumanlike = 3, KillsAnimals = 11, DaysAsColonist = 37.2, ViewerLinked = true, LinkedUserId = "1000001",
             });
             s.Colonists.Add(new KarteiPawn
             {
@@ -46,7 +46,7 @@ namespace TwitchCompanion.RimWorld.Core
                     S("Tiere", 3), S("Handwerk", 4), S("Kunst", 2), S("Medizin", 12, "Leidenschaft"), S("Sozial", 8, "Interesse"), S("Intellektuell", 9, "Interesse")),
                 Weapon = null, Apparel = new List<string> { "Kittel", "Hose aus Baumwolle" },
                 Relations = new List<KarteiRelation> { new KarteiRelation { Label = "Ehemann", Other = "Spargelkönig" } },
-                KillsHumanlike = 0, KillsAnimals = 1, DaysAsColonist = 37.2, ViewerLinked = true, LinkedUserId = "beispiel-2",
+                KillsHumanlike = 0, KillsAnimals = 1, DaysAsColonist = 37.2, ViewerLinked = true, LinkedUserId = "1000002",
             });
             s.Colonists.Add(new KarteiPawn
             {
@@ -73,7 +73,7 @@ namespace TwitchCompanion.RimWorld.Core
                 Skills = Skills(S("Schießen", 3), S("Nahkampf", 2), S("Bauen", 1), S("Bergbau", 0), S("Kochen", 2), S("Pflanzen", 1),
                     S("Tiere", 4), S("Handwerk", 1), S("Kunst", 6, "Interesse"), S("Medizin", 2), S("Sozial", 15, "Leidenschaft"), S("Intellektuell", 7)),
                 Weapon = "Messer (gut)", Apparel = new List<string> { "Staubmantel", "Hose aus Leder" },
-                KillsHumanlike = 0, KillsAnimals = 2, DaysAsColonist = 21.5, ViewerLinked = true, LinkedUserId = "beispiel-3",
+                KillsHumanlike = 0, KillsAnimals = 2, DaysAsColonist = 21.5, ViewerLinked = true, LinkedUserId = "1000003",
             });
             s.Deceased.Add(new KarteiPawn
             {
@@ -86,7 +86,7 @@ namespace TwitchCompanion.RimWorld.Core
                 Skills = Skills(S("Schießen", 10, "Leidenschaft"), S("Nahkampf", 4), S("Bauen", 2), S("Bergbau", 1), S("Kochen", 3), S("Pflanzen", 2),
                     S("Tiere", 8, "Interesse"), S("Handwerk", 1), S("Kunst", 0), S("Medizin", 1), S("Sozial", 2), S("Intellektuell", 0)),
                 Weapon = null,
-                KillsHumanlike = 6, KillsAnimals = 24, DaysAsColonist = 30.1, ViewerLinked = true, LinkedUserId = "beispiel-4", DiedLabel = null,
+                KillsHumanlike = 6, KillsAnimals = 24, DaysAsColonist = 30.1, ViewerLinked = true, LinkedUserId = "1000004", DiedLabel = null,
             });
             s.Colony = new KarteiColony
             {

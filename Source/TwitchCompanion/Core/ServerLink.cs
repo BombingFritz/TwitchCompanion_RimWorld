@@ -35,6 +35,8 @@ namespace TwitchCompanion.RimWorld.Core
     public sealed class PollStartEvent { public string RoundId; public PollStartResult Result; }
     public sealed class PollResultEvent { public PollResult Result; }
     public sealed class RaidEvent { public RaidInfo Raid; }
+    /// <summary>Antwort auf das Senden des Kartei-Stands (Server-Spec <c>stream-kartei.md</c>, Stufe 2).</summary>
+    public sealed class KarteiSendEvent { public KarteiReply Reply; public string Fingerprint; }
 
     /// <summary>
     /// Verbindung nach der Server-Spec „Chat-Brücke“ (Server-Issues #74, #79; gemergt, Server-PR #82):
@@ -162,6 +164,29 @@ namespace TwitchCompanion.RimWorld.Core
                     if (r.Status == 0) result.Error = r.Error;
                 }
                 Events.Enqueue(new PollStartEvent { RoundId = roundId, Result = result });
+            });
+        }
+
+        /// <summary>Endpunkt der Stream-Kartei für RimWorld (Server-Spec <c>stream-kartei.md</c>, Stufe 2, ab Server-<c>main</c> @ <c>d3a4ccc</c>).</summary>
+        public const string KarteiPath = "/api/kartei/rimworld";
+
+        /// <summary>
+        /// Schickt den Stand der Kolonie an den Server (<c>POST /api/kartei/rimworld</c>, nur lokal, ohne Token und ohne <c>Origin</c>).
+        /// Antwort als <see cref="KarteiSendEvent"/> über <see cref="Events"/>.
+        /// </summary>
+        public void SendKartei(string body, string fingerprint)
+        {
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                LinkConfig cfg = SafeConfig();
+                var ev = new KarteiSendEvent { Fingerprint = fingerprint };
+                if (cfg == null || !_connected) ev.Reply = KarteiReply.Parse(0, null, "nicht verbunden");
+                else
+                {
+                    HttpResult r = Request(Base(cfg) + KarteiPath, "POST", body);
+                    ev.Reply = KarteiReply.Parse(r.Status, r.Body, r.Error);
+                }
+                Events.Enqueue(ev);
             });
         }
 

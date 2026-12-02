@@ -4,7 +4,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unveröffentlicht]
 ### Hinzugefügt
-- Stream-Kartei, Vorarbeit: Die Mod baut Personalakten der Kolonisten (Lebenslauf, Eigenschaften, Fertigkeiten, Gesundheit, Ausrüstung, Beziehungen, Abschüsse) und Verstorbenen sowie eine Statistik der Kolonie (Wohlstand, Bewohner, Erzähler, Karma der Kolonie, Mods) im Format-Vorschlag `docs/specs/kartei.md`, höchstens alle 10 min und nur bei Änderung. Vorerst nur als Vorschau-Datei (Einstellung, Vorgabe aus); an den Server erst nach dessen Vertrag. Erfundene Beispieldaten in `docs/kartei-beispiel/`.
+- Stream-Kartei: Die Mod baut Personalakten der Kolonisten (Lebenslauf, Eigenschaften, Fertigkeiten, Gesundheit, Ausrüstung, Beziehungen, Abschüsse) und Verstorbenen sowie eine Statistik der Kolonie (Wohlstand, Bewohner, Erzähler, Karma der Kolonie, Mods) im Format von `docs/specs/kartei.md`, höchstens alle 10 min und nur bei Änderung. Dazu eine Vorschau-Datei (Einstellung, Vorgabe aus). Erfundene Beispieldaten in `docs/kartei-beispiel/`.
+- Stream-Kartei: Die Mod sendet den Stand auf Wunsch an den Server (Einstellung „An den Server senden“, Vorgabe aus), der ihn auf der Website Stream-Kartei veröffentlicht (`POST /api/kartei/rimworld`, Server ab `main` `d3a4ccc`, Server-Issue #98). Pflichtfelder und 256 KB werden vorab geprüft; nach einem Neustart des Servers (`hello`) geht der Stand sofort erneut raus. Twitch-IDs nur lokal an den Server und nur aus Ziffern, auch bei Verstorbenen; die Website zeigt keine.
 ### Geändert
 - Karma nach dem Test (Nutzer, 22.11.2026): neuer Kolonist +5 fürs Kolonie-Karma, je Raider −4 (doppelt so viel wie ein Kaninchen); als Karma-Folge nie Pyromane und nie faul; Schalter, ob die ausgleichende Gerechtigkeit zur Wahl steht (Vorgabe) oder ohne Abstimmung eintritt. Das Killerkaninchen hat nur noch einen Befehl: `$Killerkaninchen`.
 ### Hinzugefügt
