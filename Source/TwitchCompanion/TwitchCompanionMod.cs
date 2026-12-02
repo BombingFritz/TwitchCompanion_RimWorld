@@ -229,7 +229,9 @@ namespace TwitchCompanion.RimWorld
         {
             var view = new Rect(0f, 0f, inRect.width - 20f, _viewHeight);
             Widgets.BeginScrollView(inRect, ref _scroll, view);
-            var list = new Listing_Standard();
+            // Eine Spalte: Sonst bricht Listing_Standard bei zu viel Inhalt in eine zweite Spalte rechts außerhalb des Fensters um,
+            // CurHeight misst nur noch diese Spalte und das Fenster scrollt nicht mehr.
+            var list = new Listing_Standard { maxOneColumn = true };
             list.Begin(view);
 
             list.CheckboxLabeled("Brücke aktiv", ref Settings.enabled,
