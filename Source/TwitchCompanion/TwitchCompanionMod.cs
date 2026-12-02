@@ -82,8 +82,8 @@ namespace TwitchCompanion.RimWorld
         // Stream-Kartei (Vorarbeit, docs/specs/kartei.md): Vorschau-Datei, Takt.
         public bool karteiPreview;
         public int karteiIntervalMinutes = 10;
-        /// <summary>ENTWURF: an den vorgeschlagenen Server-Endpunkt senden (Vertrag fehlt, Server-Issue #98). Nur für Tests mit der Attrappe.</summary>
-        public bool karteiSendDraft;
+        /// <summary>Stand an den Server senden, der ihn auf der Website Stream-Kartei veröffentlicht (Server-Spec <c>stream-kartei.md</c>, Stufe 2).</summary>
+        public bool karteiSend;
 
         public DateTime? LastRabbitUtc => lastRabbitTicks > 0 ? new DateTime(lastRabbitTicks, DateTimeKind.Utc) : (DateTime?)null;
 
@@ -186,7 +186,7 @@ namespace TwitchCompanion.RimWorld
             Scribe_Values.Look(ref justiceForced, "justiceForced", false);
             Scribe_Values.Look(ref karteiPreview, "karteiPreview", false);
             Scribe_Values.Look(ref karteiIntervalMinutes, "karteiIntervalMinutes", 10);
-            Scribe_Values.Look(ref karteiSendDraft, "karteiSendDraft", false);
+            Scribe_Values.Look(ref karteiSend, "karteiSend", false);
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 queueJoinedThisStream ??= new List<string>();
@@ -358,16 +358,18 @@ namespace TwitchCompanion.RimWorld
                 "Aus: Das Besondere ersetzt eine Option der Abstimmung, der Chat kann es abwenden. An: Statt der Abstimmung passiert es einfach.");
 
             list.GapLine();
-            list.Label("Stream-Kartei (Vorarbeit: Personalakten und Kolonie-Statistik)");
+            list.Label("Stream-Kartei (Personalakten und Kolonie-Statistik)");
             list.CheckboxLabeled("  Vorschau-Datei regelmäßig schreiben", ref Settings.karteiPreview,
                 "Schreibt den Stand höchstens alle … min und nur bei Änderung nach " + KarteiExport.PreviewFolder
-                + " (kartei-rimworld-pawns.json, kartei-rimworld-colony.json), ohne Twitch-Daten. An den Server geht noch nichts: Dessen Vertrag fehlt noch.");
+                + " (kartei-rimworld-pawns.json, kartei-rimworld-colony.json), ohne Twitch-Daten.");
             list.TextFieldNumericLabeled("  Höchstens alle … min", ref Settings.karteiIntervalMinutes, ref _karteiBuffer, 1, 120);
             if (list.ButtonText(Current.Game != null ? "  Vorschau jetzt schreiben" : "  Vorschau: erst einen Spielstand laden") && Current.Game != null)
                 KarteiExport.BuildAndWrite(force: true);
             if (KarteiExport.LastResult != null) list.Label("  Zuletzt: " + KarteiExport.LastResult);
-            list.CheckboxLabeled("  ENTWURF: an den Server senden (nur mit der Attrappe testen)", ref Settings.karteiSendDraft,
-                "Sendet an " + ServerLink.KarteiPath + ". Den Endpunkt gibt es im Server noch nicht (Server-Issue #98); der echte Server antwortet mit 404. Nicht im Stream einschalten.");
+            list.CheckboxLabeled("  An den Server senden (Website Stream-Kartei)", ref Settings.karteiSend,
+                "Schickt den Stand höchstens alle … min und nur bei Änderung an den Server (" + ServerLink.KarteiPath + ", nur lokal), "
+                + "nach einem Neustart des Servers sofort erneut. Der Server veröffentlicht ihn auf der Website Stream-Kartei ohne Twitch-IDs und blendet !privat-Zuschauer aus. "
+                + "Braucht den Server ab main d3a4ccc mit eingerichteter Stream-Kartei. Nicht im Testmodus.");
             if (KarteiExport.LastSend != null) list.Label("  Senden: " + KarteiExport.LastSend);
 
             list.GapLine();

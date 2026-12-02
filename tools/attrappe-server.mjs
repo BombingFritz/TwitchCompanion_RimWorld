@@ -11,9 +11,9 @@
 //   GET  /attrappe/status                                                     → Verbindungen, Anmeldungen
 //   POST /attrappe/poll     {votes?:[n,...], status?}  → laufende Abstimmung jetzt beenden (Vorgabe: zufällige Stimmen, COMPLETED)
 //   POST /attrappe/raid     {login, name?, viewers?}   → Ereignis raid an alle Verbindungen
-//   GET  /attrappe/kartei                             → ENTWURF: letzter angenommener und wartender Kartei-Stand, so wie er veröffentlicht würde (ohne linkedUserId)
-//   POST /attrappe/kartei   {mode}                    → ENTWURF: Antwort des Moduls: "ok" (Vorgabe), "disabled", "not_configured", "missing" (404 wie ein älterer Server)
-// ENTWURF Stream-Kartei (Vertragsentwurf von Server-Issue #98, noch nicht gemergt): POST /api/kartei/rimworld {pawns, colony},
+//   GET  /attrappe/kartei                             → letzter angenommener und wartender Kartei-Stand, so wie er veröffentlicht würde (ohne linkedUserId)
+//   POST /attrappe/kartei   {mode}                    → Antwort des Moduls: "ok" (Vorgabe), "disabled", "not_configured", "missing" (404 wie ein älterer Server), "error" (500)
+// Stream-Kartei (Server-Spec stream-kartei.md, Stufe 2, Server-main d3a4ccc; maßgeblich ist der echte Server): POST /api/kartei/rimworld {pawns, colony},
 // JSON, höchstens 256 KB, Antworten scheduled/unchanged bzw. invalid/disabled/not_configured; „veröffentlicht“ wird hier nur gespielt,
 // höchstens alle 10 min, ein wartender Stand wird ersetzt.
 // Abstimmung (Teil C, Server-PR #83): POST /api/twitch/poll/start startet eine gespielte Abstimmung; nach durationS
@@ -35,7 +35,7 @@ let channel = { category: 'RimWorld', categoryChangedAt: new Date(Date.now() - 3
 let active = [];
 let poll = null; // {id, client, title, choices, endsAt, timer}
 let lastPollStart = 0;
-let kartei = null; // ENTWURF: letzter angenommener Stand der Stream-Kartei
+let kartei = null; // letzter angenommener Stand der Stream-Kartei
 let karteiHash = null; // Inhalt ohne Zeitstempel, für „unchanged“
 let karteiMode = 'ok';
 let karteiLastPublish = 0;
@@ -53,7 +53,7 @@ function readRaw(req) {
   });
 }
 
-// Pflichtfelder laut Vertragsentwurf; null, wenn alles passt.
+// Pflichtfelder laut Server-Spec stream-kartei.md, Stufe 2; null, wenn alles passt.
 function karteiProblem(b) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) return 'Objekt erwartet';
   const { pawns, colony } = b;
@@ -194,6 +194,7 @@ const handler = async (req, res) => {
   }
   if (req.method === 'POST' && path === '/api/kartei/rimworld') {
     if (karteiMode === 'missing') return json(res, 404, { error: 'not found' });
+    if (karteiMode === 'error') return json(res, 500, { ok: false, reason: 'error', error: 'Interner Fehler' });
     if (!(req.headers['content-type'] || '').includes('application/json')) return json(res, 415, { ok: false, reason: 'invalid', error: 'JSON nötig' });
     const raw = await readRaw(req);
     if (raw.size > KARTEI_MAX_BYTES) return json(res, 413, { ok: false, reason: 'invalid', error: 'größer als 256 KB' });
@@ -226,7 +227,7 @@ const handler = async (req, res) => {
   if (req.method === 'GET' && path === '/attrappe/kartei') return json(res, kartei ? 200 : 404, kartei ? { ...kartei, nextPublishAt: karteiNextAt } : { error: 'noch kein Stand' });
   if (req.method === 'POST' && path === '/attrappe/kartei') {
     const b = (await readBody(req)) || {};
-    if (!['ok', 'disabled', 'not_configured', 'missing'].includes(b.mode)) return json(res, 400, { error: 'mode: ok, disabled, not_configured, missing' });
+    if (!['ok', 'disabled', 'not_configured', 'missing', 'error'].includes(b.mode)) return json(res, 400, { error: 'mode: ok, disabled, not_configured, missing, error' });
     karteiMode = b.mode;
     console.log(`[attrappe] Kartei-Modus: ${karteiMode}`);
     return json(res, 200, { mode: karteiMode });

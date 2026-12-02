@@ -157,7 +157,7 @@ namespace TwitchCompanion.RimWorld.Core
             w.Open(); w.Str("title", s.Title).Str("description", s.Description); w.CloseInner();
         }
 
-        /// <summary>ENTWURF: Körper für <c>POST /api/kartei/rimworld</c> (Vorschlag, Server-Issue #98): beide Teile, Personalakten mit <c>linkedUserId</c>.</summary>
+        /// <summary>Körper für <c>POST /api/kartei/rimworld</c> (Server-Spec <c>stream-kartei.md</c>, Stufe 2): beide Teile, Personalakten mit <c>linkedUserId</c>.</summary>
         public static string ServerBody(KarteiSnapshot s) => "{\"pawns\":" + Pawns(s, forServer: true) + ",\"colony\":" + Colony(s) + "}";
 
         /// <summary>Fingerabdruck ohne Zeitstempel: gleich, wenn sich am Inhalt nichts geändert hat.</summary>
@@ -234,8 +234,8 @@ namespace TwitchCompanion.RimWorld.Core
 namespace TwitchCompanion.RimWorld.Core
 {
     /// <summary>
-    /// ENTWURF gegen den Vertragsentwurf von Server-Issue #98 (Übergabe der Server-Session, 30.11.2026): Antwort von
-    /// <c>POST /api/kartei/rimworld</c>.
+    /// Antwort von <c>POST /api/kartei/rimworld</c> (Server-Spec <c>stream-kartei.md</c>, Stufe 2, gemergt mit Server-PR #138,
+    /// umgesetzt mit #139, <c>main</c> @ <c>d3a4ccc</c>).
     /// </summary>
     public sealed class KarteiReply
     {
@@ -246,10 +246,12 @@ namespace TwitchCompanion.RimWorld.Core
         /// <summary>Grund einer Ablehnung: <c>invalid</c>, <c>forbidden</c>, <c>disabled</c>, <c>not_configured</c>; eigene: <c>not_supported</c>, <c>unreachable</c>, <c>http_…</c>.</summary>
         public string Reason;
         public string Error;
+        /// <summary>HTTP-Status; 0, wenn der Server nicht erreichbar war.</summary>
+        public int HttpStatus;
 
         public static KarteiReply Parse(int status, string body, string transportError = null)
         {
-            var r = new KarteiReply();
+            var r = new KarteiReply { HttpStatus = status };
             if (status == 0) { r.Reason = "unreachable"; r.Error = transportError; return r; }
             Dictionary<string, object> o = Json.TryParseObject(body);
             if (status == 404 && (o == null || !o.ContainsKey("reason"))) { r.Reason = "not_supported"; return r; }
@@ -260,15 +262,16 @@ namespace TwitchCompanion.RimWorld.Core
                 r.NextPublishAt = Json.GetTime(o, "nextPublishAt");
                 return r;
             }
-            r.Reason = Json.GetString(o, "reason")
-                ?? (status == 413 || status == 415 || status == 400 ? "invalid" : status == 403 ? "forbidden" : "http_" + status);
+            // Jeder 403 heißt „verboten“, auch ohne reason (fremde Herkunft, allgemeiner Zugriffsschutz des Servers).
+            r.Reason = status == 403 ? "forbidden"
+                : Json.GetString(o, "reason") ?? (status == 413 || status == 415 || status == 400 ? "invalid" : "http_" + status);
             r.Error = Json.GetString(o, "error");
             return r;
         }
 
         /// <summary>Denselben Stand später erneut senden? Nur, wenn es am Weg lag (nicht erreichbar, Modul aus, älterer Server), nicht am Inhalt.</summary>
         public bool RetrySameContent =>
-            !Accepted && (Reason == "unreachable" || Reason == "disabled" || Reason == "not_configured" || Reason == "not_supported" || (Reason ?? string.Empty).StartsWith("http_5"));
+            !Accepted && (Reason == "unreachable" || Reason == "disabled" || Reason == "not_configured" || Reason == "not_supported" || HttpStatus >= 500);
 
         public string Describe()
         {
@@ -277,18 +280,19 @@ namespace TwitchCompanion.RimWorld.Core
                     : "angenommen" + (NextPublishAt.HasValue ? ", geht um " + NextPublishAt.Value.ToLocalTime().ToString("HH:mm") + " raus" : string.Empty);
             switch (Reason)
             {
-                case "not_supported": return "der Server kennt den Endpunkt noch nicht (Server-Issue #98)";
+                case "not_supported": return "Server zu alt, kennt die Stream-Kartei für RimWorld noch nicht (ab Server-main d3a4ccc)";
                 case "unreachable": return "Server nicht erreichbar";
                 case "disabled": return "Stream-Kartei im Server ausgeschaltet";
                 case "not_configured": return "Stream-Kartei im Server nicht eingerichtet (Token oder Repository fehlt)";
-                case "forbidden": return "Server lehnt ab (nicht lokal)";
+                case "forbidden": return "Server lehnt ab (nur lokal erlaubt)";
+                case "error": return "Fehler im Server, später erneut";
                 case "invalid": return "Server lehnt den Stand ab: " + Error;
                 default: return "nicht angenommen (" + Reason + (string.IsNullOrEmpty(Error) ? string.Empty : ": " + Error) + ")";
             }
         }
     }
 
-    /// <summary>Prüft den Körper vor dem Senden nach den Pflichtfeldern des Vertragsentwurfs (Server-Issue #98).</summary>
+    /// <summary>Prüft den Körper vor dem Senden nach den Pflichtfeldern der Server-Spec (<c>stream-kartei.md</c>, Stufe 2).</summary>
     public static class KarteiValidation
     {
         public const int MaxBytes = 256 * 1024;

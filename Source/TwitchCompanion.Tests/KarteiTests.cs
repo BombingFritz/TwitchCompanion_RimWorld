@@ -102,8 +102,8 @@ namespace TwitchCompanion.RimWorld.Tests
 
 namespace TwitchCompanion.RimWorld.Tests
 {
-    /// <summary>ENTWURF: Senden an den vorgeschlagenen Endpunkt, nur gegen die Attrappe (Server-Issue #98).</summary>
-    public class KarteiSendenEntwurfTests
+    /// <summary>Senden an <c>POST /api/kartei/rimworld</c> gegen die Test-Attrappe.</summary>
+    public class KarteiSendenTests
     {
         private static ServerLink NewLink(FakeServer server)
         {
@@ -144,7 +144,7 @@ namespace TwitchCompanion.RimWorld.Tests
         }
 
         [Fact]
-        public void HeutigerServerKenntDenEndpunktNicht()
+        public void AeltererServerKenntDenEndpunktNicht()
         {
             using var server = new FakeServer { KarteiStatus = 404, KarteiJson = "{\"error\":\"not found\"}" };
             var link = NewLink(server);
@@ -180,7 +180,7 @@ namespace TwitchCompanion.RimWorld.Tests
 
 namespace TwitchCompanion.RimWorld.Tests
 {
-    /// <summary>ENTWURF: Antworten und Pflichtfelder nach dem Vertragsentwurf von Server-Issue #98.</summary>
+    /// <summary>Antworten und Pflichtfelder nach der Server-Spec <c>stream-kartei.md</c>, Stufe 2 (Server-main @ d3a4ccc).</summary>
     public class KarteiVertragsentwurfTests
     {
         [Fact]
@@ -214,6 +214,9 @@ namespace TwitchCompanion.RimWorld.Tests
         [InlineData(404, "{\"error\":\"not found\"}", "not_supported", true)]
         [InlineData(404, "", "not_supported", true)]
         [InlineData(500, "kaputt", "http_500", true)]
+        [InlineData(500, "{\"ok\":false,\"reason\":\"error\",\"error\":\"Interner Fehler\"}", "error", true)]
+        [InlineData(502, "", "http_502", true)]
+        [InlineData(403, "{\"error\":\"fremde Herkunft\",\"origin\":\"http://example.invalid\"}", "forbidden", false)]
         [InlineData(0, null, "unreachable", true)]
         public void AblehnungenWerdenErkannt(int status, string body, string reason, bool retry)
         {
@@ -232,7 +235,7 @@ namespace TwitchCompanion.RimWorld.Tests
         }
 
         [Fact]
-        public void BeispielkoerperPasstZumEntwurf() =>
+        public void BeispielkoerperPasstZurServerSpec() =>
             Assert.Null(KarteiValidation.Check(KarteiJson.ServerBody(KarteiBeispiel.Snapshot())));
 
         [Fact]
@@ -248,6 +251,7 @@ namespace TwitchCompanion.RimWorld.Tests
         [InlineData("{\"pawns\":{\"schemaVersion\":1,\"game\":\"rimworld\",\"colonists\":[{\"name\":\" \"}],\"deceased\":[]},\"colony\":{\"schemaVersion\":1,\"game\":\"rimworld\"}}", "name fehlt")]
         [InlineData("{\"pawns\":{\"schemaVersion\":1,\"game\":\"rimworld\",\"colonists\":[],\"deceased\":[{\"title\":\"x\"}]},\"colony\":{\"schemaVersion\":1,\"game\":\"rimworld\"}}", "pawns.deceased: name fehlt")]
         [InlineData("{\"pawns\":{\"schemaVersion\":1,\"game\":\"rimworld\",\"colonists\":[{\"name\":\"A\",\"linkedUserId\":\"twitch:1\"}],\"deceased\":[]},\"colony\":{\"schemaVersion\":1,\"game\":\"rimworld\"}}", "nur Ziffern")]
+        [InlineData("{\"pawns\":{\"schemaVersion\":1,\"game\":\"rimworld\",\"colonists\":[{\"name\":\"A\",\"linkedUserId\":123}],\"deceased\":[]},\"colony\":{\"schemaVersion\":1,\"game\":\"rimworld\"}}", "nur Ziffern")]
         [InlineData("[]", "kein JSON-Objekt")]
         public void PflichtfelderWerdenGeprueft(string body, string expected) =>
             Assert.Contains(expected, KarteiValidation.Check(body));
@@ -279,6 +283,9 @@ namespace TwitchCompanion.RimWorld.Tests
             var server = Json.TryParseObject(KarteiJson.ServerBody(s));
             var dead = (Dictionary<string, object>)Json.GetArray(Json.GetObject(server, "pawns"), "deceased")[0];
             Assert.True(KarteiValidation.IsDigits(Json.GetString(dead, "linkedUserId")));
+            // immer als Text, nie als Zahl (der Server lehnt eine Zahl ab)
+            Assert.Matches("\"linkedUserId\":\\s*\"\\d+\"", KarteiJson.ServerBody(s));
+            Assert.DoesNotMatch("\"linkedUserId\":\\s*\\d", KarteiJson.ServerBody(s));
             Assert.DoesNotContain("linkedUserId", KarteiJson.Pawns(s, forServer: false, withTimestamp: true));
         }
 

@@ -35,7 +35,7 @@ namespace TwitchCompanion.RimWorld.Core
     public sealed class PollStartEvent { public string RoundId; public PollStartResult Result; }
     public sealed class PollResultEvent { public PollResult Result; }
     public sealed class RaidEvent { public RaidInfo Raid; }
-    /// <summary>Antwort auf das Senden des Kartei-Stands (ENTWURF gegen den vorgeschlagenen Endpunkt, Server-Issue #98).</summary>
+    /// <summary>Antwort auf das Senden des Kartei-Stands (Server-Spec <c>stream-kartei.md</c>, Stufe 2).</summary>
     public sealed class KarteiSendEvent { public KarteiReply Reply; public string Fingerprint; }
 
     /// <summary>
@@ -167,12 +167,12 @@ namespace TwitchCompanion.RimWorld.Core
             });
         }
 
-        /// <summary>Vorgeschlagener Endpunkt (noch kein Vertrag, Server-Issue #98).</summary>
+        /// <summary>Endpunkt der Stream-Kartei für RimWorld (Server-Spec <c>stream-kartei.md</c>, Stufe 2, ab Server-<c>main</c> @ <c>d3a4ccc</c>).</summary>
         public const string KarteiPath = "/api/kartei/rimworld";
 
         /// <summary>
-        /// ENTWURF: schickt den Stand der Kolonie an den Server (<c>POST /api/kartei/rimworld</c>, nicht vereinbart). Antwort als
-        /// <see cref="KarteiSendEvent"/> über <see cref="Events"/>. Nur gegen die Attrappe getestet.
+        /// Schickt den Stand der Kolonie an den Server (<c>POST /api/kartei/rimworld</c>, nur lokal, ohne Token und ohne <c>Origin</c>).
+        /// Antwort als <see cref="KarteiSendEvent"/> über <see cref="Events"/>.
         /// </summary>
         public void SendKartei(string body, string fingerprint)
         {
