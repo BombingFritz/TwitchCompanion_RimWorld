@@ -11,7 +11,7 @@ RimWorld-Mod, die die Mod **RICS** ([CAP] Rimworld Interactive Chat Service) an 
 
 ## Bauen und Installieren (Testversion)
 1. .NET SDK 8 installieren (das SDK, nicht nur die Runtime), im Ordner `Source` `dotnet build TwitchCompanion -c Release` ausführen. Beim ersten Mal lädt das die RimWorld-Referenzen und Harmony aus NuGet. Die DLL landet in `1.6/Assemblies/`.
-2. `About/`, `1.6/`, `Languages/`, `LoadFolders.xml` und `LICENSE` in den Ordner `Mods/TwitchCompanion_RimWorld` von RimWorld kopieren (oder den Repository-Ordner dorthin verlinken). RimWorld muss dafür beendet sein, sonst ist die DLL gesperrt. Eine ältere Fassung vorher aus dem Mods-Ordner nehmen, nicht daneben liegen lassen.
+2. `About/`, `1.6/`, `Defs/` (ab dem PR „Raids: Folgeraids“), `Languages/`, `LoadFolders.xml` und `LICENSE` in den Ordner `Mods/TwitchCompanion_RimWorld` von RimWorld kopieren (oder den Repository-Ordner dorthin verlinken). RimWorld muss dafür beendet sein, sonst ist die DLL gesperrt. Eine ältere Fassung vorher aus dem Mods-Ordner nehmen, nicht daneben liegen lassen.
 3. In RimWorld nach Harmony und RICS laden. In RICS keinen Twitch-Token eintragen.
 4. Mod-Einstellungen „Twitch Companion“: Brücke aktiv, Server-Adresse `http://localhost:3000`, „Nur in der Twitch-Kategorie RimWorld“ an. Der Status zeigt Verbindung, Kategorie und Zähler.
 5. Stream-Kartei (optional): in den Mod-Einstellungen „An den Server senden (Website Stream-Kartei)“ einschalten. Unter „Senden:“ steht die letzte Antwort des Servers. Ohne Zuschauerdaten vorab ansehen: „Vorschau jetzt schreiben“ (Datei im RimWorld-Konfigurationsordner unter `TwitchCompanion/`).
