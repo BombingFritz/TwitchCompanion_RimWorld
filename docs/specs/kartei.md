@@ -98,5 +98,5 @@ Nach der Server-Spec (Stufe 2, `d3a4ccc`):
 
 ## Offen
 - [UNGEKLÄRT] Todesdatum der Verstorbenen.
-- Gestaltung der Seiten liegt bei `BombingFritz/StreamKartei` (eigene Session); ihr Format steht im Server-Vertrag.
-- Reale Abnahme mit dem Server (Ergebnisse in Server-Issue #98).
+- Website: `BombingFritz/StreamKartei` (eigenes Repository, RimWorld-Seite seit dessen PR #16), https://bombingfritz.github.io/StreamKartei/rimworld/. Die Kachel auf der Startseite erscheint erst mit dem ersten veröffentlichten RimWorld-Stand (Eintrag in `index.json`).
+- Reale Abnahme: Teil 1 off stream am 02.12.2026 bestanden (Server-Issue #98). Offen: Serverneustart mit `hello`, `!privat` mit einem Zuschauer-Pawn, Beobachtung im Stream.
