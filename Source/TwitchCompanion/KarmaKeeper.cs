@@ -123,7 +123,7 @@ namespace TwitchCompanion.RimWorld
             }
         }
 
-        private static Pawn AssignedPawn(string username)
+        internal static Pawn AssignedPawn(string username)
         {
             Type manager = AccessTools.TypeByName("CAP_ChatInteractive.GameComponent_PawnAssignmentManager");
             object comp = manager == null ? null : AccessTools.Method(typeof(Game), "GetComponent", Type.EmptyTypes)?.MakeGenericMethod(manager).Invoke(Current.Game, null);

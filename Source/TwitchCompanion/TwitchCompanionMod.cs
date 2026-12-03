@@ -58,7 +58,6 @@ namespace TwitchCompanion.RimWorld
         /// <summary>Eingehende Twitch-Raids im Spiel (RICS-Raid mit Beitrittsfenster, Server-PR #83).</summary>
         public bool twitchRaids = true;
         /// <summary>Wer in den letzten Minuten vor dem Raid geplaudert hat, tritt dem Raid automatisch bei.</summary>
-        public bool raidAutoJoinActive = true;
         /// <summary>Stärke des Twitch-Raids: kämpfende Raider = Bedrohungspunkte × Faktor / 45 (Issue #31).</summary>
         public float raidStrengthFactor = 1f;
 
@@ -170,7 +169,6 @@ namespace TwitchCompanion.RimWorld
             Scribe_Values.Look(ref eventOverlay, "eventOverlay", true);
             Scribe_Values.Look(ref eventTwitchPoll, "eventTwitchPoll", true);
             Scribe_Values.Look(ref twitchRaids, "twitchRaids", true);
-            Scribe_Values.Look(ref raidAutoJoinActive, "raidAutoJoinActive", true);
             Scribe_Values.Look(ref raidStrengthFactor, "raidStrengthFactor", 1f);
             Scribe_Values.Look(ref rabbitsEnabled, "rabbitsEnabled", true);
             Scribe_Values.Look(ref rabbitPriceShare, "rabbitPriceShare", 0.5f);
@@ -339,8 +337,12 @@ namespace TwitchCompanion.RimWorld
             list.GapLine();
             list.Label("Twitch-Raids");
             list.CheckboxLabeled("Eingehende Raids im Spiel", ref Settings.twitchRaids,
-                "Der Server meldet einen Raid, die Mod öffnet das RICS-Beitrittsfenster (!joinraid). Der Anführer heißt wie der raidende Kanal. Vorerst immer als Angriff; Rollen folgen.");
-            list.CheckboxLabeled("  Plaudernde der letzten " + (int)Raids.AutoJoinWindow.TotalMinutes + " min treten automatisch bei", ref Settings.raidAutoJoinActive);
+                "Der Server meldet einen Raid, die Mod öffnet das RICS-Beitrittsfenster; mit dabei ist nur, wer !joinraid schreibt. Der Anführer heißt wie der raidende Kanal. "
+                + "Wer schon einen Kolonisten hat, heißt im Raid „Der böse …“ und ist Feind seines Kolonisten.");
+            list.Label("  Folgeraid nach einem Angriff: bis " + (int)RaidRules.PeacefulWithin.TotalMinutes + " min friedlich (Besuch), bis "
+                + (int)RaidRules.HalfWithin.TotalMinutes + " min halbe Stärke, bis " + (int)RaidRules.VoteWithin.TotalMinutes + " min stimmt der Chat ab (ohne Ergebnis halbe Stärke).");
+            if (Raids.LastAttackUtc.HasValue) list.Label("  Letzter Angriff: " + Raids.LastAttackUtc.Value.ToLocalTime().ToString("HH:mm"));
+            if (Raids.LastRaid != null) list.Label("  Zuletzt: " + Raids.LastRaid);
             list.Label("  Stärke: so viele Kämpfer, wie ein normaler Raid gleicher Bedrohung hätte, mal " + Settings.raidStrengthFactor.ToString("0.0#")
                 + " (mindestens einer; der raidende Kanal ist immer dabei, die übrigen werden ausgelost)");
             Settings.raidStrengthFactor = (float)Math.Round(list.Slider(Settings.raidStrengthFactor, 0.5f, 3f) * 4f) / 4f;
@@ -387,7 +389,6 @@ namespace TwitchCompanion.RimWorld
             Settings.rabbitStrengthFactor = (float)Math.Round(list.Slider(Settings.rabbitStrengthFactor, 0.5f, 3f) * 4f) / 4f;
             if (Rabbits.LastAttack != null) list.Label("  Zuletzt: " + Rabbits.LastAttack);
             if (RicsApi.Available && !Raids.RicsRaidsEnabled) list.Label("  ⚠ In RICS sind Twitch-Raids aus: dort „Twitch-Raids“ einschalten, sonst passiert im Spiel nichts.");
-            if (Raids.LastRaid != null) list.Label("  Zuletzt: " + Raids.LastRaid);
             if (EventVotes.LastResult != null) list.Label("  Zuletzt: " + EventVotes.LastResult);
             bool inGame = Current.Game != null;
             if (list.ButtonText(!inGame ? "Abstimmung: erst einen Spielstand laden" : EventVotes.UseTwitch ? "Twitch-Abstimmung jetzt starten" : "Test-Abstimmung jetzt starten") && inGame && EventVotes.Current == null)
