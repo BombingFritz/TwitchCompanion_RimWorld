@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Twitch Companion for RimWorld – eingehender Twitch-Raid im Spiel (Stufe 2, Feature-Issue #3; Server-Spec chat-bruecke.md, Teil D).
-// Vorerst nur die Rolle „Angriff“ über den RICS-Raid mit Beitrittsfenster; Rollen und Gegenteil-Regel folgen.
+// RICS-Raid mit Beitrittsfenster (!joinraid). Folgeraids kurz nach einem Angriff kommen friedlich, halb so stark oder nach Abstimmung;
+// Zuschauer mit eigenem Kolonisten heißen im Raid „Der böse …“ und sind Feind ihres Kolonisten (Nutzer, 03.12.2026).
 
 using System;
 using System.Collections.Generic;
@@ -10,21 +11,30 @@ using HarmonyLib;
 using RimWorld;
 using TwitchCompanion.RimWorld.Core;
 using Verse;
+using Verse.AI.Group;
 
 namespace TwitchCompanion.RimWorld
 {
     internal static class Raids
     {
         private const string LogPrefix = "[Twitch Companion] ";
-        /// <summary>Wer in dieser Zeit vor dem Raid geplaudert hat, tritt bei (Vorschlag von Claude).</summary>
-        public static readonly TimeSpan AutoJoinWindow = TimeSpan.FromMinutes(10);
+        /// <summary>Höchstens so viele Besucher bei einem friedlichen Raid (wie RICS ohne „nur Raider“).</summary>
+        private const int MaxVisitors = 10;
 
         public static string LastRaid { get; private set; }
+
+        /// <summary>Letzter Angriff durch einen Twitch-Raid (voll oder halb), Echtzeit; nur im Arbeitsspeicher.</summary>
+        public static DateTime? LastAttackUtc { get; private set; }
+        /// <summary>Art des Raids im offenen Beitrittsfenster; <c>null</c>, wenn keiner offen ist.</summary>
+        public static RaidMode? PendingMode { get; private set; }
+
+        private static string _voteRoundId, _votePollId;
+        private static Dictionary<string, string> _evil = new Dictionary<string, string>();
 
         private static CompanionSettings Settings => TwitchCompanionMod.Settings;
 
         /// <summary>Im Hauptthread. Nur in der Kategorie RimWorld und mit geladenem Spielstand; sonst verfällt der Raid (Server liefert nicht nach).</summary>
-        public static void OnRaid(RaidInfo raid, List<ActiveChatter> chatters)
+        public static void OnRaid(RaidInfo raid)
         {
             if (raid == null) return;
             string who = raid.NameForGame;
@@ -42,27 +52,59 @@ namespace TwitchCompanion.RimWorld
             }
             try
             {
+                // Ist schon ein Fenster offen, legt RICS den Raid mit dem laufenden zusammen; dessen Art gilt weiter.
+                bool merged = AccessTools.Property(service.GetType(), "IsRaidJoinWindowActive")?.GetValue(service) is bool open && open && PendingMode.HasValue;
                 AccessTools.Method(service.GetType(), "StartRaidJoinCollection", new[] { typeof(string), typeof(int) })
                     .Invoke(service, new object[] { who, Math.Max(1, raid.Viewers) });
-                int joined = 0;
-                if (Settings.raidAutoJoinActive)
-                {
-                    var join = AccessTools.Method(service.GetType(), "ProcessUserJoined", new[] { typeof(string) });
-                    foreach (string name in RaidJoiners.Select(chatters, raid, DateTime.UtcNow, AutoJoinWindow))
-                    {
-                        join?.Invoke(service, new object[] { name });
-                        joined++;
-                    }
-                }
-                Note("Raid von " + who + " mit " + raid.Viewers + " Zuschauern: Beitrittsfenster offen (" + joined + " Plaudernde automatisch dabei, sonst !joinraid).");
+                if (merged) { Note("Raid von " + who + " (" + raid.Viewers + "): mit dem offenen Raid zusammengelegt (" + RaidRules.Label(PendingMode.Value) + ")."); return; }
+
+                RaidMode mode = RaidRules.ModeFor(LastAttackUtc, DateTime.UtcNow);
+                PendingMode = mode;
+                _evil = new Dictionary<string, string>();
+                string since = LastAttackUtc.HasValue ? ", " + (int)(DateTime.UtcNow - LastAttackUtc.Value).TotalMinutes + " min nach dem letzten Angriff" : string.Empty;
+                Note("Raid von " + who + " mit " + raid.Viewers + " Zuschauern: Beitrittsfenster offen (!joinraid), kommt " + RaidRules.Label(mode) + since + ".");
+                if (mode != RaidMode.Hostile)
+                    Messages.Message("Twitch-Raid von " + who + ": kommt " + RaidRules.Label(mode) + since + ".", MessageTypeDefOf.NeutralEvent, false);
+                if (mode == RaidMode.Vote) StartVote(who);
             }
             catch (Exception ex)
             {
+                PendingMode = null;
                 Log.Error(LogPrefix + "Raid von " + who + " nicht gestartet: " + (ex.InnerException ?? ex));
             }
         }
 
-        // ── P15: Stärke des Twitch-Raids begrenzen (Issue #31) ────────────
+        // ── Abstimmung friedlich/feindlich ────────────────────────────────
+
+        private static void StartVote(string who)
+        {
+            if (Bridge.Link == null || Settings.testMode) { Note("Abstimmung über den Raid nicht möglich (keine Serververbindung): halbe Stärke."); return; }
+            _voteRoundId = Guid.NewGuid().ToString("N");
+            _votePollId = null;
+            int seconds = RaidRules.VoteSeconds(JoinWindowSeconds);
+            Bridge.Link.StartPoll(_voteRoundId, RaidRules.BuildVoteBody(ServerLink.Client, who, seconds));
+        }
+
+        /// <summary>Antwort auf den Start der Abstimmung (Hauptthread). Fremde Runden ignorieren.</summary>
+        public static void OnPollStart(PollStartEvent ev)
+        {
+            if (_voteRoundId == null || ev?.RoundId != _voteRoundId) return;
+            if (ev.Result != null && ev.Result.Ok) { _votePollId = ev.Result.PollId; Note("Abstimmung über den Raid läuft."); return; }
+            _voteRoundId = null;
+            Note("Abstimmung über den Raid nicht gestartet (" + (ev.Result?.Reason ?? "?") + "): halbe Stärke.");
+        }
+
+        public static void OnPollResult(PollResultEvent ev)
+        {
+            if (_votePollId == null || ev?.Result?.PollId != _votePollId) return;
+            _voteRoundId = _votePollId = null;
+            if (PendingMode != RaidMode.Vote) { Note("Ergebnis der Raid-Abstimmung kam nach dem Raid, ohne Wirkung."); return; }
+            PendingMode = RaidRules.FromVote(ev.Result);
+            Note("Raid-Abstimmung: " + RaidRules.Label(PendingMode.Value) + ".");
+            Messages.Message("Der Chat hat entschieden: Der Raid kommt " + RaidRules.Label(PendingMode.Value) + ".", MessageTypeDefOf.NeutralEvent, false);
+        }
+
+        // ── P15: Stärke, friedlicher Besuch, „Der böse …“ ─────────────────
 
         private static readonly System.Random Rng = new System.Random();
 
@@ -70,26 +112,118 @@ namespace TwitchCompanion.RimWorld
         {
             MethodInfo worker = AccessTools.Method(AccessTools.TypeByName("CAP_ChatInteractive.Incidents.IncidentWorker_TwitchRaid"), "TryExecuteWorker");
             if (worker == null) return "P15 fehlt";
-            harmony.Patch(worker, prefix: new HarmonyMethod(typeof(Raids), nameof(WorkerPrefix)));
+            harmony.Patch(worker, prefix: new HarmonyMethod(typeof(Raids), nameof(WorkerPrefix)), postfix: new HarmonyMethod(typeof(Raids), nameof(WorkerPostfix)));
             return "P15";
         }
 
-        /// <summary>Vor dem Erzeugen der Raider: Namensliste auf so viele kürzen, wie die Bedrohungspunkte tragen.</summary>
-        private static void WorkerPrefix(IncidentParms parms)
+        /// <summary>Vor dem Erzeugen der Raider: Namen markieren, friedlich als Besuch statt Angriff, sonst Liste nach Bedrohung (und Art) kürzen.</summary>
+        private static bool WorkerPrefix(IncidentParms parms, ref bool __result)
         {
             try
             {
-                if (!(AccessTools.Property(AccessTools.TypeByName("CAP_ChatInteractive.Incidents.IncidentWorker_TwitchRaid"), "CurrentRaidUsernames")?.GetValue(null) is List<string> names)) return;
-                int before = names.Count(n => !string.IsNullOrWhiteSpace(n));
-                int max = RaidJoiners.MaxFighters(parms?.points ?? 0f, Settings.raidStrengthFactor, before);
-                KarmaKeeper.Record(KarmaAction.RaidJoin, null, Math.Min(before, max)); // feindlicher Raid: Kolonie −2 je Raider
-                if (before <= max) return;
-                List<string> kept = RaidJoiners.Trim(names, max, Rng);
+                if (!(AccessTools.Property(AccessTools.TypeByName("CAP_ChatInteractive.Incidents.IncidentWorker_TwitchRaid"), "CurrentRaidUsernames")?.GetValue(null) is List<string> names)) return true;
+                RaidMode mode = RaidRules.Effective(PendingMode ?? RaidMode.Hostile);
+                PendingMode = null;
+                _voteRoundId = _votePollId = null;
+
+                List<string> marked = RaidRules.MarkEvil(names, HasColonist, out Dictionary<string, string> evil);
                 names.Clear();
-                names.AddRange(kept);
-                Note("Raid begrenzt: " + max + " von " + before + " Raidern kämpfen (Bedrohung " + (int)(parms?.points ?? 0f) + ", Faktor " + Settings.raidStrengthFactor.ToString("0.0#") + ").");
+                names.AddRange(marked);
+                _evil = evil;
+
+                if (mode == RaidMode.Peaceful)
+                {
+                    Map map = parms?.target as Map ?? Find.AnyPlayerHomeMap;
+                    List<Pawn> visitors = SpawnVisitors(map, names.Take(MaxVisitors).ToList());
+                    if (visitors != null)
+                    {
+                        AddEnemyRelations(visitors);
+                        names.Clear();
+                        __result = true;
+                        return false;
+                    }
+                    Note("Friedlicher Besuch nicht möglich (keine freundliche Fraktion oder kein Zugang): halbe Stärke.");
+                    mode = RaidMode.Half;
+                }
+
+                LastAttackUtc = DateTime.UtcNow;
+                int before = names.Count(n => !string.IsNullOrWhiteSpace(n));
+                float factor = Settings.raidStrengthFactor * RaidRules.StrengthFactor(mode);
+                int max = RaidJoiners.MaxFighters(parms?.points ?? 0f, factor, before);
+                KarmaKeeper.Record(KarmaAction.RaidJoin, null, Math.Min(before, max)); // feindlicher Raid: Kolonie −2 je Raider
+                if (before > max)
+                {
+                    List<string> kept = RaidJoiners.Trim(names, max, Rng);
+                    names.Clear();
+                    names.AddRange(kept);
+                }
+                Note("Raid (" + RaidRules.Label(mode) + "): " + Math.Min(before, max) + " von " + before + " Raidern kämpfen (Bedrohung " + (int)(parms?.points ?? 0f)
+                    + ", Faktor " + factor.ToString("0.0#") + ")" + (evil.Count > 0 ? ", " + evil.Count + " böse Zwillinge dabei" : string.Empty) + ".");
             }
             catch (Exception ex) { Log.Warning(LogPrefix + "P15: " + ex.Message); }
+            return true;
+        }
+
+        /// <summary>Nach dem Erzeugen der Raider: „Der böse …“ wird Feind seines Kolonisten.</summary>
+        private static void WorkerPostfix(IncidentParms parms)
+        {
+            try
+            {
+                if (_evil.Count == 0) return;
+                Map map = parms?.target as Map ?? Find.AnyPlayerHomeMap;
+                if (map == null) return;
+                AddEnemyRelations(map.mapPawns.AllPawnsSpawned.Where(p => p.Faction != null && p.Faction.HostileTo(Faction.OfPlayer)).ToList());
+            }
+            catch (Exception ex) { Log.Warning(LogPrefix + "P15 (Feinde): " + ex.Message); }
+        }
+
+        private static void AddEnemyRelations(IEnumerable<Pawn> pawns)
+        {
+            PawnRelationDef enemy = DefDatabase<PawnRelationDef>.GetNamedSilentFail("TC_Nemesis");
+            if (enemy == null || _evil.Count == 0) return;
+            foreach (Pawn p in pawns)
+            {
+                string nick = (p?.Name as NameTriple)?.Nick ?? (p?.Name as NameSingle)?.Name;
+                if (nick == null || !_evil.TryGetValue(nick, out string original)) continue;
+                Pawn colonist = KarmaKeeper.AssignedPawn(original);
+                if (colonist == null || colonist.Dead || colonist.relations == null || p.relations == null) continue;
+                if (!colonist.relations.DirectRelationExists(enemy, p)) colonist.relations.AddDirectRelation(enemy, p);
+            }
+            _evil = new Dictionary<string, string>();
+        }
+
+        private static bool HasColonist(string name)
+        {
+            Pawn p = KarmaKeeper.AssignedPawn(name);
+            return p != null && !p.Dead && p.Faction == Faction.OfPlayer;
+        }
+
+        /// <summary>Besuchergruppe einer freundlichen Fraktion mit den Namen der Raider; <c>null</c>, wenn es nicht geht.</summary>
+        private static List<Pawn> SpawnVisitors(Map map, List<string> names)
+        {
+            if (map == null || names.Count == 0) return null;
+            Faction faction = Find.FactionManager.AllFactionsListForReading
+                .Where(f => !f.IsPlayer && !f.Hidden && !f.defeated && !f.temporary && f.def.humanlikeFaction && !f.HostileTo(Faction.OfPlayer))
+                .RandomElementWithFallback();
+            if (faction == null) return null;
+            if (!RCellFinder.TryFindRandomPawnEntryCell(out IntVec3 entry, map, CellFinder.EdgeRoadChance_Friendly)) return null;
+            if (!RCellFinder.TryFindRandomSpotJustOutsideColony(entry, map, out IntVec3 chill)) chill = entry;
+
+            PawnKindDef kind = faction.def.basicMemberKind ?? PawnKindDefOf.Villager;
+            var pawns = new List<Pawn>();
+            foreach (string name in names)
+            {
+                Pawn pawn = PawnGenerator.GeneratePawn(new PawnGenerationRequest(kind, faction, PawnGenerationContext.NonPlayer, forceGenerateNewPawn: true));
+                pawn.Name = pawn.Name is NameTriple t ? (Name)new NameTriple(t.First, name, t.Last) : new NameSingle(name);
+                GenSpawn.Spawn(pawn, CellFinder.RandomClosewalkCellNear(entry, map, 5), map);
+                pawns.Add(pawn);
+            }
+            LordMaker.MakeNewLord(faction, new LordJob_VisitColony(faction, chill), map, pawns);
+            Find.LetterStack.ReceiveLetter("Besuch statt Raid",
+                "Kurz nach dem letzten Angriff kommen die Raider friedlich: " + string.Join(", ", names) + " besuchen die Kolonie als Gäste von " + faction.Name + ".",
+                LetterDefOf.PositiveEvent, new LookTargets(pawns));
+            Note("Raid kommt friedlich: " + pawns.Count + " Besucher (" + faction.Name + ").");
+            return pawns;
         }
 
         /// <summary>Einmal nach dem Laden: Warnung, wenn Raids an sind, RICS sie aber ausgeschaltet hat (Issue #30).</summary>
@@ -119,6 +253,17 @@ namespace TwitchCompanion.RimWorld
                 if (settings == null) return false;
                 object v = AccessTools.Field(settings.GetType(), "TwitchRaidsEnabled")?.GetValue(settings);
                 return v is bool b && b;
+            }
+        }
+
+        /// <summary>Beitrittsfenster von RICS in Sekunden (<c>GlobalSettings.TwitchRaidJoinWindowSeconds</c>, Vorgabe 240).</summary>
+        private static int JoinWindowSeconds
+        {
+            get
+            {
+                object settings = Rics.RicsApi.GetGlobalSettings();
+                object v = settings == null ? null : AccessTools.Field(settings.GetType(), "TwitchRaidJoinWindowSeconds")?.GetValue(settings);
+                return v is int i && i > 0 ? i : 240;
             }
         }
 

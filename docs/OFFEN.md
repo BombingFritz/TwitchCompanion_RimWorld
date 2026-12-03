@@ -7,7 +7,7 @@
 | 2 | Befehle und Coins nur in der Twitch-Kategorie „RimWorld“? | ja |
 | 3 | Lurker ohne Coins? | ja, ohne Anreiz zum Spammen; dazu Preisinflation: mehr Ausgaben → höhere Preise, ohne Ausgaben sinken sie wieder |
 | 4 | `!privat`-Zuschauer im Spiel? | vorerst ganz draußen, weil RICS über den Stream hinaus speichert |
-| 5 | Zweiter Raid binnen 20 min | das Gegenteil des vorigen: feindlich ↔ verbündet; nach Händler oder Besuch normale Gewichtung |
+| 5 | Zweiter Raid binnen 20 min | ersetzt am 03.12.2026: nach einem Angriff unter 10 min friedlich (Besuch), unter 20 min halbe Stärke, unter 30 min Abstimmung (ohne Ergebnis halbe Stärke); Spec `mod.md`, „Folgeraids“ |
 | 6 | Gewichte der Raid-Rollen | 50/15/10/10/15 als Start |
 | 7 | `!privat` im Chat-Kanal des Servers | so einfach und stabil wie möglich → Kennzeichen an jeder Nachricht |
 | 8 | Zusatzstimmen mit Kanalpunkten | fest 3000 Punkte je Zusatzstimme, nur bei etwa jeder dritten Abstimmung |
@@ -66,7 +66,7 @@
 - Ereignis-, Wetter- und Trait-Preise mit anheben?
 - Restliche RICS-Chattexte übersetzen (`!mypawn`, Operationen, Traits, Wetter, Heilen, Wiederbeleben, Ereignisse) und Briefe im Spiel; oder deutsche Übersetzung bei RICS einreichen (nur nach Rückfrage).
 - Saubere Entfernung eines Zuschauers in RICS (`!privat` rückwirkend).
-- Raid-Rollen Verbündete, Händler und Besuch; automatischer Beitritt aller, die im Fenster schreiben.
+- Raid-Rollen Verbündete und Händler (Besuch gibt es als friedlichen Folgeraid). Automatischer Beitritt: entfernt (Nutzer, 03.12.2026).
 - Ob Twitch nur einen festen Kanalpunkte-Preis je Abstimmung kennt.
 - Status des Steam-Workshop-Eintrags von RICS (laut einer Suchmaschinen-Kopie entfernt); GitHub-Releases als Quelle.
 

@@ -3,6 +3,10 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Geändert (Raids, nach dem Stream vom 02.12.2026)
+- Kein automatisches Beitreten mehr: Bei einem eingehenden Raid ist nur dabei, wer `!joinraid` schreibt. Vorher kamen alle auf die Liste, die in den 10 min davor geplaudert hatten – vor allem Stammzuschauer, auch solche mit eigenem Kolonisten und sogar ein Bot.
+- Folgeraids nach einem Angriff: unter 10 min kommen die Raider friedlich als Besuchergruppe mit ihren Namen, unter 20 min mit halber Stärke, unter 30 min stimmt der Chat ab „friedlich oder feindlich?“ (ohne Ergebnis halbe Stärke). Wer bei einem friedlichen Besuch mitmacht, verliert kein Karma.
+- „Der böse …“: Macht ein Zuschauer mit eigenem Kolonisten bei einem Raid mit, heißt sein Raider „Der böse <Name>“ und ist Feind seines Kolonisten (neue Beziehung „Feind“/„Feindin“, Ordner `Defs/`).
 ### Hinzugefügt
 - Stream-Kartei: Die Mod baut Personalakten der Kolonisten (Lebenslauf, Eigenschaften, Fertigkeiten, Gesundheit, Ausrüstung, Beziehungen, Abschüsse) und Verstorbenen sowie eine Statistik der Kolonie (Wohlstand, Bewohner, Erzähler, Karma der Kolonie, Mods) im Format von `docs/specs/kartei.md`, höchstens alle 10 min und nur bei Änderung. Dazu eine Vorschau-Datei (Einstellung, Vorgabe aus). Erfundene Beispieldaten in `docs/kartei-beispiel/`.
 - Stream-Kartei: Die Mod sendet den Stand auf Wunsch an den Server (Einstellung „An den Server senden“, Vorgabe aus), der ihn auf der Website Stream-Kartei veröffentlicht (`POST /api/kartei/rimworld`, Server ab `main` `d3a4ccc`, Server-Issue #98). Pflichtfelder und 256 KB werden vorab geprüft; nach einem Neustart des Servers (`hello`) geht der Stand sofort erneut raus. Twitch-IDs nur lokal an den Server und nur aus Ziffern, auch bei Verstorbenen; die Website zeigt keine.

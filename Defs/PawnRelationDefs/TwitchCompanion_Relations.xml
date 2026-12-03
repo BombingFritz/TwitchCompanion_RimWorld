@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Twitch Companion for RimWorld (AGPL-3.0-or-later): Beziehung zwischen einem Kolonisten und seinem „bösen Zwilling“,
+     der als Raider mit dem Namen „Der böse …“ kommt, wenn sein Zuschauer bei einem Twitch-Raid mitmacht. -->
+<Defs>
+  <PawnRelationDef>
+    <defName>TC_Nemesis</defName>
+    <label>nemesis</label>
+    <importance>60</importance>
+    <implied>false</implied>
+    <reflexive>true</reflexive>
+    <opinionOffset>-60</opinionOffset>
+    <generationChanceFactor>0</generationChanceFactor>
+  </PawnRelationDef>
+</Defs>

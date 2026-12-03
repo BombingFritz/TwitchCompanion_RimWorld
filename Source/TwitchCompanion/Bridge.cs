@@ -258,15 +258,17 @@ namespace TwitchCompanion.RimWorld
                     break;
                 case PollStartEvent pollStart:
                     EventVotes.OnPollStart(pollStart);
+                    Raids.OnPollStart(pollStart);
                     break;
                 case PollResultEvent pollResult:
                     EventVotes.OnPollResult(pollResult);
+                    Raids.OnPollResult(pollResult);
                     break;
                 case KarteiSendEvent kartei:
                     KarteiExport.OnSent(kartei);
                     break;
                 case RaidEvent raid:
-                    Raids.OnRaid(raid.Raid, LastActiveChatters);
+                    Raids.OnRaid(raid.Raid);
                     break;
                 case ActiveEvent active:
                     if (!Link.GateOpen || !RicsApi.Available || Find.TickManager == null) return;
@@ -357,7 +359,8 @@ namespace TwitchCompanion.RimWorld
                 if (left > TimeSpan.Zero && !privileged) { PawnBlocked++; Reply(line, PawnGate.Message(left)); return; }
             }
             bool trackCoins = word == "pawn" || word == "buy";
-            bool raidJoin = word == "joinraid" && Rabbits.RaidWindowActive && _raidJoinKarma.Add(line.UserId ?? line.Login);
+            // Karma nur bei einem Angriff; wer bei einem friedlichen Besuch mitmacht, verliert nichts.
+            bool raidJoin = word == "joinraid" && Rabbits.RaidWindowActive && Raids.PendingMode != RaidMode.Peaceful && _raidJoinKarma.Add(line.UserId ?? line.Login);
 
             if (word == "joinqueue" && Settings.HasJoinedQueue(line.UserId) && !RicsQueue.IsInQueue(line.NameForRics))
             {

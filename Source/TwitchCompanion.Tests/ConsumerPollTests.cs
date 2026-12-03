@@ -115,19 +115,6 @@ namespace TwitchCompanion.RimWorld.Tests
             Assert.Null(ConsumerPolls.ParseRaid("{\"id\":\"m1\"}"));
         }
 
-        [Fact]
-        public void PlauderndeTretenBeiOhneRaiderUndOhneAlte()
-        {
-            var raid = new RaidInfo { Id = "m", FromLogin = "gast" };
-            var chatters = new List<ActiveChatter>
-            {
-                new ActiveChatter { UserId = "1", Login = "anna", DisplayName = "Anna", LastChatAt = T0.AddMinutes(-2) },
-                new ActiveChatter { UserId = "2", Login = "gast", DisplayName = "Gast", LastChatAt = T0.AddMinutes(-1) },
-                new ActiveChatter { UserId = "3", Login = "bert", DisplayName = "Bert", LastChatAt = T0.AddMinutes(-30) },
-            };
-            Assert.Equal(new[] { "Anna" }, RaidJoiners.Select(chatters, raid, T0, TimeSpan.FromMinutes(10)));
-        }
-
         [Theory]
         [InlineData(88f, 1f, 10, 2)]     // Stream 20.11.2026: Bedrohung 88, 10 Namen → 2 statt 10
         [InlineData(88f, 0.5f, 10, 1)]

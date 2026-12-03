@@ -208,21 +208,5 @@ namespace TwitchCompanion.RimWorld.Core
             result.AddRange(list.Skip(1).OrderBy(_ => rng.Next()).Take(Math.Max(0, max - 1)));
             return result;
         }
-
-        /// <summary>Plaudernde der letzten Minuten vor dem Raid; ohne den raidenden Kanal, ohne doppelte, höchstens <paramref name="max"/>.</summary>
-        public static List<string> Select(IEnumerable<ActiveChatter> chatters, RaidInfo raid, DateTime nowUtc, TimeSpan window, int max = 50)
-        {
-            var names = new List<string>();
-            foreach (ActiveChatter c in (chatters ?? Enumerable.Empty<ActiveChatter>()).OrderByDescending(c => c.LastChatAt))
-            {
-                if (c == null || string.IsNullOrEmpty(c.Login) || nowUtc - c.LastChatAt > window) continue;
-                if (raid != null && string.Equals(c.Login, raid.FromLogin, StringComparison.OrdinalIgnoreCase)) continue;
-                string name = c.NameForRics;
-                if (names.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
-                names.Add(name);
-                if (names.Count >= max) break;
-            }
-            return names;
-        }
     }
 }
