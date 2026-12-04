@@ -52,6 +52,19 @@ namespace TwitchCompanion.RimWorld.Tests
                + "\",\"at\":\"2026-11-21T18:00:00Z\",\"badges\":{\"broadcaster\":false,\"moderator\":false,\"vip\":false,\"subscriber\":false},\"private\":" + (priv ? "true" : "false") + "}";
 
         [Fact]
+        public void ReconnectErsetztDieOffeneVerbindung()
+        {
+            using var server = new FakeServer();
+            var link = NewLink(server);
+            try
+            {
+                WaitFor(() => link.Connected && server.StreamQueries.Count == 1, "verbunden");
+                link.Reconnect(); // der Server schickt nichts: Nur der Abbruch selbst beendet das Lesen
+                WaitFor(() => server.StreamQueries.Count == 2 && link.Connected, "neue Anmeldung", 8000);
+            }
+            finally { link.Stop(); }
+        }
+        [Fact]
         public void ConnectsAndRegistersPrefixes()
         {
             using var server = new FakeServer();
@@ -113,6 +126,7 @@ namespace TwitchCompanion.RimWorld.Tests
             try
             {
                 WaitFor(() => link.LastError != null, "Fehlermeldung");
+                Assert.Equal("Server nicht erreichbar", link.LastError);
                 Assert.False(link.Connected);
                 Assert.False(link.GateOpen);
             }

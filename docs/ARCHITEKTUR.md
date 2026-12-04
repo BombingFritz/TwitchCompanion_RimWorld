@@ -51,6 +51,12 @@ Führender Ort für den Stand der Anbindung an den Server `BombingFritz/Twitch-C
 
 **Legacy-Ausnahmen:** keine (die Mod ruft Twitch nie direkt auf).
 
+## RimWorld-Stand
+Unterstützt 1.6 und 1.7 (`About.xml`, `LoadFolders.xml`) mit derselben DLL. **1.7.5028** geprüft am 04.12.2026 mit Harmony 3.0 und RICS 1.57 (Ordner `1.7`; Quellcode der Branches `1.6` und `1.7` bis auf Versionsangabe, einen Testbefehl und Projektdateien gleich):
+- Alle 1160 Typ- und Memberverweise der DLL lösen sich gegen die Spieldateien und Harmony 3.0 auf; alle genutzten Ereignisse, Merkmale und Gegenstände gibt es weiter.
+- Spieltest gegen die Attrappe (eigener Datenordner, Schnelltest-Karte, keine Fehlerzeile im Log): alle Patches gesetzt; Guthaben, Kauf, Lootbox, Warteschlange, Befehlsfilter, `!privat`-Hinweis, Twitch-Abstimmung mit Ergebnis, Killerkaninchen, gekaufter Kolonist, `!leave`, Raid als Angriff mit „Der böse …“, friedlicher Folgeraid, Stream-Kartei, Wiederverbindung. Nach 60 Befehlen in Folge greifen die Patches weiter (die neue Laufzeit übersetzt häufig genutzte Funktionen neu).
+- Beim Nutzer: Spielstand aus 1.6 geladen, mit dem echten Server verbunden, keine Fehlerzeile (`Player.log`, 04.12.2026). Im Stream unter 1.7: offen.
+
 ## RICS-Stand
 RICS wird auf den Branches `1.6` und `1.7` entwickelt, nicht auf `master`. Geprüft am Quellcode von Tag `RICS_1.56` (installierte Version) und Branch `1.6` bei Commit `b825e25` (17.11.2026, Version 1.57): Alle Einstiegspunkte und Patches aus der Spec sind vorhanden. Installiert auf dem Streaming-PC: 1.56. Spieltest mit RICS 1.56 gegen die Attrappe (20.11.2026, isolierter Datenordner, Schnelltest-Karte) und im Stream (20.11.2026).
 
