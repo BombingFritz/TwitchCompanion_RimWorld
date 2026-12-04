@@ -73,6 +73,7 @@ namespace TwitchCompanion.RimWorld.Core
         private readonly LinkedList<KeyValuePair<DateTime, string>> _outbox = new LinkedList<KeyValuePair<DateTime, string>>();
         private readonly object _lock = new object();
         private HttpWebRequest _sseRequest;
+        private HttpWebResponse _sseResponse;
         private volatile bool _stop;
         private Thread[] _threads;
 
@@ -234,6 +235,7 @@ namespace TwitchCompanion.RimWorld.Core
                     using (var resp = (HttpWebResponse)req.GetResponse())
                     using (var reader = new StreamReader(resp.GetResponseStream(), new UTF8Encoding(false)))
                     {
+                        lock (_lock) _sseResponse = resp;
                         var parser = new SseParser();
                         string line;
                         while (!_stop && (line = reader.ReadLine()) != null)
@@ -249,7 +251,7 @@ namespace TwitchCompanion.RimWorld.Core
                 catch (WebException ex) { SetDisconnected(_stop ? null : Describe(ex)); }
                 catch (IOException ex) { SetDisconnected(_stop ? null : "Verbindung abgebrochen: " + ex.Message); }
                 catch (Exception ex) { SetDisconnected(_stop ? null : "Fehler im Ereignisstrom: " + ex.Message); }
-                finally { lock (_lock) _sseRequest = null; }
+                finally { lock (_lock) { _sseRequest = null; _sseResponse = null; } }
 
                 if (_stop) break;
                 if (!configChanged && SafeConfig()?.Key == key && Wait(ReconnectDelay)) break;
@@ -321,8 +323,12 @@ namespace TwitchCompanion.RimWorld.Core
         private void AbortStream()
         {
             HttpWebRequest req;
-            lock (_lock) req = _sseRequest;
+            HttpWebResponse resp;
+            lock (_lock) { req = _sseRequest; resp = _sseResponse; }
             try { req?.Abort(); } catch (Exception) { /* schon geschlossen */ }
+            // RimWorld 1.7 läuft auf .NET 10: Abort() unterbricht dort das Lesen nicht mehr, erst das Schließen der Antwort.
+            // Nicht im Hauptthread: Das Schließen kann kurz blockieren.
+            if (resp != null) ThreadPool.QueueUserWorkItem(_ => { try { resp.Close(); } catch (Exception) { /* schon geschlossen */ } });
         }
 
         // ── Kategorie und aktive Chatter ────────────────────────────────
@@ -547,7 +553,10 @@ namespace TwitchCompanion.RimWorld.Core
                 if (body != null && body.Length > 200) body = body.Substring(0, 200);
                 return "HTTP " + (int)resp.StatusCode + (string.IsNullOrEmpty(body) ? string.Empty : " " + body);
             }
-            return ex.Status == WebExceptionStatus.ConnectFailure ? "Server nicht erreichbar" : ex.Status + ": " + ex.Message;
+            // Unter .NET 10 (RimWorld 1.7) steht bei abgelehnter Verbindung UnknownError statt ConnectFailure.
+            bool refused = ex.Status == WebExceptionStatus.ConnectFailure
+                || (ex.GetBaseException() is System.Net.Sockets.SocketException s && s.SocketErrorCode == System.Net.Sockets.SocketError.ConnectionRefused);
+            return refused ? "Server nicht erreichbar" : ex.Status + ": " + ex.Message;
         }
 
         private static string Base(LinkConfig cfg) => (cfg.BaseUrl ?? string.Empty).Trim().TrimEnd('/');

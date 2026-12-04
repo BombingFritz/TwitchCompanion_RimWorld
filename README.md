@@ -5,7 +5,7 @@ RimWorld-Mod, die die Mod **RICS** ([CAP] Rimworld Interactive Chat Service) an 
 **Stand:** Version 0.1.0 und danach (siehe [CHANGELOG](CHANGELOG.md)): Befehle, Käufe, Antworten und Coins laufen über den Server, Ereignis-Abstimmungen als Twitch-Abstimmung, eingehende Raids als Angriff, Karma, Killerkaninchen und die Personalakten der Kolonie auf der Website [Stream-Kartei](https://bombingfritz.github.io/StreamKartei/rimworld/). Alle genutzten Server-Verträge sind gemergt (`docs/ARCHITEKTUR.md`, Abschnitt „Serverstand und Integration“). Siehe [Spec](docs/specs/mod.md), [ADR 0001](docs/adr/0001-ergaenzung-zu-rics.md), [Offene Punkte](docs/OFFEN.md).
 
 ## Voraussetzungen
-- RimWorld 1.6, Harmony
+- RimWorld 1.6 oder 1.7, Harmony
 - [RICS](https://github.com/ekudram/-cap-RimworldInteractiveChatServices/releases) 1.56 oder 1.57, **ohne** eingetragenen Twitch-Token; in RICS „Twitch-Raids“ an
 - Twitch Companion JS server auf demselben PC: ab `main` `cc6da34` (Chat-Brücke, Abstimmung, Raids, Scope `channel:manage:polls`), für die Stream-Kartei ab `d3a4ccc` mit eingerichtetem und eingeschaltetem Modul „Stream-Kartei“
 

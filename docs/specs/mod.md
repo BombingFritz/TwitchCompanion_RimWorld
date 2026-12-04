@@ -21,7 +21,7 @@ Dazu Balancing: Preisinflation (Version 0.1b).
 Was die Mod vom Server braucht, ist als Serveranforderung angelegt (Server-Issues #74 mit Ergänzung, #79, #80, #81; Übersicht in `docs/ARCHITEKTUR.md`) und gilt erst, wenn der Server es vereinbart und gemergt hat (AGENTS.md, „Freigabe zur Integration“).
 
 ## Voraussetzungen
-- RimWorld 1.6, Harmony, RICS ab 1.54 (packageId `Captolamia.RICS`). RICS unterstützt auch 1.7; die Mod zunächst nur 1.6.
+- RimWorld 1.6 oder 1.7, Harmony, RICS ab 1.54 (packageId `Captolamia.RICS`). Beide Spielversionen nutzen dieselbe DLL aus `1.6/Assemblies` (`LoadFolders.xml`).
 - In RICS **kein** Twitch-Konto und kein Token eintragen, Twitch-Verbindung aus. YouTube und Kick bleiben unberührt (nicht genutzt).
 - Server auf demselben PC (Nutzer, 19.11.2026), `http://localhost:3000`, einstellbar.
 
@@ -215,7 +215,8 @@ Spielereignisse (Raid beginnt, Kolonist stirbt) an den Server melden; der Server
 - Unit-Tests in `Source/TwitchCompanion.Tests` (`net8.0`, xUnit) für alles in `Core/`, dazu `ServerLink` gegen eine Attrappe (`FakeServer`, `HttpListener` auf localhost): `dotnet test` im Ordner `Source`.
 - Weitere Unit-Tests folgen mit Inflation, Losen der Rolle und Gegenteil-Regel.
 - Attrappe für Spieltests: `tools/attrappe-server.mjs` (Node, Vorgabe Port 3999, nur lokal, verweigert Port 3000) nach dem Entwurf „Chat-Brücke“ (#74, #79); später auch #80, #81.
-- Spieltest ohne Eingriff in die eigenen Daten: `RimWorldWin64.exe -savedatafolder=<Testordner> -quicktest -twitchcompanion-server=http://localhost:3999`.
+- Spieltest ohne Eingriff in die eigenen Daten: `RimWorldWin64.exe` (1.7: `RimWorld.exe`) `-savedatafolder=<Testordner> -quicktest -twitchcompanion-server=http://localhost:3999`.
+- RimWorld 1.7 läuft auf .NET 10 statt Unity/Mono. Das Paket `Krafs.Rimworld.Ref` 1.7 gibt es nur für `net10.0`; gebaut wird deshalb weiter gegen 1.6, und nach einem Spiel-Update ist die fertige DLL gegen die neuen Spieldateien und Harmony zu prüfen (alle Typ- und Memberverweise auflösbar). Das Log liegt unter 1.7 im Unterordner `Logs/`.
 - Das RICS-Fenster „Live Chat“ taugt ohne echte RICS-Twitch-Verbindung nicht für Befehlstests (siehe „Ausgang“).
 
 ## Status

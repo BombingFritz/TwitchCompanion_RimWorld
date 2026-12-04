@@ -3,6 +3,8 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Hinzugefügt (RimWorld 1.7)
+- Als kompatibel mit RimWorld 1.7 gekennzeichnet (geprüft mit 1.7.5028, Harmony 3.0, RICS 1.57); 1.6 läuft weiter. Geänderte Verbindungseinstellungen greifen unter 1.7 wieder binnen Sekunden, und die Meldung „Server nicht erreichbar“ ist wieder verständlich.
 ### Geändert (Raids, nach dem Stream vom 02.12.2026)
 - Kein automatisches Beitreten mehr: Bei einem eingehenden Raid ist nur dabei, wer `!joinraid` schreibt. Vorher kamen alle auf die Liste, die in den 10 min davor geplaudert hatten – vor allem Stammzuschauer, auch solche mit eigenem Kolonisten und sogar ein Bot.
 - Folgeraids nach einem Angriff: unter 10 min kommen die Raider friedlich als Besuchergruppe mit ihren Namen, unter 20 min mit halber Stärke, unter 30 min stimmt der Chat ab „friedlich oder feindlich?“ (ohne Ergebnis halbe Stärke). Wer bei einem friedlichen Besuch mitmacht, verliert kein Karma.
