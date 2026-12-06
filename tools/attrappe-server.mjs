@@ -150,10 +150,11 @@ const handler = async (req, res) => {
     res.write('retry: 5000\n\n');
     const entry = { res, client, prefixes, commands, since: new Date().toISOString() };
     streams.add(entry);
-    registrations.push({ client, prefixes, commands, at: entry.since });
+    const clientVersion = url.searchParams.get('client_version') || null;
+    registrations.push({ client, clientVersion, prefixes, commands, at: entry.since });
     res.write(`event: hello\ndata: ${JSON.stringify({ server: 'twitch-companion-js-server', version: 'attrappe', client, commands, prefixes, botLogin: 'derbdu' })}\n\n`);
     const ping = setInterval(() => res.write(': ping\n\n'), 30_000);
-    console.log(`[attrappe] verbunden: ${client} prefixes=${prefixes.join(' ')}`);
+    console.log(`[attrappe] verbunden: ${client} ${clientVersion ?? '(ohne Version)'} prefixes=${prefixes.join(' ')}`);
     req.on('close', () => { clearInterval(ping); streams.delete(entry); console.log(`[attrappe] getrennt: ${client}`); });
     return;
   }

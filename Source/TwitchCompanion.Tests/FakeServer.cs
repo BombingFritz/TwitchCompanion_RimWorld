@@ -35,6 +35,8 @@ namespace TwitchCompanion.RimWorld.Tests
         public volatile int KarteiStatus = 200;
         public volatile string KarteiJson = "{\"ok\":true,\"status\":\"scheduled\",\"nextPublishAt\":\"2026-11-30T20:10:00.000Z\"}";
         public readonly ConcurrentQueue<string> KarteiBodies = new ConcurrentQueue<string>();
+        /// <summary>Jede Anfrage als „METHODE Pfad?Abfrage“ (Issue #47: Name und Version an jeder Anfrage).</summary>
+        public readonly ConcurrentQueue<string> AllRequests = new ConcurrentQueue<string>();
         public int ActiveRequests;
 
         private HttpListener _listener;
@@ -102,6 +104,7 @@ namespace TwitchCompanion.RimWorld.Tests
         private void Handle(HttpListenerContext ctx)
         {
             string path = ctx.Request.Url.AbsolutePath;
+            AllRequests.Enqueue(ctx.Request.HttpMethod + " " + path + ctx.Request.Url.Query);
             try
             {
                 if (path == "/api/chat/stream")

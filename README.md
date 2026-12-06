@@ -23,6 +23,9 @@ Ohne Server: Testmodus in den Mod-Einstellungen, Testnachrichten einspeisen; Ant
 - Unit- und Verbindungstests: `dotnet test` im Ordner `Source` (Attrappe auf localhost, nie gegen den echten Server).
 - Spieltest mit Attrappe: `node tools/attrappe-server.mjs 3999`, RimWorld mit `-twitchcompanion-server=http://localhost:3999` starten (am besten mit eigenem `-savedatafolder=…`, damit RICS-Zuschauerdaten getrennt bleiben). Nachrichten einspeisen mit `POST http://localhost:3999/attrappe/chat {"login":"anna","text":"!bal"}`, gesendete Antworten unter `GET /attrappe/sent`; weitere Steuerung im Dateikopf.
 
+## Schnittstelle zum Server
+Regeln und Endpunkte für Verbraucher stehen in der Server-Doku [VERBRAUCHER.md](https://github.com/BombingFritz/Twitch-Companion-JS-server/blob/main/docs/VERBRAUCHER.md), verbindlich sind die Specs dort unter `docs/specs/`. Welche Specs und welchen Serverstand die Mod nutzt, steht in [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md), Abschnitt „Serverstand und Integration“. Die Mod meldet sich an jeder Anfrage als `client=rimworld` mit ihrer Version (`client_version`, aus `CHANGELOG.md` und Git-Commit).
+
 ## Daten und Netzwerk
 Siehe [docs/LIZENZ.md](docs/LIZENZ.md), Abschnitt „Daten und Verbindungen“. Kurz: nur Verbindung zum Server auf diesem PC, kein Twitch-Token; Zuschauerdaten speichert RICS in seinen eigenen Dateien. Mit der Stream-Kartei veröffentlicht der Server den Stand der Kolonie (ohne Twitch-IDs und Logins) im öffentlichen Repository `StreamKartei`.
 

@@ -243,6 +243,7 @@ namespace TwitchCompanion.RimWorld
 
             ServerLink link = Bridge.Link;
             list.Label("Status");
+            list.Label("  Mod-Version: " + (Bridge.ModVersion ?? "unbekannt") + " (meldet sich beim Server als „" + ClientInfo.Name + "“)");
             list.Label("  RICS: " + (RicsApi.Available ? "gefunden" : "nicht nutzbar – " + RicsApi.Problem));
             if (Settings.testMode) list.Label("  Verbindung: Testmodus (ohne Server)");
             else if (link == null) list.Label("  Verbindung: nicht gestartet");

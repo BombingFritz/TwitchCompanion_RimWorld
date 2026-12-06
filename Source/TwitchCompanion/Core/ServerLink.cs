@@ -20,6 +20,8 @@ namespace TwitchCompanion.RimWorld.Core
         public bool RequireCategory = true;
         /// <summary>Wettbonus (Feature-Issue #11): Stand der Wette und Privat-Liste mit abfragen.</summary>
         public bool BetBonus;
+        /// <summary>Version der Mod für <c>client_version</c> (Issue #47); <c>null</c> = ohne.</summary>
+        public string ClientVersion;
 
         /// <summary>Ändert sich der Schlüssel, meldet sich die Mod mit einer neuen Verbindung neu an.</summary>
         public string Key => (BaseUrl ?? string.Empty).TrimEnd('/') + "|" + string.Join(",", Prefixes ?? new string[0]);
@@ -51,7 +53,7 @@ namespace TwitchCompanion.RimWorld.Core
     /// </summary>
     public sealed class ServerLink
     {
-        public const string Client = "rimworld";
+        public const string Client = ClientInfo.Name;
         public const string Feature = "rimworld";
         public const int MaxPendingSends = 50;
         public const int MaxQueuedEvents = 500;
@@ -160,7 +162,7 @@ namespace TwitchCompanion.RimWorld.Core
                 if (cfg == null || !_connected) result = new PollStartResult { Reason = "unreachable" };
                 else
                 {
-                    HttpResult r = Request(Base(cfg) + "/api/twitch/poll/start", "POST", body);
+                    HttpResult r = Request(Url(cfg, "/api/twitch/poll/start"), "POST", body);
                     result = ConsumerPolls.ParseStart(r.Status, r.Body);
                     if (r.Status == 0) result.Error = r.Error;
                 }
@@ -184,7 +186,7 @@ namespace TwitchCompanion.RimWorld.Core
                 if (cfg == null || !_connected) ev.Reply = KarteiReply.Parse(0, null, "nicht verbunden");
                 else
                 {
-                    HttpResult r = Request(Base(cfg) + KarteiPath, "POST", body);
+                    HttpResult r = Request(Url(cfg, KarteiPath), "POST", body);
                     ev.Reply = KarteiReply.Parse(r.Status, r.Body, r.Error);
                 }
                 Events.Enqueue(ev);
@@ -226,7 +228,7 @@ namespace TwitchCompanion.RimWorld.Core
                 bool configChanged = false;
                 try
                 {
-                    string url = Base(cfg) + "/api/chat/stream?client=" + Client + "&prefixes=" + Uri.EscapeDataString(string.Join(",", cfg.Prefixes));
+                    string url = ClientInfo.AppendTo(Base(cfg) + "/api/chat/stream?client=" + Client + "&prefixes=" + Uri.EscapeDataString(string.Join(",", cfg.Prefixes)), cfg.ClientVersion);
                     HttpWebRequest req = CreateRequest(url, "GET");
                     req.Accept = "text/event-stream";
                     req.Timeout = 10000;
@@ -351,7 +353,7 @@ namespace TwitchCompanion.RimWorld.Core
 
         private void PollChannel(LinkConfig cfg)
         {
-            HttpResult r = Request(Base(cfg) + "/api/twitch/channel", "GET", null);
+            HttpResult r = Request(Url(cfg, "/api/twitch/channel"), "GET", null);
             if (r.Status == 200)
             {
                 ChannelInfo info = ServerEvents.ParseChannel(r.Body);
@@ -369,7 +371,7 @@ namespace TwitchCompanion.RimWorld.Core
 
         private void PollActive(LinkConfig cfg)
         {
-            HttpResult r = Request(Base(cfg) + "/api/chat/active", "GET", null);
+            HttpResult r = Request(Url(cfg, "/api/chat/active"), "GET", null);
             if (r.Status != 200)
             {
                 _log("Aktive Chatter nicht abrufbar: " + r.Describe());
@@ -393,7 +395,7 @@ namespace TwitchCompanion.RimWorld.Core
         /// </summary>
         private void PollPrediction(LinkConfig cfg, bool gateOpen)
         {
-            HttpResult r = Request(Base(cfg) + "/api/twitch/prediction/current", "GET", null);
+            HttpResult r = Request(Url(cfg, "/api/twitch/prediction/current"), "GET", null);
             if (r.Status != 200) return;
             PredictionResult result = BetBonus.Parse(r.Body);
             if (result == null || string.IsNullOrEmpty(result.Id) || !result.IsResolved) return;
@@ -406,7 +408,7 @@ namespace TwitchCompanion.RimWorld.Core
             }
             if (!gateOpen) { _log("Wette aufgelöst, aber nicht in der Kategorie RimWorld: kein Wettbonus."); return; }
 
-            HttpResult o = Request(Base(cfg) + "/api/privacy/optouts", "GET", null);
+            HttpResult o = Request(Url(cfg, "/api/privacy/optouts"), "GET", null);
             HashSet<string> privateIds = o.Status == 200 ? ServerEvents.ParseOptouts(o.Body) : null;
             if (privateIds == null) { _log("Privat-Liste nicht abrufbar (" + o.Describe() + "): kein Wettbonus für diese Wette."); return; }
             Events.Enqueue(new PredictionEvent { Result = result, PrivateUserIds = privateIds });
@@ -441,7 +443,7 @@ namespace TwitchCompanion.RimWorld.Core
 
                     LinkConfig cfg = SafeConfig();
                     if (cfg == null) break;
-                    HttpResult r = Request(Base(cfg) + "/api/chat/send", "POST", ServerEvents.BuildSendBody(Feature, next.Value));
+                    HttpResult r = Request(Url(cfg, "/api/chat/send"), "POST", ServerEvents.BuildSendBody(Feature, next.Value));
                     _lastSendUtc = DateTime.UtcNow;
 
                     if (r.Status == 200)
@@ -560,6 +562,9 @@ namespace TwitchCompanion.RimWorld.Core
         }
 
         private static string Base(LinkConfig cfg) => (cfg.BaseUrl ?? string.Empty).Trim().TrimEnd('/');
+
+        /// <summary>Adresse eines Endpunkts mit Name und Version der Mod (Server-Spec <c>verbraucher-kennung.md</c>, Issue #47).</summary>
+        private static string Url(LinkConfig cfg, string path) => ClientInfo.AppendTo(Base(cfg) + path, cfg.ClientVersion);
 
         private LinkConfig SafeConfig()
         {

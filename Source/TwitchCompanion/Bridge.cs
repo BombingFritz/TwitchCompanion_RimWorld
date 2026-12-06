@@ -64,6 +64,10 @@ namespace TwitchCompanion.RimWorld
         public static bool BlocksCoins =>
             Settings != null && Settings.enabled && !Settings.testMode && RicsApi.Available && (Link == null || !Link.GateOpen);
 
+        /// <summary>Version der Mod für den Server (<c>client_version</c>, Issue #47): aus der DLL, gebaut aus CHANGELOG.md und Git-Commit.</summary>
+        public static readonly string ModVersion = ClientInfo.NormalizeVersion(
+            ((System.Reflection.AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(typeof(Bridge).Assembly, typeof(System.Reflection.AssemblyInformationalVersionAttribute)))?.InformationalVersion);
+
         public static void Start()
         {
             if (Link != null) return;
@@ -88,6 +92,7 @@ namespace TwitchCompanion.RimWorld
                 Prefixes = _prefixes,
                 RequireCategory = s.requireCategory,
                 BetBonus = s.betBonus,
+                ClientVersion = ModVersion,
             };
         }
 
