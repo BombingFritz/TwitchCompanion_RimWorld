@@ -5,7 +5,10 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>TwitchCompanion.RimWorld</AssemblyName>
     <RootNamespace>TwitchCompanion.RimWorld</RootNamespace>
-    <Version>0.1.0</Version>
+    <!-- Version nur aus CHANGELOG.md (AGENTS.md): erste Überschrift „## [x.y.z]“ (Unveröffentlicht zählt nicht). Das SDK hängt an
+         InformationalVersion den Git-Commit an; die Mod meldet sie dem Server als client_version (Issue #47). -->
+    <ChangelogText>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../CHANGELOG.md'))</ChangelogText>
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($(ChangelogText), '## \[\d+\.\d+\.\d+[0-9A-Za-z.\-]*\]').Value.Substring(4).TrimEnd(']'))</Version>
     <OutputPath>..\..\1.6\Assemblies\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <DebugType>none</DebugType>

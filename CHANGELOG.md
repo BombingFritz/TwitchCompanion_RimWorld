@@ -3,6 +3,8 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Hinzugefügt (Server)
+- Name und Version an den Server (Issue #47, Server-Spec `verbraucher-kennung.md`): Jede Anfrage trägt `client=rimworld&client_version=<Version>`, damit die Webkonsole des Servers die Mod mit Version anzeigt. Die Version liest das Projekt beim Bauen aus diesem CHANGELOG (erste `## [x.y.z]`) und hängt den Git-Commit an, z. B. `0.1.0+c983dd4`; die Mod-Einstellungen zeigen sie. Ältere Server übergehen den Parameter.
 ### Hinzugefügt (RimWorld 1.7)
 - Als kompatibel mit RimWorld 1.7 gekennzeichnet (geprüft mit 1.7.5028, Harmony 3.0, RICS 1.57); 1.6 läuft weiter. Geänderte Verbindungseinstellungen greifen unter 1.7 wieder binnen Sekunden, und die Meldung „Server nicht erreichbar“ ist wieder verständlich.
 ### Geändert (Raids, nach dem Stream vom 02.12.2026)
