@@ -73,10 +73,17 @@ namespace TwitchCompanion.RimWorld
             {
                 KarteiSnapshot s = Build();
                 Last = s;
+                if (s.IsEmpty)
+                {
+                    // Leere Kolonie (z. B. beim Anlegen): nichts senden und nicht als gesendet merken, die Website behält den letzten Stand.
+                    LastResult = DateTime.Now.ToString("HH:mm") + ": keine Kolonisten und keine Verstorbenen, nichts gesendet";
+                    if (Settings.karteiSend) LastSend = LastResult;
+                    if (!force) return;
+                }
                 string fingerprint = KarteiJson.Fingerprint(s);
-                if (!Gate.TryTake(fingerprint, force)) { LastResult = DateTime.Now.ToString("HH:mm") + ": unverändert"; return; }
-                // An den Server nur mit eigenem Schalter und nicht im Testmodus.
-                if (Settings.karteiSend && !Settings.testMode && Bridge.Link != null)
+                if (!s.IsEmpty && !Gate.TryTake(fingerprint, force)) { LastResult = DateTime.Now.ToString("HH:mm") + ": unverändert"; return; }
+                // An den Server nur mit eigenem Schalter, nicht im Testmodus und nie leer.
+                if (!s.IsEmpty && Settings.karteiSend && !Settings.testMode && Bridge.Link != null)
                 {
                     string body = KarteiJson.ServerBody(s);
                     string problem = KarteiValidation.Check(body);

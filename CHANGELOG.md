@@ -3,6 +3,8 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Behoben (Stream-Kartei)
+- Eine leere Kolonie (keine Kolonisten, keine Verstorbenen, z. B. beim Anlegen einer neuen) geht nicht mehr an den Server. Im Stream vom 02.12.2026 zeigte die Website sonst eine Dreiviertelstunde lang eine leere Kolonie.
 ### Hinzugefügt (Server)
 - Name und Version an den Server (Issue #47, Server-Spec `verbraucher-kennung.md`): Jede Anfrage trägt `client=rimworld&client_version=<Version>`, damit die Webkonsole des Servers die Mod mit Version anzeigt. Die Version liest das Projekt beim Bauen aus diesem CHANGELOG (erste `## [x.y.z]`) und hängt den Git-Commit an, z. B. `0.1.0+c983dd4`; die Mod-Einstellungen zeigen sie. Ältere Server übergehen den Parameter.
 ### Hinzugefügt (RimWorld 1.7)

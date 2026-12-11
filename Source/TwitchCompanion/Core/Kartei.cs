@@ -89,6 +89,12 @@ namespace TwitchCompanion.RimWorld.Core
         /// <summary>Verstorbene (Nutzer, 24.11.2026: „Verstorbene“, auf der Seite „Wir gedenken: …“).</summary>
         public List<KarteiPawn> Deceased = new List<KarteiPawn>();
         public KarteiColony Colony = new KarteiColony();
+
+        /// <summary>
+        /// Weder Kolonisten noch Verstorbene, etwa während eine neue Kolonie angelegt wird. So ein Stand geht nicht an den Server,
+        /// sonst zeigt die Website eine leere Kolonie (Stream vom 02.12.2026, Nutzer 11.12.2026).
+        /// </summary>
+        public bool IsEmpty => Colonists.Count == 0 && Deceased.Count == 0;
     }
 
     /// <summary>JSON für den Server (Vorschlag) und Vergleich, ob sich etwas geändert hat.</summary>
