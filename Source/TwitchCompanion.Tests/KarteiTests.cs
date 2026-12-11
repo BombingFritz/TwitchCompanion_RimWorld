@@ -306,6 +306,16 @@ namespace TwitchCompanion.RimWorld.Tests
         }
 
         [Fact]
+        public void LeereKolonieIstLeer()
+        {
+            Assert.True(new KarteiSnapshot().IsEmpty);
+            var nurVerstorbene = new KarteiSnapshot();
+            nurVerstorbene.Deceased.Add(new KarteiPawn { Name = "Rübe" });
+            Assert.False(nurVerstorbene.IsEmpty);
+            Assert.False(KarteiBeispiel.Snapshot().IsEmpty);
+        }
+
+        [Fact]
         public void NurGeaenderterStandGehtRaus()
         {
             var g = new KarteiSendGate();
