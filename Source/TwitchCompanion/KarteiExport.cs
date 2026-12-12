@@ -243,7 +243,8 @@ namespace TwitchCompanion.RimWorld
         }
 
         /// <summary>Thing-ID des Pawns → Plattform-ID des Zuschauers („twitch:123“), aus der RICS-Zuordnung.</summary>
-        private static Dictionary<string, string> ViewerLinks()
+        /// <summary>Zuordnung aus RICS: thingId des Kolonisten → Plattform-ID („twitch:…“). Auch für den Gruß.</summary>
+        internal static Dictionary<string, string> ViewerLinks()
         {
             var result = new Dictionary<string, string>();
             Type manager = AccessTools.TypeByName("CAP_ChatInteractive.GameComponent_PawnAssignmentManager");

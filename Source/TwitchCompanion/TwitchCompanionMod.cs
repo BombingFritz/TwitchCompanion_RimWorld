@@ -68,6 +68,16 @@ namespace TwitchCompanion.RimWorld
         public int rabbitCooldownMinutes = 20;
         public float rabbitStrengthFactor = 1f;
         public long lastRabbitTicks;
+        /// <summary>Gruß aus dem Chat (Nutzer, 12.12.2026).</summary>
+        public bool greetEnabled = true;
+        public int greetPrice = Greetings.DefaultPrice;
+        /// <summary>Dulli-Trupp (Nutzer, 12.12.2026).</summary>
+        public bool dullisEnabled = true;
+        public float dulliPriceShare = DulliTroop.DefaultPriceShare;
+        public int dulliWindowSeconds = 90;
+        public int dulliCooldownMinutes = 20;
+        public float dulliStrengthFactor = 1f;
+        public long lastDulliTicks;
 
         // Karma (Feature-Issue #24, Nutzer 22.11.2026); Zahlen Vorschlag von Claude.
         public bool karmaEnabled = true;
@@ -89,6 +99,14 @@ namespace TwitchCompanion.RimWorld
         public void MarkRabbit(DateTime utc)
         {
             lastRabbitTicks = utc.Ticks;
+            Write();
+        }
+
+        public DateTime? LastDulliUtc => lastDulliTicks > 0 ? new DateTime(lastDulliTicks, DateTimeKind.Utc) : (DateTime?)null;
+
+        public void MarkDulli(DateTime utc)
+        {
+            lastDulliTicks = utc.Ticks;
             Write();
         }
         /// <summary>In diesem Stream schon gewonnene Ereignisse (DefNames, keine Personendaten).</summary>
@@ -176,6 +194,14 @@ namespace TwitchCompanion.RimWorld
             Scribe_Values.Look(ref rabbitCooldownMinutes, "rabbitCooldownMinutes", 20);
             Scribe_Values.Look(ref rabbitStrengthFactor, "rabbitStrengthFactor", 1f);
             Scribe_Values.Look(ref lastRabbitTicks, "lastRabbitTicks", 0L);
+            Scribe_Values.Look(ref greetEnabled, "greetEnabled", true);
+            Scribe_Values.Look(ref greetPrice, "greetPrice", Greetings.DefaultPrice);
+            Scribe_Values.Look(ref dullisEnabled, "dullisEnabled", true);
+            Scribe_Values.Look(ref dulliPriceShare, "dulliPriceShare", DulliTroop.DefaultPriceShare);
+            Scribe_Values.Look(ref dulliWindowSeconds, "dulliWindowSeconds", 90);
+            Scribe_Values.Look(ref dulliCooldownMinutes, "dulliCooldownMinutes", 20);
+            Scribe_Values.Look(ref dulliStrengthFactor, "dulliStrengthFactor", 1f);
+            Scribe_Values.Look(ref lastDulliTicks, "lastDulliTicks", 0L);
             Scribe_Values.Look(ref karmaEnabled, "karmaEnabled", true);
             Scribe_Values.Look(ref pawnFates, "pawnFates", true);
             Scribe_Values.Look(ref colonyKarmaHalfLifeHours, "colonyKarmaHalfLifeHours", 3f);
@@ -308,7 +334,7 @@ namespace TwitchCompanion.RimWorld
 
         private string _intervalBuffer, _voteSecondsBuffer, _optionsBuffer, _graceBuffer, _quietBuffer;
         private bool _showCatalog;
-        private string _rabbitWindowBuffer, _rabbitCooldownBuffer, _halfLifeBuffer, _karteiBuffer;
+        private string _rabbitWindowBuffer, _rabbitCooldownBuffer, _halfLifeBuffer, _karteiBuffer, _dulliWindowBuffer, _dulliCooldownBuffer, _greetPriceBuffer;
 
         /// <summary>Ereignis-Abstimmung: Der Erzähler schlägt vor, der Chat wählt (Stufe 3, Feature-Issue #4).</summary>
         private void DrawEvents(Listing_Standard list)
@@ -389,6 +415,25 @@ namespace TwitchCompanion.RimWorld
             list.Label("  Stärke: so viele Kaninchen, wie die Bedrohung trägt, mal " + Settings.rabbitStrengthFactor.ToString("0.0#") + " (der Käufer ist immer dabei)");
             Settings.rabbitStrengthFactor = (float)Math.Round(list.Slider(Settings.rabbitStrengthFactor, 0.5f, 3f) * 4f) / 4f;
             if (Rabbits.LastAttack != null) list.Label("  Zuletzt: " + Rabbits.LastAttack);
+
+            list.GapLine();
+            list.Label("Dulli-Trupp ($Dullitrupp, Mitmachen mit !joinraid)");
+            list.CheckboxLabeled("  kaufbar", ref Settings.dullisEnabled,
+                "Zufällige Variante: Nackidei-Raid, Tattergreis-Attacke, Weihnachtsmarktbesucher (Spiel-Winter) bzw. Kegelclub, Genies (mit Biotech), im Dezember Weihnachtswichtel. Kaum oder gar nicht bewaffnet.");
+            list.Label("  Preis: " + (int)Math.Round(Settings.dulliPriceShare * 100) + " % eines neuen Kolonisten = " + (Dullis.Price?.ToString() ?? "?") + " Pfennig");
+            Settings.dulliPriceShare = (float)Math.Round(list.Slider(Settings.dulliPriceShare, 0.1f, 2f) * 20f) / 20f;
+            list.TextFieldNumericLabeled("  Beitrittsfenster (s)", ref Settings.dulliWindowSeconds, ref _dulliWindowBuffer, 15, 600);
+            list.TextFieldNumericLabeled("  Höchstens alle … min", ref Settings.dulliCooldownMinutes, ref _dulliCooldownBuffer, 0, 600);
+            list.Label("  Stärke: so viele, wie die Bedrohung trägt (" + (int)DulliTroop.CombatPowerPerDulli + " je Dulli), mal " + Settings.dulliStrengthFactor.ToString("0.0#")
+                + "; mindestens " + DulliTroop.MinTroop + ", wenn es trägt");
+            Settings.dulliStrengthFactor = (float)Math.Round(list.Slider(Settings.dulliStrengthFactor, 0.5f, 3f) * 4f) / 4f;
+            if (Dullis.LastAttack != null) list.Label("  Zuletzt: " + Dullis.LastAttack);
+
+            list.GapLine();
+            list.Label("Gruß aus dem Chat ($Gruß @Name)");
+            list.CheckboxLabeled("  kaufbar", ref Settings.greetEnabled,
+                "Grüßt den Kolonisten eines anderen Zuschauers: +" + (int)Greetings.MoodEffect + " Stimmung für einen Tag, jeder weitere Gruß verlängert um einen Tag. Name darf leicht falsch geschrieben sein.");
+            list.TextFieldNumericLabeled("  Preis (Pfennig)", ref Settings.greetPrice, ref _greetPriceBuffer, 1, 100000);
             if (RicsApi.Available && !Raids.RicsRaidsEnabled) list.Label("  ⚠ In RICS sind Twitch-Raids aus: dort „Twitch-Raids“ einschalten, sonst passiert im Spiel nichts.");
             if (EventVotes.LastResult != null) list.Label("  Zuletzt: " + EventVotes.LastResult);
             bool inGame = Current.Game != null;
@@ -486,6 +531,7 @@ namespace TwitchCompanion.RimWorld
                 RicsPatches.Apply(harmony);
                 IncidentWatch.Apply(harmony); // P13
                 Log.Message("[Twitch Companion] Raid: " + Raids.Apply(harmony) + ".");
+                BeerBottle.UseBeerGraphic();
                 Bridge.Start();
             }
             catch (Exception ex)
@@ -514,5 +560,22 @@ namespace TwitchCompanion.RimWorld
         }
 
         public override void GameComponentUpdate() => Bridge.MainThreadTick();
+    }
+}
+
+namespace TwitchCompanion.RimWorld
+{
+    /// <summary>Bierflasche des Dulli-Trupps (<c>TC_BeerBottle</c>): bekommt das Aussehen des Biers aus dem Spiel.</summary>
+    internal static class BeerBottle
+    {
+        public static void UseBeerGraphic()
+        {
+            ThingDef bottle = DefDatabase<ThingDef>.GetNamedSilentFail("TC_BeerBottle");
+            ThingDef beer = DefDatabase<ThingDef>.GetNamedSilentFail("Beer");
+            if (bottle == null || beer?.graphicData == null) return;
+            var g = new GraphicData();
+            g.CopyFrom(beer.graphicData);
+            bottle.graphicData = g;
+        }
     }
 }

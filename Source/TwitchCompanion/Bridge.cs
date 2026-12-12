@@ -182,6 +182,8 @@ namespace TwitchCompanion.RimWorld
             try { KarteiExport.Tick(); }
             catch (Exception ex) { Log.ErrorOnce(LogPrefix + "Stream-Kartei: " + ex, 0x7C0AC); }
 
+            try { Dullis.Tick(); }
+            catch (Exception ex) { Log.ErrorOnce(LogPrefix + "Dulli-Trupp: " + ex, 0x7C0AD); }
             try { Rabbits.Tick(); }
             catch (Exception ex) { LastError = (ex.InnerException ?? ex).Message; Log.ErrorOnce(LogPrefix + "Killer-Kaninchen: " + ex, 0x7C0AB); }
 
@@ -354,6 +356,22 @@ namespace TwitchCompanion.RimWorld
             if (word == "joinraid" && Rabbits.WindowOpen)
             {
                 Reply(line, Rabbits.Join(line));
+                return;
+            }
+            // Dulli-Trupp und Gruß aus dem Chat: ebenfalls an RICS vorbei (Nutzer, 12.12.2026).
+            if (word == "buy" && SpecialPurchase.Is(line.Text, DulliTroop.Names))
+            {
+                Reply(line, Dullis.Buy(line) + (Settings.repliesInGame ? " · " + RicsEconomy.BalanceFor(line) : string.Empty));
+                return;
+            }
+            if (word == "buy" && SpecialPurchase.Item(line.Text, out string greetRest) is string greetItem && Greetings.Names.Contains(greetItem))
+            {
+                Reply(line, Greeting.Buy(line, greetRest) + (Settings.repliesInGame ? " · " + RicsEconomy.BalanceFor(line) : string.Empty));
+                return;
+            }
+            if (word == "joinraid" && Dullis.WindowOpen)
+            {
+                Reply(line, Dullis.Join(line));
                 return;
             }
             int? coinsBefore = null;

@@ -15,6 +15,9 @@ namespace TwitchCompanion.RimWorld.Core
         RabbitPurchase, // Killer-Kaninchen gekauft
         RabbitJoin,     // beim Kaninchen-Angriff mitgemacht
         RaidJoin,       // mit !joinraid einem feindlichen Twitch-Raid beigetreten
+        DulliPurchase,  // Dulli-Trupp gekauft
+        DulliJoin,      // beim Dulli-Trupp mitgemacht
+        Greeting,       // Gruß an den Kolonisten eines anderen Zuschauers
         VoteGood, VoteNeutral, VoteBad, VoteDoom, VoteBlessing,
     }
 
@@ -32,6 +35,9 @@ namespace TwitchCompanion.RimWorld.Core
                 case KarmaAction.RabbitPurchase: return -20f;
                 case KarmaAction.RabbitJoin: return -10f;
                 case KarmaAction.RaidJoin: return -10f;
+                case KarmaAction.DulliPurchase: return -10f; // kleiner als das Kaninchen (Nutzer, 12.12.2026: kleineres negatives Ereignis)
+                case KarmaAction.DulliJoin: return -5f;
+                case KarmaAction.Greeting: return 1f;        // kaum (Nutzer, 12.12.2026)
                 default: return 0f;
             }
         }
@@ -43,6 +49,8 @@ namespace TwitchCompanion.RimWorld.Core
                 case KarmaAction.ItemPurchase: return 1f;
                 case KarmaAction.PawnPurchase: return 5f;
                 case KarmaAction.RabbitPurchase: return -2f * Math.Max(0, count); // je angreifendes Kaninchen (beim Kauf 0)
+                case KarmaAction.DulliPurchase: return -1f * Math.Max(0, count); // je angreifender Dulli (beim Kauf 0)
+                case KarmaAction.Greeting: return 0.5f;
                 case KarmaAction.RaidJoin: return -4f * Math.Max(0, count);       // je Raider eines feindlichen Twitch-Raids, doppelt so viel wie ein Kaninchen (Nutzer, 22.11.2026)
                 case KarmaAction.VoteGood: return 5f;
                 case KarmaAction.VoteBad: return -5f;

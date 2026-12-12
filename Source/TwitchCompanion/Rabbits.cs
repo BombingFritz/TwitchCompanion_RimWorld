@@ -38,6 +38,7 @@ namespace TwitchCompanion.RimWorld
             if (!Settings.rabbitsEnabled) return "Killerkaninchen gibt es gerade nicht.";
             if (Current != null) return "Es läuft schon ein Kaninchen-Angriff: mit !joinraid mitmachen.";
             if (RaidWindowActive) return "Gerade läuft ein Twitch-Raid. Kaninchen bitte später.";
+            if (Dullis.Current != null) return "Gerade ist ein Dulli-Trupp unterwegs. Kaninchen bitte später.";
             if (HomeMap == null) return "Gerade keine Kolonie geladen.";
             TimeSpan wait = KillerRabbits.Cooldown(Settings.LastRabbitUtc, now, TimeSpan.FromMinutes(Math.Max(0, Settings.rabbitCooldownMinutes)));
             if (wait > TimeSpan.Zero) return "Das nächste Killerkaninchen ist in " + Math.Max(1, (int)Math.Ceiling(wait.TotalMinutes)) + " min möglich.";

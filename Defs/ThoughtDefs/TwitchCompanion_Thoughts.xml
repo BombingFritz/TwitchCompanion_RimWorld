@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Twitch Companion for RimWorld (AGPL-3.0-or-later): Gruß aus dem Chat ($Gruß @Name). Der angezeigte Text nennt den Absender
+     (Thought_ChatGreeting); jeder weitere Gruß verlängert die Dauer um einen Tag. -->
+<Defs>
+  <ThoughtDef>
+    <defName>TC_ChatGreeting</defName>
+    <thoughtClass>TwitchCompanion.RimWorld.Thought_ChatGreeting</thoughtClass>
+    <durationDays>1</durationDays>
+    <stackLimit>1</stackLimit>
+    <stages>
+      <li>
+        <label>greeting from chat</label>
+        <description>Someone in the chat sent me greetings.</description>
+        <baseMoodEffect>3</baseMoodEffect>
+      </li>
+    </stages>
+  </ThoughtDef>
+</Defs>
