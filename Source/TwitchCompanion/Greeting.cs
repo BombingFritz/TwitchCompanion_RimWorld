@@ -76,11 +76,25 @@ namespace TwitchCompanion.RimWorld
             Pawn target = match.Value;
             float days = Apply(target, def, line.NameForRics);
             KarmaKeeper.Record(KarmaAction.Greeting, line);
+            bool social = AddSocial(target, KarmaKeeper.AssignedPawn(line.NameForRics));
             string name = target.Name?.ToStringShort ?? "?";
             Messages.Message("💌 " + line.NameForRics + " grüßt " + name + " (+" + (int)Greetings.MoodEffect + " Stimmung, noch " + days.ToString("0.#") + " Tage).",
                 target, MessageTypeDefOf.PositiveEvent, false);
             Log.Message(LogPrefix + "Gruß verschickt (" + price + " Pfennig), noch " + days.ToString("0.#") + " Tage."); // ohne Namen (LIZENZ.md)
-            return "Gruß an " + name + " verschickt (" + price + " Pfennig).";
+            return "Gruß an " + name + " verschickt (" + price + " Pfennig)." + (social ? " Ihr mögt euch jetzt ein bisschen mehr." : string.Empty);
+        }
+
+        /// <summary>
+        /// Haben beide Zuschauer eine Figur im Spiel, steigt die Meinung zueinander ein wenig (Nutzer, 12.12.2026):
+        /// gegenseitig +3 für 7 Tage, höchstens dreimal je Paar.
+        /// </summary>
+        private static bool AddSocial(Pawn target, Pawn sender)
+        {
+            ThoughtDef def = DefDatabase<ThoughtDef>.GetNamedSilentFail("TC_GreetingSocial");
+            if (def == null || sender == null || sender == target || sender.Dead || sender.needs?.mood == null || target.needs?.mood == null) return false;
+            target.needs.mood.thoughts.memories.TryGainMemory(def, sender);
+            sender.needs.mood.thoughts.memories.TryGainMemory(def, target);
+            return true;
         }
 
         /// <summary>Gedanke anlegen oder um einen Tag verlängern; liefert die neue Restdauer in Tagen.</summary>

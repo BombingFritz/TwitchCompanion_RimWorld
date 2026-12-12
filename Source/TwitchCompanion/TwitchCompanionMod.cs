@@ -78,6 +78,8 @@ namespace TwitchCompanion.RimWorld
         public int dulliCooldownMinutes = 20;
         public float dulliStrengthFactor = 1f;
         public long lastDulliTicks;
+        /// <summary>Testknöpfe: so viele simulierte Mitmacher (!joinraid) kommen dazu.</summary>
+        public int dulliTestJoiners;
 
         // Karma (Feature-Issue #24, Nutzer 22.11.2026); Zahlen Vorschlag von Claude.
         public bool karmaEnabled = true;
@@ -202,6 +204,7 @@ namespace TwitchCompanion.RimWorld
             Scribe_Values.Look(ref dulliCooldownMinutes, "dulliCooldownMinutes", 20);
             Scribe_Values.Look(ref dulliStrengthFactor, "dulliStrengthFactor", 1f);
             Scribe_Values.Look(ref lastDulliTicks, "lastDulliTicks", 0L);
+            Scribe_Values.Look(ref dulliTestJoiners, "dulliTestJoiners", 0);
             Scribe_Values.Look(ref karmaEnabled, "karmaEnabled", true);
             Scribe_Values.Look(ref pawnFates, "pawnFates", true);
             Scribe_Values.Look(ref colonyKarmaHalfLifeHours, "colonyKarmaHalfLifeHours", 3f);
@@ -334,7 +337,7 @@ namespace TwitchCompanion.RimWorld
 
         private string _intervalBuffer, _voteSecondsBuffer, _optionsBuffer, _graceBuffer, _quietBuffer;
         private bool _showCatalog;
-        private string _rabbitWindowBuffer, _rabbitCooldownBuffer, _halfLifeBuffer, _karteiBuffer, _dulliWindowBuffer, _dulliCooldownBuffer, _greetPriceBuffer;
+        private string _rabbitWindowBuffer, _rabbitCooldownBuffer, _halfLifeBuffer, _karteiBuffer, _dulliWindowBuffer, _dulliCooldownBuffer, _greetPriceBuffer, _dulliTestJoinersBuffer;
 
         /// <summary>Ereignis-Abstimmung: Der Erzähler schlägt vor, der Chat wählt (Stufe 3, Feature-Issue #4).</summary>
         private void DrawEvents(Listing_Standard list)
@@ -432,6 +435,7 @@ namespace TwitchCompanion.RimWorld
             if ((Prefs.DevMode || Settings.testMode) && Current.Game != null)
             {
                 list.Label("  Test (nur Entwickler- oder Testmodus; ohne Pfennig, Karma und Abklingzeit):");
+                list.TextFieldNumericLabeled("    Simulierte Mitmacher (!joinraid)", ref Settings.dulliTestJoiners, ref _dulliTestJoinersBuffer, 0, 30);
                 foreach (DulliVariant v in Enum.GetValues(typeof(DulliVariant)))
                     if (list.ButtonText("    " + DulliTroop.Title(v).TrimEnd('!') + " jetzt schicken")) Dullis.TestSpawn(v);
             }

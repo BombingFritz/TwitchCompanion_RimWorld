@@ -2,4 +2,5 @@
 <LanguageData>
   <TC_ChatGreeting.stages.0.label>Gruß aus dem Chat</TC_ChatGreeting.stages.0.label>
   <TC_ChatGreeting.stages.0.description>Jemand aus dem Chat hat mir Grüße geschickt.</TC_ChatGreeting.stages.0.description>
+  <TC_GreetingSocial.stages.0.label>Grüße ausgetauscht</TC_GreetingSocial.stages.0.label>
 </LanguageData>

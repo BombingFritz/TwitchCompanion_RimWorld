@@ -84,7 +84,9 @@ namespace TwitchCompanion.RimWorld
         /// </summary>
         public static void TestSpawn(DulliVariant variant)
         {
-            try { Spawn(new RabbitAttack(null, "Testdulli", DateTime.UtcNow, TimeSpan.Zero), variant); }
+            var attack = new RabbitAttack(null, "Testdulli", DateTime.UtcNow, TimeSpan.FromSeconds(1));
+            for (int i = 1; i <= Math.Max(0, Settings.dulliTestJoiners); i++) attack.Join(null, "Testmitmacher " + i, DateTime.UtcNow); // simulierte Mitmacher
+            try { Spawn(attack, variant); }
             catch (Exception ex) { LastAttack = DateTime.Now.ToString("HH:mm") + ": Fehler: " + ex.Message; Log.Warning(LogPrefix + "Dulli-Test: " + ex); }
         }
 
@@ -148,10 +150,13 @@ namespace TwitchCompanion.RimWorld
         {
             PawnKindDef kind = PawnKindDefOf.Villager;
             float? age = variant == DulliVariant.Tattergreise ? Rng.Next(70, 90) : (float?)null;
+            // Xenotyp fest: sonst würfelt das Spiel z. B. Impids (Feueratem) oder Neandertaler aus (Test des Nutzers, 12.12.2026).
+            XenotypeDef xenotype = variant == DulliVariant.Genies && genie != null ? genie : Baseliner;
             var request = new PawnGenerationRequest(kind, faction, PawnGenerationContext.NonPlayer, forceGenerateNewPawn: true,
-                fixedBiologicalAge: age, forcedXenotype: variant == DulliVariant.Genies ? genie : null);
+                fixedBiologicalAge: age, forcedXenotype: xenotype);
             request.AllowedDevelopmentalStages = DevelopmentalStage.Adult; // keine Kinder
             Pawn p = PawnGenerator.GeneratePawn(request);
+            if (variant == DulliVariant.Wichtel) MakeElf(p);
             if (variant == DulliVariant.Tattergreise)
             {
                 HediffDef badBack = DefDatabase<HediffDef>.GetNamedSilentFail("BadBack");
@@ -159,6 +164,22 @@ namespace TwitchCompanion.RimWorld
                 if (badBack != null && !p.health.hediffSet.HasHediff(badBack)) p.health.AddHediff(badBack, spine);
             }
             return p;
+        }
+
+        private static XenotypeDef Baseliner => ModsConfig.BiotechActive ? DefDatabase<XenotypeDef>.GetNamedSilentFail("Baseliner") : null;
+
+        /// <summary>Wichtel: klein, flink und schwach (Nutzer, 12.12.2026): schmaler Körper, kaum Nahkampf; mit Biotech dazu Gene für schnell, zart, schwach.</summary>
+        private static void MakeElf(Pawn p)
+        {
+            if (p.story != null && BodyTypeDefOf.Thin != null) p.story.bodyType = BodyTypeDefOf.Thin;
+            SkillRecord melee = p.skills?.GetSkill(SkillDefOf.Melee);
+            if (melee != null) { melee.Level = Rng.Next(0, 3); melee.passion = Passion.None; }
+            if (p.genes == null) return;
+            foreach (string gene in new[] { "MoveSpeed_Quick", "Delicate", "MeleeDamage_Weak" })
+            {
+                GeneDef def = DefDatabase<GeneDef>.GetNamedSilentFail(gene);
+                if (def != null && !p.genes.HasActiveGene(def)) p.genes.AddGene(def, xenogene: true);
+            }
         }
 
         /// <summary>Ausrüstung je Variante: erst alles weg, dann nur, was dazugehört.</summary>
