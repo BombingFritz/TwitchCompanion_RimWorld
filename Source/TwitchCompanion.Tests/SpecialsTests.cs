@@ -128,8 +128,9 @@ namespace TwitchCompanion.RimWorld.Tests
             Assert.DoesNotContain(DulliVariant.Weihnachtsmarkt, DulliTroop.Possible(false, true, true));
             var seen = new HashSet<DulliVariant>();
             var rng = new Random(1);
-            for (int i = 0; i < 200; i++) seen.Add(DulliTroop.Pick(true, true, true, rng));
-            Assert.Equal(5, seen.Count);
+            for (int i = 0; i < 300; i++) seen.Add(DulliTroop.Pick(true, true, true, true, rng));
+            Assert.Equal(6, seen.Count);
+            Assert.DoesNotContain(DulliVariant.Tierschutz, DulliTroop.Possible(true, true, true, hasAnimals: false));
         }
 
         [Theory]

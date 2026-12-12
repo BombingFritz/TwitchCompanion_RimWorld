@@ -80,6 +80,8 @@ namespace TwitchCompanion.RimWorld
         public long lastDulliTicks;
         /// <summary>Testknöpfe: so viele simulierte Mitmacher (!joinraid) kommen dazu.</summary>
         public int dulliTestJoiners;
+        /// <summary>Entführte Kolonisten: Lösegeld im Chat sammeln (Nutzer, 12.12.2026).</summary>
+        public bool ransomEnabled = true;
 
         // Karma (Feature-Issue #24, Nutzer 22.11.2026); Zahlen Vorschlag von Claude.
         public bool karmaEnabled = true;
@@ -205,6 +207,7 @@ namespace TwitchCompanion.RimWorld
             Scribe_Values.Look(ref dulliStrengthFactor, "dulliStrengthFactor", 1f);
             Scribe_Values.Look(ref lastDulliTicks, "lastDulliTicks", 0L);
             Scribe_Values.Look(ref dulliTestJoiners, "dulliTestJoiners", 0);
+            Scribe_Values.Look(ref ransomEnabled, "ransomEnabled", true);
             Scribe_Values.Look(ref karmaEnabled, "karmaEnabled", true);
             Scribe_Values.Look(ref pawnFates, "pawnFates", true);
             Scribe_Values.Look(ref colonyKarmaHalfLifeHours, "colonyKarmaHalfLifeHours", 3f);
@@ -373,6 +376,10 @@ namespace TwitchCompanion.RimWorld
                 + (int)RaidRules.HalfWithin.TotalMinutes + " min halbe Stärke, bis " + (int)RaidRules.VoteWithin.TotalMinutes + " min stimmt der Chat ab (ohne Ergebnis halbe Stärke).");
             if (Raids.LastAttackUtc.HasValue) list.Label("  Letzter Angriff: " + Raids.LastAttackUtc.Value.ToLocalTime().ToString("HH:mm"));
             if (Raids.LastRaid != null) list.Label("  Zuletzt: " + Raids.LastRaid);
+            list.CheckboxLabeled("  Entführte Kolonisten: Lösegeld im Chat sammeln (!lösegeld)", ref Settings.ransomEnabled,
+                "Twitch-Raids, Nackideis und Genies versuchen, Kolonisten zu entführen. Der Chat hat dann " + (int)Kidnapping.RansomWindow.TotalMinutes
+                + " min Zeit, das Lösegeld in Pfennig zusammenzulegen; sonst bleibt der Kolonist bei den Entführern und alle bekommen ihr Geld zurück.");
+            if (RaidGoals.LastEvent != null) list.Label("  Zuletzt (Ziele, Lösegeld): " + RaidGoals.LastEvent);
             list.Label("  Stärke: so viele Kämpfer, wie ein normaler Raid gleicher Bedrohung hätte, mal " + Settings.raidStrengthFactor.ToString("0.0#")
                 + " (mindestens einer; der raidende Kanal ist immer dabei, die übrigen werden ausgelost)");
             Settings.raidStrengthFactor = (float)Math.Round(list.Slider(Settings.raidStrengthFactor, 0.5f, 3f) * 4f) / 4f;
@@ -541,7 +548,7 @@ namespace TwitchCompanion.RimWorld
                 var harmony = new Harmony("BombingFritz.TwitchCompanion.RimWorld");
                 RicsPatches.Apply(harmony);
                 IncidentWatch.Apply(harmony); // P13
-                Log.Message("[Twitch Companion] Raid: " + Raids.Apply(harmony) + ".");
+                Log.Message("[Twitch Companion] Raid: " + Raids.Apply(harmony) + ", Entführung: " + RaidGoals.Apply(harmony) + ".");
                 Bridge.Start();
             }
             catch (Exception ex)

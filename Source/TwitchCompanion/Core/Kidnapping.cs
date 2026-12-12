@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Twitch Companion for RimWorld – Ziele der Angreifer, Entführung und Lösegeld über den Chat (Nutzer, 12.12.2026).
+// Reine Logik ohne RimWorld.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace TwitchCompanion.RimWorld.Core
+{
+    /// <summary>Was ein Trupp erreichen will.</summary>
+    public enum RaidMotive
+    {
+        /// <summary>Kämpfen, wie ein normaler Raid.</summary>
+        Assault,
+        /// <summary>Kolonisten niederschlagen und verschleppen, dann abziehen.</summary>
+        Kidnap,
+        /// <summary>Vorräte stehlen und abziehen.</summary>
+        Steal,
+        /// <summary>Ein Tier der Kolonie „befreien“ und damit davonrennen.</summary>
+        StealAnimal,
+    }
+
+    /// <summary>Wer entführt hat; bestimmt Brief und Folge nach der Rückkehr.</summary>
+    public enum KidnapSource { TwitchRaid, Nackidei, Genies, Other }
+
+    public static class Kidnapping
+    {
+        /// <summary>Motive der Trupps (Nutzer, 12.12.2026, Vorschlag von Claude übernommen).</summary>
+        public static RaidMotive MotiveOf(DulliVariant v)
+        {
+            switch (v)
+            {
+                case DulliVariant.Nackidei:
+                case DulliVariant.Genies: return RaidMotive.Kidnap;
+                case DulliVariant.Tierschutz: return RaidMotive.StealAnimal;
+                default: return RaidMotive.Steal; // Tattergreise, Weihnachtsmarkt, Kegelclub, Wichtel
+            }
+        }
+
+        public static KidnapSource SourceOf(DulliVariant v) =>
+            v == DulliVariant.Nackidei ? KidnapSource.Nackidei : v == DulliVariant.Genies ? KidnapSource.Genies : KidnapSource.Other;
+
+        /// <summary>Wie viele Kolonisten ein Trupp entführen will: einen, ab 6 Angreifern zwei (Nutzer, 12.12.2026).</summary>
+        public static int VictimTarget(int attackers) => attackers >= 6 ? 2 : 1;
+
+        /// <summary>
+        /// Wann der Trupp vom Kämpfen zum Entführen wechselt: wenn so viele Kolonisten am Boden liegen, wie er will, oder wenn
+        /// wenigstens einer am Boden liegt und der Trupp schon die Hälfte seiner Leute verloren hat.
+        /// </summary>
+        public static bool ShouldGrab(int downedColonists, int target, int standingAttackers, int initialAttackers)
+        {
+            if (downedColonists <= 0 || standingAttackers <= 0) return false;
+            if (downedColonists >= Math.Max(1, target)) return true;
+            return standingAttackers * 2 <= Math.Max(1, initialAttackers);
+        }
+
+        /// <summary>Lösegeld in Pfennig nach dem Marktwert des Kolonisten: 40 %, auf 50 gerundet, zwischen 300 und 1200 (Nutzer: nach Wert).</summary>
+        public static int RansomFor(float marketValue)
+        {
+            int raw = (int)Math.Round(Math.Max(0f, marketValue) * 0.4f / 50f) * 50;
+            return Math.Max(300, Math.Min(1200, raw));
+        }
+
+        public static readonly TimeSpan RansomWindow = TimeSpan.FromMinutes(10);
+
+        public const string KidnappedPrefixMale = "Der entführte ", KidnappedPrefixFemale = "Die entführte ";
+
+        public static string KidnappedName(string name, bool female) =>
+            (female ? KidnappedPrefixFemale : KidnappedPrefixMale) + (name ?? string.Empty).Trim();
+
+        /// <summary>Befehl <c>!lösegeld</c> (auch <c>!loesegeld</c>, <c>!losegeld</c>).</summary>
+        public static readonly string[] Commands = { "lösegeld", "loesegeld", "losegeld" };
+
+        /// <summary>Betrag aus <c>!lösegeld 50</c>; <c>null</c> ohne gültige Zahl.</summary>
+        public static int? ParseAmount(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            string[] parts = text.Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 2) return null;
+            return int.TryParse(parts[1].Trim(), out int n) && n > 0 ? n : (int?)null;
+        }
+
+        /// <summary>Ein Pronomen-Paar für die Briefe.</summary>
+        public static string Him(bool female) => female ? "sie" : "ihn";
+        public static string He(bool female) => female ? "sie" : "er";
+
+        /// <summary>Lösegeldbrief je Entführer (Nutzer, 12.12.2026: Text passend zum Trupp).</summary>
+        public static string RansomLetter(KidnapSource source, string name, bool female, int amount, string kidnappers)
+        {
+            string chat = "\n\nDer Chat kann mit !lösegeld <Betrag> zusammenlegen, " + (int)RansomWindow.TotalMinutes + " Minuten lang. Kommt nicht genug zusammen, bekommt jeder sein Geld zurück.";
+            switch (source)
+            {
+                case KidnapSource.Nackidei:
+                    return "„Wir hatten unseren Spaß mit " + name + ", aber man lebt ja nicht nur von Luft und Liebe. Wenn ihr " + Him(female)
+                        + " zurückhaben wollt, gebt uns " + amount + " Pfennig. Ansonsten will " + He(female) + " ehrlich gesagt am liebsten hier bleiben.“" + chat;
+                case KidnapSource.Genies:
+                    return "„Unser Forschungsprojekt mit " + name + " ist abgeschlossen. Die Ergebnisse waren … ernüchternd. Gegen " + amount
+                        + " Pfennig Aufwandsentschädigung schicken wir " + Him(female) + " zurück. Andernfalls behalten wir " + Him(female) + " als Laborassistenz.“" + chat;
+                case KidnapSource.TwitchRaid:
+                    return "Die Raider" + (string.IsNullOrEmpty(kidnappers) ? string.Empty : " von " + kidnappers) + " haben " + name + " verschleppt und verlangen "
+                        + amount + " Pfennig Lösegeld. Zahlt – oder " + name + " bleibt bei ihnen." + chat;
+                default:
+                    return name + " wurde entführt. Die Entführer verlangen " + amount + " Pfennig Lösegeld." + chat;
+            }
+        }
+
+        /// <summary>Folge nach der Rückkehr: mit 35 % eine passende schlechte Eigenschaft (Nutzer, 12.12.2026). <c>null</c> = keine.</summary>
+        public const double AfterEffectChance = 0.35;
+
+        /// <summary>Art der Folge: Eigenschaft (TraitDef und Grad) oder Zustand (HediffDef).</summary>
+        public static (string defName, int degree, bool isHediff) AfterEffect(KidnapSource source)
+        {
+            switch (source)
+            {
+                case KidnapSource.Nackidei: return ("Nudist", 0, false);
+                case KidnapSource.Genies: return ("TooSmart", 0, false);
+                case KidnapSource.TwitchRaid: return ("Nerves", -1, false);   // nervös
+                default: return ("Nerves", -1, false);
+            }
+        }
+    }
+
+    /// <summary>Eine laufende Lösegeld-Sammlung im Chat.</summary>
+    public sealed class RansomCollection
+    {
+        public readonly int Amount;
+        public readonly DateTime DeadlineUtc;
+        private readonly Dictionary<string, (string login, int coins)> _paid = new Dictionary<string, (string, int)>();
+
+        public RansomCollection(int amount, DateTime nowUtc, TimeSpan window)
+        {
+            Amount = Math.Max(1, amount);
+            DeadlineUtc = nowUtc + window;
+        }
+
+        public int Paid => _paid.Values.Sum(v => v.coins);
+        public int Missing => Math.Max(0, Amount - Paid);
+        public bool Complete => Paid >= Amount;
+        public bool Expired(DateTime nowUtc) => !Complete && nowUtc >= DeadlineUtc;
+        public int Contributors => _paid.Count;
+
+        /// <summary>Wie viel von <paramref name="offered"/> tatsächlich gebraucht wird (nie mehr als fehlt).</summary>
+        public int Needed(int offered) => Math.Max(0, Math.Min(offered, Missing));
+
+        public void Add(string userId, string login, int coins)
+        {
+            if (coins <= 0) return;
+            string key = string.IsNullOrEmpty(userId) ? login : userId;
+            _paid[key] = _paid.TryGetValue(key, out var v) ? (login, v.coins + coins) : (login, coins);
+        }
+
+        /// <summary>Rückzahlungen, wenn das Lösegeld nicht zusammenkommt: je Zuschauer (ID, Login, Pfennig).</summary>
+        public List<(string userId, string login, int coins)> Refunds() => _paid.Select(p => (p.Key, p.Value.login, p.Value.coins)).ToList();
+    }
+}

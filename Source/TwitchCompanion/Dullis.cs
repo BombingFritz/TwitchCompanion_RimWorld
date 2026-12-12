@@ -114,7 +114,8 @@ namespace TwitchCompanion.RimWorld
             bool winter = IsWinter(map);
             bool december = DateTime.Now.Month == 12;
             XenotypeDef genie = ModsConfig.BiotechActive ? DefDatabase<XenotypeDef>.GetNamedSilentFail("Genie") : null;
-            DulliVariant variant = forced ?? DulliTroop.Pick(winter, december, genie != null, Rng);
+            bool hasAnimals = map.mapPawns.SpawnedColonyAnimals.Any(a => !a.Dead && a.RaceProps.Animal);
+            DulliVariant variant = forced ?? DulliTroop.Pick(winter, december, genie != null, hasAnimals, Rng);
 
             float points = StorytellerUtility.DefaultThreatPointsNow(map);
             int size = DulliTroop.Size(points, Settings.dulliStrengthFactor, attack.Count, variant);
@@ -134,7 +135,12 @@ namespace TwitchCompanion.RimWorld
             }
             if (pawns.Count == 0) return;
             if (!test) EventVotes.NoteExternalEvent(); // Abstimmungen halten danach die Ruhezeit ein
-            LordMaker.MakeNewLord(faction, new LordJob_AssaultColony(faction, canKidnap: false, canTimeoutOrFlee: true, canSteal: false), map, pawns);
+            // Ziel je Trupp (Nutzer, 12.12.2026): Entführen und Tierdiebstahl überwacht RaidGoals, Stehlen erledigt das Spiel selbst.
+            RaidMotive motive = Kidnapping.MotiveOf(variant);
+            LordJob job = motive == RaidMotive.Steal ? (LordJob)new LordJob_Steal()
+                : new LordJob_AssaultColony(faction, canKidnap: motive == RaidMotive.Kidnap, canTimeoutOrFlee: true, canSteal: false);
+            Lord lord = LordMaker.MakeNewLord(faction, job, map, pawns);
+            RaidGoals.Track(map, faction, lord, pawns, motive, Kidnapping.SourceOf(variant), attack.BuyerName);
             if (!test) KarmaKeeper.Record(KarmaAction.DulliPurchase, null, pawns.Count);
 
             // Wie bei einem Raid: großer Brief (pausiert nach den Spieleinstellungen) und Erklärung, worum es sich handelt.
@@ -157,6 +163,7 @@ namespace TwitchCompanion.RimWorld
             request.AllowedDevelopmentalStages = DevelopmentalStage.Adult; // keine Kinder
             Pawn p = PawnGenerator.GeneratePawn(request);
             if (variant == DulliVariant.Wichtel) MakeElf(p);
+            if (variant == DulliVariant.Tierschutz) MakeActivist(p);
             if (variant == DulliVariant.Tattergreise)
             {
                 HediffDef badBack = DefDatabase<HediffDef>.GetNamedSilentFail("BadBack");
@@ -180,6 +187,15 @@ namespace TwitchCompanion.RimWorld
                 GeneDef def = DefDatabase<GeneDef>.GetNamedSilentFail(gene);
                 if (def != null && !p.genes.HasActiveGene(def)) p.genes.AddGene(def, xenogene: true);
             }
+        }
+
+        /// <summary>Tierschutz-Aktivisten: schnell und ohne jede Nahkampferfahrung (Nutzer, 12.12.2026).</summary>
+        private static void MakeActivist(Pawn p)
+        {
+            SkillRecord melee = p.skills?.GetSkill(SkillDefOf.Melee);
+            if (melee != null) { melee.Level = 0; melee.passion = Passion.None; }
+            TraitDef speed = DefDatabase<TraitDef>.GetNamedSilentFail("SpeedOffset"); // Grad 2: Jogger
+            if (speed != null && p.story?.traits != null && !p.story.traits.HasTrait(speed)) p.story.traits.GainTrait(new Trait(speed, 2));
         }
 
         /// <summary>Ausrüstung je Variante: erst alles weg, dann nur, was dazugehört.</summary>
@@ -207,6 +223,9 @@ namespace TwitchCompanion.RimWorld
                     Wear(p, "Apparel_CollarShirt"); Wear(p, "Apparel_Pants");
                     Equip(p, Rng.Next(2) == 0 ? "MeleeWeapon_Knife" : "MeleeWeapon_Club");
                     if (first) Carry(p, "TextBook");
+                    break;
+                case DulliVariant.Tierschutz:
+                    Wear(p, "Apparel_BasicShirt", new Color(0.3f, 0.65f, 0.3f)); Wear(p, "Apparel_Pants");
                     break;
                 case DulliVariant.Wichtel:
                     Wear(p, "Apparel_BasicShirt", new Color(0.15f, 0.55f, 0.2f)); Wear(p, "Apparel_Pants", new Color(0.75f, 0.1f, 0.1f));
