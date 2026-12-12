@@ -85,13 +85,15 @@ namespace TwitchCompanion.RimWorld
         }
 
         /// <summary>
-        /// Haben beide Zuschauer eine Figur im Spiel, steigt die Meinung zueinander ein wenig (Nutzer, 12.12.2026):
-        /// gegenseitig +3 für 7 Tage, höchstens dreimal je Paar.
+        /// Haben beide Zuschauer eine Figur im Spiel, steigt die Meinung zueinander ein wenig (Nutzer, 13.12.2026):
+        /// gegenseitig +1 für 7 Tage, höchstens einmal je Spieltag und Paar; so stapelt es sich bei täglichen Grüßen (höchstens 7).
         /// </summary>
         private static bool AddSocial(Pawn target, Pawn sender)
         {
             ThoughtDef def = DefDatabase<ThoughtDef>.GetNamedSilentFail("TC_GreetingSocial");
             if (def == null || sender == null || sender == target || sender.Dead || sender.needs?.mood == null || target.needs?.mood == null) return false;
+            bool today = target.needs.mood.thoughts.memories.Memories.Any(m => m.def == def && m.otherPawn == sender && m.age < GenDate.TicksPerDay);
+            if (today) return false;
             target.needs.mood.thoughts.memories.TryGainMemory(def, sender);
             sender.needs.mood.thoughts.memories.TryGainMemory(def, target);
             return true;

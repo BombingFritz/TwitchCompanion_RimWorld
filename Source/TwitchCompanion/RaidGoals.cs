@@ -96,6 +96,7 @@ namespace TwitchCompanion.RimWorld
             if (Groups.Count == 0 && ByPawn.Count > 0) ByPawn.Clear();
 
             foreach (Ransom r in Ransoms.ToList()) CheckRansom(r, now);
+            CheckLateReturns();
         }
 
         private static void Check(Group g)
@@ -223,6 +224,15 @@ namespace TwitchCompanion.RimWorld
             if (!gone && !r.Collection.Expired(now)) return;
             Ransoms.Remove(r);
             Refund(r);
+            // Nackideis geben mit 50 % ein paar Spieltage später doch zurück (Nutzer, 13.12.2026).
+            if (!gone && r.Source == KidnapSource.Nackidei && Rng.NextDouble() < Kidnapping.LateReturnChance && Find.TickManager != null)
+            {
+                Component?.LateReturns.Add(new LateReturn
+                {
+                    pawn = r.Victim, faction = r.Faction, nick = r.OriginalNick, source = (int)r.Source,
+                    dueTick = Find.TickManager.TicksGame + Rng.Next(Kidnapping.LateReturnMinDays * GenDate.TicksPerDay, (Kidnapping.LateReturnMaxDays + 1) * GenDate.TicksPerDay),
+                });
+            }
             Find.LetterStack.ReceiveLetter("Lösegeld nicht zusammengekommen",
                 (gone ? r.OriginalNick + " ist nicht mehr bei den Entführern." : "Die Frist ist um: " + r.OriginalNick + " bleibt bei den Entführern.")
                 + " Wer etwas gegeben hat, bekommt es zurück.", LetterDefOf.NegativeEvent);
@@ -240,22 +250,50 @@ namespace TwitchCompanion.RimWorld
         private static void Release(Ransom r)
         {
             Ransoms.Remove(r);
-            Pawn pawn = r.Victim;
+            string effect = ReturnPawn(r.Victim, r.Faction, r.OriginalNick, r.Source);
+            if (effect == null) { Refund(r); return; }
+            Find.LetterStack.ReceiveLetter(r.OriginalNick + " ist zurück!",
+                "Der Chat hat " + r.Collection.Amount + " Pfennig Lösegeld zusammengelegt (" + r.Collection.Contributors + " Spender). " + r.OriginalNick + " ist wieder da." + effect,
+                LetterDefOf.PositiveEvent, new LookTargets(r.Victim));
+            Note("Lösegeld bezahlt, Kolonist zurück.");
+        }
+
+        /// <summary>Opfer am Kartenrand zurückbringen, Namen wiederherstellen; liefert den Text der Folge oder <c>null</c>, wenn es nicht geht.</summary>
+        private static string ReturnPawn(Pawn pawn, Faction faction, string nick, KidnapSource source)
+        {
             Map map = Find.Maps?.Where(m => m.IsPlayerHome).OrderByDescending(m => m.mapPawns.FreeColonistsSpawnedCount).FirstOrDefault();
-            if (pawn == null || pawn.Dead || map == null) { Refund(r); return; }
-            r.Faction?.kidnapped?.RemoveKidnappedPawn(pawn);
+            if (pawn == null || pawn.Dead || map == null) return null;
+            faction?.kidnapped?.RemoveKidnappedPawn(pawn);
             if (Find.WorldPawns.Contains(pawn)) Find.WorldPawns.RemovePawn(pawn);
             if (pawn.Faction != Faction.OfPlayer) pawn.SetFaction(Faction.OfPlayer, null);
-            if (pawn.Name is NameTriple t) pawn.Name = new NameTriple(t.First, r.OriginalNick, t.Last);
-            else pawn.Name = new NameSingle(r.OriginalNick);
+            if (pawn.Name is NameTriple t) pawn.Name = new NameTriple(t.First, nick, t.Last);
+            else pawn.Name = new NameSingle(nick);
             if (!CellFinder.TryFindRandomEdgeCellWith(c => c.Standable(map) && map.reachability.CanReachColony(c), map, CellFinder.EdgeRoadChance_Friendly, out IntVec3 cell))
                 cell = CellFinder.RandomEdgeCell(map);
             GenSpawn.Spawn(pawn, cell, map);
-            string effect = AfterEffect(pawn, r.Source);
-            Find.LetterStack.ReceiveLetter(r.OriginalNick + " ist zurück!",
-                "Der Chat hat " + r.Collection.Amount + " Pfennig Lösegeld zusammengelegt (" + r.Collection.Contributors + " Spender). " + r.OriginalNick + " ist wieder da." + effect,
-                LetterDefOf.PositiveEvent, new LookTargets(pawn));
-            Note("Lösegeld bezahlt, Kolonist zurück.");
+            return AfterEffect(pawn, source);
+        }
+
+        // ── Späte Rückgabe ──────────────────────────────────────────────
+
+        private static CompanionGameComponent Component => Current.Game?.GetComponent<CompanionGameComponent>();
+
+        private static void CheckLateReturns()
+        {
+            CompanionGameComponent c = Component;
+            if (c == null || c.LateReturns.Count == 0 || Find.TickManager == null) return;
+            int now = Find.TickManager.TicksGame;
+            foreach (LateReturn lr in c.LateReturns.Where(x => x.dueTick <= now).ToList())
+            {
+                c.LateReturns.Remove(lr);
+                if (lr.pawn == null || lr.pawn.Dead || !KidnapUtility.IsKidnapped(lr.pawn)) continue;
+                bool female = lr.pawn.gender == Gender.Female;
+                string effect = ReturnPawn(lr.pawn, lr.faction, lr.nick, (KidnapSource)lr.source);
+                if (effect == null) continue;
+                Find.LetterStack.ReceiveLetter(lr.nick + " ist doch zurück!", Kidnapping.LateReturnLetter(lr.nick, female) + effect,
+                    LetterDefOf.PositiveEvent, new LookTargets(lr.pawn));
+                Note("Entführter Kolonist ohne Lösegeld zurückgegeben.");
+            }
         }
 
         private static string AfterEffect(Pawn pawn, KidnapSource source)
@@ -280,6 +318,28 @@ namespace TwitchCompanion.RimWorld
         {
             LastEvent = DateTime.Now.ToString("HH:mm") + ": " + text;
             Log.Message(LogPrefix + text);
+        }
+    }
+}
+
+namespace TwitchCompanion.RimWorld
+{
+    /// <summary>Ein entführter Kolonist, den die Entführer später doch zurückgeben (im Spielstand gespeichert).</summary>
+    public class LateReturn : IExposable
+    {
+        public Pawn pawn;
+        public Faction faction;
+        public string nick;
+        public int source;
+        public int dueTick;
+
+        public void ExposeData()
+        {
+            Scribe_References.Look(ref pawn, "pawn", saveDestroyedThings: true);
+            Scribe_References.Look(ref faction, "faction");
+            Scribe_Values.Look(ref nick, "nick");
+            Scribe_Values.Look(ref source, "source");
+            Scribe_Values.Look(ref dueTick, "dueTick");
         }
     }
 }

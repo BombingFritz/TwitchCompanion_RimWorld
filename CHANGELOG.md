@@ -3,6 +3,9 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Geändert (Nutzer, 13.12.2026)
+- Gruß zwischen zwei Figuren: +1 Meinung für 7 Tage statt +3, dafür jeden Spieltag wiederholbar; es stapelt sich bis +7.
+- Nackideis geben einen nicht ausgelösten Kolonisten mit 50 % Wahrscheinlichkeit nach 2 bis 4 Spieltagen doch zurück: „Auch wir Nudisten haben Ansprüche …“.
 ### Hinzugefügt (Entführung und Lösegeld, Nutzer 12.12.2026)
 - Jeder Dulli-Trupp hat ein Ziel, das der Ankunftsbrief nennt: Nackideis und Genies entführen, Tattergreise, Weihnachtsmarkt, Kegelclub und Wichtel stehlen Vorräte. Die Briefe sind ausführlicher und lustiger.
 - Neue Variante **Tierschutz-Aktivisten**: viele, schnell, unbewaffnet, ohne Nahkampferfahrung; sie schnappen sich ein Tier der Kolonie und rennen damit davon.
