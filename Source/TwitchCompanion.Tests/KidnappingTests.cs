@@ -111,5 +111,15 @@ namespace TwitchCompanion.RimWorld.Tests
             Assert.Equal("TooSmart", Kidnapping.AfterEffect(KidnapSource.Genies).defName);
             Assert.InRange(Kidnapping.AfterEffectChance, 0.1, 0.5);
         }
+
+        [Fact]
+        public void NudistenGebenManchmalSpaeterZurueck()
+        {
+            Assert.Equal(0.5, Kidnapping.LateReturnChance);
+            Assert.True(Kidnapping.LateReturnMinDays >= 1 && Kidnapping.LateReturnMaxDays >= Kidnapping.LateReturnMinDays);
+            Assert.Contains("an allen Stellen waschen", Kidnapping.LateReturnLetter("Bob", false));
+            Assert.Contains("Er könnte", Kidnapping.LateReturnLetter("Bob", false));
+            Assert.Contains("Sie könnte", Kidnapping.LateReturnLetter("Kiwi", true));
+        }
     }
 }

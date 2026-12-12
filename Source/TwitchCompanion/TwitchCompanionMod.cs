@@ -563,6 +563,8 @@ namespace TwitchCompanion.RimWorld
     {
         /// <summary>Laufendes Karma der Kolonie, im Spielstand gespeichert (Feature-Issue #24).</summary>
         public ColonyKarma ColonyKarma = new ColonyKarma();
+        /// <summary>Entführte, die später doch zurückkommen (Nackideis, Nutzer 13.12.2026).</summary>
+        public List<LateReturn> LateReturns = new List<LateReturn>();
 
         public CompanionGameComponent(Game game) { }
 
@@ -574,6 +576,9 @@ namespace TwitchCompanion.RimWorld
             Scribe_Values.Look(ref ticks, "colonyKarmaTicks", 0L);
             if (Scribe.mode == LoadSaveMode.LoadingVars)
                 ColonyKarma = new ColonyKarma { Value = value, LastUtc = ticks > 0 ? new DateTime(ticks, DateTimeKind.Utc) : (DateTime?)null };
+            Scribe_Collections.Look(ref LateReturns, "lateReturns", LookMode.Deep);
+            if (LateReturns == null) LateReturns = new List<LateReturn>();
+            if (Scribe.mode == LoadSaveMode.PostLoadInit) LateReturns.RemoveAll(x => x == null || x.pawn == null); // Verweise erst jetzt aufgelöst
         }
 
         public override void GameComponentUpdate() => Bridge.MainThreadTick();

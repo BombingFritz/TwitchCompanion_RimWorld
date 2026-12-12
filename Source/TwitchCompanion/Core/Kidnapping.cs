@@ -105,6 +105,14 @@ namespace TwitchCompanion.RimWorld.Core
             }
         }
 
+        /// <summary>Nackideis geben einen nicht ausgelösten Kolonisten mit 50 % nach 2 bis 4 Spieltagen doch zurück (Nutzer, 13.12.2026).</summary>
+        public const double LateReturnChance = 0.5;
+        public const int LateReturnMinDays = 2, LateReturnMaxDays = 4;
+
+        public static string LateReturnLetter(string name, bool female) =>
+            "Die Nackideis bringen " + name + " zurück, ganz ohne Lösegeld. Ihre Begründung: „Auch wir Nudisten haben Ansprüche. "
+            + (female ? "Sie" : "Er") + " könnte sich wenigstens einmal in der Woche an allen Stellen waschen.“";
+
         /// <summary>Folge nach der Rückkehr: mit 35 % eine passende schlechte Eigenschaft (Nutzer, 12.12.2026). <c>null</c> = keine.</summary>
         public const double AfterEffectChance = 0.35;
 

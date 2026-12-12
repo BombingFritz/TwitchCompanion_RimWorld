@@ -16,17 +16,17 @@
     </stages>
   </ThoughtDef>
 
-  <!-- Haben Absender und Empfänger eines Grußes beide eine Figur, mögen sie sich ein wenig mehr (gegenseitig). -->
+  <!-- Haben Absender und Empfänger eines Grußes beide eine Figur, mögen sie sich ein wenig mehr (gegenseitig, +1, höchstens einmal je Spieltag, bis zu 7 gestapelt). -->
   <ThoughtDef>
     <defName>TC_GreetingSocial</defName>
     <thoughtClass>Thought_MemorySocial</thoughtClass>
     <durationDays>7</durationDays>
     <stackLimit>100</stackLimit>
-    <stackLimitForSameOtherPawn>3</stackLimitForSameOtherPawn>
+    <stackLimitForSameOtherPawn>7</stackLimitForSameOtherPawn>
     <stages>
       <li>
         <label>exchanged greetings</label>
-        <baseOpinionOffset>3</baseOpinionOffset>
+        <baseOpinionOffset>1</baseOpinionOffset>
       </li>
     </stages>
   </ThoughtDef>
