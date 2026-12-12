@@ -27,6 +27,15 @@ namespace TwitchCompanion.RimWorld.Rics
 
         private static List<string> Queue(object manager) => QueueField?.GetValue(manager) as List<string>;
 
+        /// <summary>Twitch-Name zu einer Plattform-ID („twitch:…“) über RICS; <c>null</c>, wenn unbekannt.</summary>
+        public static string UsernameOf(string platformId)
+        {
+            object manager = Manager;
+            if (manager == null || string.IsNullOrEmpty(platformId)) return null;
+            string name = AccessTools.Method(ManagerType, "GetUsernameFromPlatformId")?.Invoke(manager, new object[] { platformId }) as string;
+            return string.IsNullOrEmpty(name) || name == platformId ? null : name;
+        }
+
         /// <summary>P8 und P9 setzen; liefert die gesetzten Kürzel für das Log.</summary>
         public static string Apply(Harmony harmony)
         {

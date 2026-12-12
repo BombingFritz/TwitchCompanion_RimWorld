@@ -183,6 +183,26 @@ Im ersten Stream ließ sich nur Gutes kaufen und abstimmen. Dazu kommt ein kaufb
 - Fenster, Abstand und Stärke sind Vorschläge von Claude.
 - **Schritt 2 (Gesamt-Karma, #24):** Kauf und Teilnahme sollen negatives Karma geben, ebenso die Teilnahme an einem feindlichen Raid; daraus die „ausgleichende Gerechtigkeit“.
 
+## Dulli-Trupp (Nutzer, 12.12.2026)
+Kleiner, kaufbarer negativer Angriff, gebaut wie das Killerkaninchen (Klasse `Dullis`, Logik `DulliTroop`). Im Regelwerk für Zuschauer steht nur „Angriff eines zufälligen Dulli-Trupps“; was genau kommt, erklärt erst der Brief im Spiel.
+- **Kauf** mit `$Dullitrupp` (auch `!buy Dullitrupp`) an RICS vorbei. Preis: Anteil am Preis eines neuen Kolonisten, Vorgabe 60 % und damit etwas teurer als das Killerkaninchen (Nutzer: „nicht billiger, sondern etwas teurer“). Danach 90 s Beitrittsfenster, `!joinraid` macht mit. Höchstens einer je 20 min; nicht, solange ein Kaninchen-Angriff oder ein Twitch-Raid sein Fenster offen hat (und umgekehrt).
+- **Größe:** so viele, wie die Bedrohung der Kolonie trägt (35 Kampfkraft je Dulli, mal Stärke-Faktor), mindestens 3, wenn sie es trägt, sonst mindestens einer. Käufer immer dabei, Beitretende ausgelost; fehlen Namen, behalten Dullis ihren Spielnamen. Feindliche menschliche Fraktion, bevorzugt ein Stamm; keine Kinder.
+- **Varianten** (zufällig, gleich wahrscheinlich):
+  - **Nackidei-Raid:** ohne Kleidung und Waffen.
+  - **Tattergreis-Attacke:** Alter 70 bis 89, alle mit Rückenproblemen (`BadBack`, langsamer), Hemd, Hose, Staubmantel, Hut, unbewaffnet.
+  - **Weihnachtsmarktbesucher** (im Spiel Winter, auch Dauerwinter) bzw. **Kegelclub** (Frühling bis Herbst): nur mit Bierflaschen bewaffnet: das Bier des Spiels (`Beer`), das selbst eine Nahkampfwaffe ist (Hinweis des Nutzers, 12.12.2026; RICS führt es als ausrüstbar); Winterkleidung bzw. Hemd und Hose.
+  - **Genies** (nur mit Biotech, Xenotyp `Genie`): Hemd (`Apparel_CollarShirt`) und Hose, nur Nahkampfwaffen (Messer oder Keule); einer hat ein Fachbuch dabei.
+  - **Weihnachtswichtel** (nur im Dezember, echte Zeit): rot gefärbte Strickmütze, grünes Hemd, rote Hose, unbewaffnet; jeder hat eine Schoki dabei (fällt beim Tod).
+- **Ankunft:** großer Brief wie bei einem Raid (pausiert nach den Spieleinstellungen) mit Titel und Erklärung der Variante und den Namen; Angriff auf die Kolonie (ohne Entführen und Stehlen, Rückzug möglich). Danach hält die Ereignis-Abstimmung ihre Ruhezeit ein.
+- **Karma:** Käufer −10, Mitmacher −5, Kolonie −1 je Dulli (kleiner als beim Kaninchen). Zählt nicht als Angriff für die Folgeraid-Regeln.
+
+## Gruß aus dem Chat (Nutzer, 12.12.2026)
+- **Kauf** mit `$Gruß @Name` (auch `$Gruss`, `!buy Gruß Name`) an RICS vorbei, Vorgabe 150 Pfennig (einstellbar). Bezahlt wird erst, wenn der Kolonist gefunden ist.
+- **Ziel:** nur ein vorhandener Kolonist eines **anderen** Zuschauers (Zuordnung aus RICS), nicht der eigene, keine Kolonisten ohne Zuschauer. Gesucht wird über den Namen im Spiel und den Twitch-Namen: `@` und Satzzeichen werden übergangen, Groß/klein und Umlaute (ä = ae) egal; dann eindeutiger Anfang ab 3 Zeichen; dann Tippfehler (bis 4 Zeichen keiner, bis 8 einer, sonst zwei; vertauschte Buchstaben zählen als einer). Mehrere gleich gute Treffer: kein Kauf, die Antwort nennt die Kandidaten.
+- **Wirkung:** Gedanke „Gruß von <Name>“ (`TC_ChatGreeting`), +3 Stimmung für einen Tag; jeder weitere Gruß an denselben Kolonisten verlängert um einen Tag, ohne Grenze, und nennt den letzten Absender.
+- **Karma:** kaum: Zuschauer +1, Kolonie +0,5.
+- Einblendung im Spiel mit beiden Namen; im Log ohne Namen.
+
 ## Karma (Feature-Issue #24, Nutzer 22.11.2026)
 Zwei Ebenen. Alle Zahlen sind Vorschläge von Claude und in den Einstellungen unter „Karma“ (Schwellen, Halbwertszeit, Chance) bzw. in `KarmaRules` festgelegt.
 
@@ -193,6 +213,8 @@ Zwei Ebenen. Alle Zahlen sind Vorschläge von Claude und in den Einstellungen un
 | Killer-Kaninchen gekauft | −20 |
 | beim Kaninchen-Angriff mitgemacht | −10 |
 | `!joinraid` bei einem feindlichen Twitch-Raid (einmal je Raid; nicht bei einem friedlichen Besuch) | −10 |
+| Dulli-Trupp gekauft / mitgemacht | −10 / −5 |
+| Gruß an den Kolonisten eines anderen Zuschauers | +1 |
 
 **Folgen für Einlösungen:** Kauft jemand einen neuen Kolonisten (`!pawn`), prägt sein Karma den Kolonisten: unter 40 eine schlechte Eigenschaft (Psychopath, Weichei, langsamer Lerner, depressiv, flatterhaft, aufreibend; **nie Pyromane und nie faul oder träge**, Nutzer 22.11.2026) und schwer krank (Pest, Malaria oder Grippe); unter 70 eine schlechte Eigenschaft; ab 160 eine gute (fleißig, zäh, schneller Lerner, Frohnatur, eiserner Wille). Brief „Karma“ im Spiel. Weitere Einlösungen später.
 
@@ -204,6 +226,8 @@ Zwei Ebenen. Alle Zahlen sind Vorschläge von Claude und in den Einstellungen un
 | gewähltes gutes / schlechtes Ereignis | +5 / −5 |
 | gewähltes verheerendes Ereignis / Segen | −15 / +15 |
 | je angreifendes Killer-Kaninchen | −2 |
+| je angreifender Dulli | −1 |
+| Gruß | +0,5 |
 | je Raider eines feindlichen Twitch-Raids (nach der Begrenzung) | −4 (doppelt so viel wie ein Kaninchen, Nutzer 22.11.2026) |
 
 **Ausgleichende Gerechtigkeit:** Ab ±40 Kolonie-Karma steht in einer Ereignis-Abstimmung mit wachsender Chance (bei ±100: 60 %) eine besondere Option zur Wahl, statt „Nichts passiert“/„Wetterwechsel“ bzw. einer neutralen: bei gutem Karma etwas Verheerendes (`EventCatalog.Doom`: Rudel mordlustiger Tiere, Insektenbefall, Massenwahnsinn der Tiere, psychische Drohne, giftiger Niederschlag, vulkanischer Winter, Schiffsteile), bei schlechtem ein Segen (`EventCatalog.Blessing`: Anima-Baum, Gauranlen-Kapsel, Polux-Baum, Wanderer mit Himmelslaterne; nur mit dem jeweiligen DLC). Vorgabe: Es bleibt eine Wahl, der Chat kann es abwenden; dann bleibt das Karma hoch und die Chance besteht in der nächsten Runde wieder. Schalter „Tritt ohne Abstimmung ein“ (Nutzer, 22.11.2026; Vorgabe aus): Dann passiert das Besondere statt der Abstimmung. Die Einblendung der Abstimmung zeigt das Kolonie-Karma.

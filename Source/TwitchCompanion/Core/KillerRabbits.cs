@@ -19,18 +19,8 @@ namespace TwitchCompanion.RimWorld.Core
         public const string DisplayName = "Killerkaninchen";
 
         /// <summary>Ist <paramref name="text"/> ein Kauf des Killer-Kaninchens (<c>$Killer-Kaninchen</c>, auch <c>!buy kaninchen</c>)?</summary>
-        public static bool IsPurchase(string text, string prefix = "!", string buyPrefix = "$")
-        {
-            if (string.IsNullOrWhiteSpace(text)) return false;
-            string[] parts = text.Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-            string item;
-            if (!string.IsNullOrEmpty(buyPrefix) && parts[0].StartsWith(buyPrefix, StringComparison.Ordinal))
-                item = parts[0].Length > buyPrefix.Length ? parts[0].Substring(buyPrefix.Length) : (parts.Length > 1 ? parts[1] : null);
-            else if (CommandFilter.CommandWord(text, prefix, buyPrefix) == "buy" && parts.Length > 1)
-                item = parts[1];
-            else return false;
-            return item != null && Names.Contains(item.ToLowerInvariant());
-        }
+        public static bool IsPurchase(string text, string prefix = "!", string buyPrefix = "$") =>
+            SpecialPurchase.Item(text, out _, prefix, buyPrefix) is string item && Names.Contains(item);
 
         /// <summary>Preis: ein Anteil des Preises für einen neuen Kolonisten (Vorgabe die Hälfte), mindestens 1.</summary>
         public static int Price(int pawnPrice, float share) => Math.Max(1, (int)Math.Round(Math.Max(0, pawnPrice) * Math.Max(0f, share)));

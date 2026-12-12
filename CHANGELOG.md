@@ -3,6 +3,9 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Hinzugefügt (kaufbare Ereignisse, Nutzer 12.12.2026)
+- **Dulli-Trupp** (`$Dullitrupp`, etwas teurer als das Killerkaninchen, Mitmachen mit `!joinraid`): ein kleiner Angriff in zufälliger Variante – Nackidei-Raid (nackt, unbewaffnet), Tattergreis-Attacke (alt, mit Rückenproblemen), Weihnachtsmarktbesucher im Spiel-Winter bzw. sonst Kegelclub (nur mit Bierflaschen), Genies (Biotech; Hemd, Hose, Nahkampfwaffen, ein Buch) und im Dezember Weihnachtswichtel (rote Mütze, Schoki in der Tasche). Brief wie bei einem Raid erklärt, wer kommt. Die Bierflaschen sind das Bier des Spiels, das selbst eine Nahkampfwaffe ist.
+- **Gruß aus dem Chat** (`$Gruß @Name`, 150 Pfennig): +3 Stimmung für einen Tag am Kolonisten eines anderen Zuschauers, jeder weitere Gruß verlängert um einen Tag. Der Name darf leicht falsch geschrieben sein, `@` ist erlaubt. Neuer Gedanke „Gruß von …“ (`Defs/ThoughtDefs`).
 ### Behoben (Stream-Kartei)
 - Eine leere Kolonie (keine Kolonisten, keine Verstorbenen, z. B. beim Anlegen einer neuen) geht nicht mehr an den Server. Im Stream vom 02.12.2026 zeigte die Website sonst eine Dreiviertelstunde lang eine leere Kolonie.
 ### Hinzugefügt (Server)

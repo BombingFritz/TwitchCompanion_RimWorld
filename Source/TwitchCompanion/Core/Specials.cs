@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Twitch Companion for RimWorld – eigene Käufe an RICS vorbei: Gruß aus dem Chat und Dulli-Trupp (Nutzer, 12.12.2026).
+// Reine Logik ohne RimWorld.
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+
+namespace TwitchCompanion.RimWorld.Core
+{
+    /// <summary>Erkennt eigene Käufe: <c>$Name …</c> oder <c>!buy Name …</c>.</summary>
+    public static class SpecialPurchase
+    {
+        /// <summary>Artikelwort (klein) und der Rest dahinter; <c>null</c>, wenn kein Kauf.</summary>
+        public static string Item(string text, out string rest, string prefix = "!", string buyPrefix = "$")
+        {
+            rest = null;
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            string[] parts = text.Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            int next;
+            string item;
+            if (!string.IsNullOrEmpty(buyPrefix) && parts[0].StartsWith(buyPrefix, StringComparison.Ordinal))
+            {
+                if (parts[0].Length > buyPrefix.Length) { item = parts[0].Substring(buyPrefix.Length); next = 1; }
+                else if (parts.Length > 1) { item = parts[1]; next = 2; }
+                else return null;
+            }
+            else if (CommandFilter.CommandWord(text, prefix, buyPrefix) == "buy" && parts.Length > 1) { item = parts[1]; next = 2; }
+            else return null;
+            rest = string.Join(" ", parts.Skip(next)).Trim();
+            return item.ToLowerInvariant();
+        }
+
+        public static bool Is(string text, IEnumerable<string> names) => Item(text, out _) is string i && names.Contains(i);
+    }
+
+    /// <summary>
+    /// Gruß aus dem Chat (Nutzer, 12.12.2026): <c>$Gruß @Name</c> grüßt den Kolonisten eines anderen Zuschauers, +3 Stimmung für
+    /// einen Tag; jeder weitere Gruß verlängert um einen Tag, ohne Grenze. Preis 150 Pfennig. Karma kaum.
+    /// </summary>
+    public static class Greetings
+    {
+        public static readonly string[] Names = { "gruß", "gruss", "grüße", "gruesse" };
+        public const int DefaultPrice = 150;
+        public const float MoodEffect = 3f;
+        public const float DaysPerGreeting = 1f;
+
+        /// <summary>Vergleichsform: klein, ohne @, Umlaute ausgeschrieben, nur Buchstaben und Ziffern.</summary>
+        public static string Normalize(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return string.Empty;
+            string s = name.Trim().TrimStart('@').ToLowerInvariant()
+                .Replace("ä", "ae").Replace("ö", "oe").Replace("ü", "ue").Replace("ß", "ss");
+            var sb = new StringBuilder();
+            foreach (char c in s.Normalize(NormalizationForm.FormD))
+                if (char.IsLetterOrDigit(c) && CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) sb.Append(c);
+            return sb.ToString();
+        }
+
+        /// <summary>Ziel aus dem Text hinter dem Befehl: erstes Wort, ohne @ und Satzzeichen am Ende.</summary>
+        public static string Target(string rest)
+        {
+            if (string.IsNullOrWhiteSpace(rest)) return null;
+            string first = rest.Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries)[0].Trim().TrimStart('@').TrimEnd('.', ',', '!', '?', ':', ';');
+            return first.Length == 0 ? null : first;
+        }
+
+        public static int Distance(string a, string b)
+        {
+            a = a ?? string.Empty; b = b ?? string.Empty;
+            var d = new int[a.Length + 1, b.Length + 1];
+            for (int i = 0; i <= a.Length; i++) d[i, 0] = i;
+            for (int j = 0; j <= b.Length; j++) d[0, j] = j;
+            for (int i = 1; i <= a.Length; i++)
+                for (int j = 1; j <= b.Length; j++)
+                {
+                    int cost = a[i - 1] == b[j - 1] ? 0 : 1;
+                    d[i, j] = Math.Min(Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1), d[i - 1, j - 1] + cost);
+                    if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) d[i, j] = Math.Min(d[i, j], d[i - 2, j - 2] + 1);
+                }
+            return d[a.Length, b.Length];
+        }
+
+        /// <summary>Erlaubte Tippfehler: bis 4 Zeichen keiner, bis 8 einer, sonst zwei.</summary>
+        public static int Tolerance(int length) => length <= 4 ? 0 : length <= 8 ? 1 : 2;
+
+        public sealed class Match<T>
+        {
+            public T Value;
+            public bool Found;
+            /// <summary>Mehrere gleich gute Treffer: Namen zur Auswahl.</summary>
+            public List<string> Ambiguous = new List<string>();
+        }
+
+        /// <summary>
+        /// Sucht den gemeinten Kolonisten. Jeder Kandidat hat mehrere Namen (Spitzname im Spiel, Twitch-Name). Reihenfolge: genau,
+        /// eindeutiger Anfang (mindestens 3 Zeichen), kleinster Tippfehler-Abstand innerhalb der Toleranz. Gleich gute Treffer: keiner.
+        /// </summary>
+        public static Match<T> Find<T>(string typed, IEnumerable<KeyValuePair<T, IEnumerable<string>>> candidates)
+        {
+            var result = new Match<T>();
+            string q = Normalize(typed);
+            if (q.Length == 0) return result;
+            var list = candidates.Select(c => new { c.Key, Names = c.Value.Where(n => !string.IsNullOrWhiteSpace(n)).ToList(), Norm = c.Value.Select(Normalize).Where(n => n.Length > 0).Distinct().ToList() })
+                .Where(c => c.Norm.Count > 0).ToList();
+
+            var exact = list.Where(c => c.Norm.Contains(q)).ToList();
+            if (exact.Count == 1) { result.Value = exact[0].Key; result.Found = true; return result; }
+            if (exact.Count > 1) { result.Ambiguous = exact.Select(c => c.Names[0]).ToList(); return result; }
+
+            if (q.Length >= 3)
+            {
+                var prefix = list.Where(c => c.Norm.Any(n => n.StartsWith(q, StringComparison.Ordinal))).ToList();
+                if (prefix.Count == 1) { result.Value = prefix[0].Key; result.Found = true; return result; }
+                if (prefix.Count > 1) { result.Ambiguous = prefix.Select(c => c.Names[0]).ToList(); return result; }
+            }
+
+            var scored = list.Select(c => new { c.Key, c.Names, Dist = c.Norm.Min(n => Distance(q, n)) })
+                .Where(c => c.Dist <= Tolerance(q.Length)).ToList();
+            if (scored.Count == 0) return result;
+            int min = scored.Min(c => c.Dist);
+            var best = scored.Where(c => c.Dist == min).ToList();
+            if (best.Count == 1) { result.Value = best[0].Key; result.Found = true; }
+            else result.Ambiguous = best.Select(c => c.Names[0]).ToList();
+            return result;
+        }
+
+        /// <summary>Neue Dauer in Tagen: Restdauer plus ein Tag; ohne laufenden Gruß ein Tag (Nutzer: ohne Grenze).</summary>
+        public static float NewDurationDays(float? remainingDays) => Math.Max(0f, remainingDays ?? 0f) + DaysPerGreeting;
+    }
+
+    /// <summary>Varianten des Dulli-Trupps (Nutzer, 12.12.2026). Im Regelwerk steht nur „Angriff eines zufälligen Dulli-Trupps“.</summary>
+    public enum DulliVariant
+    {
+        /// <summary>Nackte, unbewaffnete Wilde.</summary>
+        Nackidei,
+        /// <summary>Alte Leute (70+) mit Rückenproblemen, unbewaffnet.</summary>
+        Tattergreise,
+        /// <summary>Im Spiel Winter: Weihnachtsmarktbesucher, nur mit Bier bewaffnet (im Spiel eine Nahkampfwaffe).</summary>
+        Weihnachtsmarkt,
+        /// <summary>Im Spiel Frühling bis Herbst: Kegelclub, nur mit Bier bewaffnet.</summary>
+        Kegelclub,
+        /// <summary>Genies (Biotech) in Hemd und Hose mit Nahkampfwaffen; einer hat ein Buch dabei.</summary>
+        Genies,
+        /// <summary>Im Dezember (echte Zeit): Weihnachtswichtel mit roter Strickmütze, unbewaffnet; jeder hat eine Schoki dabei.</summary>
+        Wichtel,
+    }
+
+    public static class DulliTroop
+    {
+        public static readonly string[] Names = { "dullitrupp" };
+        public const string DisplayName = "Dulli-Trupp";
+        /// <summary>Etwas teurer als das Killerkaninchen (Vorgabe 50 %; Nutzer, 12.12.2026).</summary>
+        public const float DefaultPriceShare = 0.6f;
+        /// <summary>Angenommene Kampfkraft eines unbewaffneten Dullis für die Begrenzung nach Bedrohung.</summary>
+        public const float CombatPowerPerDulli = 35f;
+        /// <summary>Ein Trupp hat mindestens so viele, wenn die Bedrohung es trägt; fehlende Namen vergibt das Spiel.</summary>
+        public const int MinTroop = 3;
+
+        /// <summary>Mögliche Varianten: Weihnachtsmarkt nur im Spiel-Winter, sonst Kegelclub; Genies nur mit Biotech; Wichtel nur im Dezember.</summary>
+        public static List<DulliVariant> Possible(bool gameWinter, bool december, bool biotech)
+        {
+            var v = new List<DulliVariant> { DulliVariant.Nackidei, DulliVariant.Tattergreise, gameWinter ? DulliVariant.Weihnachtsmarkt : DulliVariant.Kegelclub };
+            if (biotech) v.Add(DulliVariant.Genies);
+            if (december) v.Add(DulliVariant.Wichtel);
+            return v;
+        }
+
+        public static DulliVariant Pick(bool gameWinter, bool december, bool biotech, Random rng)
+        {
+            List<DulliVariant> v = Possible(gameWinter, december, biotech);
+            return v[rng.Next(v.Count)];
+        }
+
+        /// <summary>Größe: so viele, wie die Bedrohung trägt; mindestens alle Namen bis dahin, mindestens <see cref="MinTroop"/>, wenn es trägt; mindestens 1.</summary>
+        public static int Size(float threatPoints, float strengthFactor, int names)
+        {
+            int byPoints = (int)Math.Floor(Math.Max(0f, threatPoints) * Math.Max(0f, strengthFactor) / CombatPowerPerDulli);
+            int wanted = Math.Max(Math.Max(1, names), MinTroop);
+            return Math.Max(1, Math.Min(wanted, byPoints));
+        }
+
+        public static string Title(DulliVariant v)
+        {
+            switch (v)
+            {
+                case DulliVariant.Nackidei: return "Nackidei-Raid!";
+                case DulliVariant.Tattergreise: return "Tattergreis-Attacke!";
+                case DulliVariant.Weihnachtsmarkt: return "Weihnachtsmarktbesucher!";
+                case DulliVariant.Kegelclub: return "Der Kegelclub kommt!";
+                case DulliVariant.Genies: return "Angriff der Genies!";
+                default: return "Weihnachtswichtel-Angriff!";
+            }
+        }
+
+        public static string Text(DulliVariant v, string buyer)
+        {
+            string by = string.IsNullOrEmpty(buyer) ? "Jemand aus dem Chat" : buyer;
+            switch (v)
+            {
+                case DulliVariant.Nackidei: return by + " schickt einen Trupp Wilder – ohne Waffen und ohne einen Faden am Leib. Sie haben nichts. Wirklich gar nichts.";
+                case DulliVariant.Tattergreise: return by + " schickt einen Rentnerausflug auf Abwegen. Die Herrschaften haben es im Kreuz und kommen nur langsam voran, aber sie sind entschlossen.";
+                case DulliVariant.Weihnachtsmarkt: return by + " schickt eine Runde Weihnachtsmarktbesucher. Bewaffnet sind sie nur mit Bierflaschen, die Stimmung ist bestens.";
+                case DulliVariant.Kegelclub: return by + " schickt den Kegelclub auf Vereinsausflug. Bewaffnet sind sie nur mit Bierflaschen.";
+                case DulliVariant.Genies: return by + " schickt einen Trupp Genies in Hemd und Hose. Klug sind sie, kämpfen können sie kaum; einer hat sogar ein Buch dabei.";
+                default: return by + " schickt die Weihnachtswichtel! Rote Mützen, keine Waffen, und jeder hat eine Schoki in der Tasche.";
+            }
+        }
+    }
+}
