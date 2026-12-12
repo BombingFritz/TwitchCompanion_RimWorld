@@ -155,14 +155,14 @@ namespace TwitchCompanion.RimWorld
                     break;
                 case DulliVariant.Weihnachtsmarkt:
                     Wear(p, "Apparel_BasicShirt"); Wear(p, "Apparel_Pants"); Wear(p, "Apparel_Parka"); Wear(p, "Apparel_Tuque");
-                    Equip(p, "TC_BeerBottle");
+                    Equip(p, "Beer"); // Bier ist im Spiel selbst eine Nahkampfwaffe
                     break;
                 case DulliVariant.Kegelclub:
                     Wear(p, "Apparel_CollarShirt"); Wear(p, "Apparel_Pants");
-                    Equip(p, "TC_BeerBottle");
+                    Equip(p, "Beer"); // Bier ist im Spiel selbst eine Nahkampfwaffe
                     break;
                 case DulliVariant.Genies:
-                    Wear(p, "Apparel_BasicShirt"); Wear(p, "Apparel_Pants");
+                    Wear(p, "Apparel_CollarShirt"); Wear(p, "Apparel_Pants");
                     Equip(p, Rng.Next(2) == 0 ? "MeleeWeapon_Knife" : "MeleeWeapon_Club");
                     if (first) Carry(p, "TextBook");
                     break;

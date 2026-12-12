@@ -138,9 +138,9 @@ namespace TwitchCompanion.RimWorld.Core
         Nackidei,
         /// <summary>Alte Leute (70+) mit Rückenproblemen, unbewaffnet.</summary>
         Tattergreise,
-        /// <summary>Im Spiel Winter: Weihnachtsmarktbesucher, nur mit Bierflaschen bewaffnet.</summary>
+        /// <summary>Im Spiel Winter: Weihnachtsmarktbesucher, nur mit Bier bewaffnet (im Spiel eine Nahkampfwaffe).</summary>
         Weihnachtsmarkt,
-        /// <summary>Im Spiel Frühling bis Herbst: Kegelclub, nur mit Bierflaschen bewaffnet.</summary>
+        /// <summary>Im Spiel Frühling bis Herbst: Kegelclub, nur mit Bier bewaffnet.</summary>
         Kegelclub,
         /// <summary>Genies (Biotech) in Hemd und Hose mit Nahkampfwaffen; einer hat ein Buch dabei.</summary>
         Genies,

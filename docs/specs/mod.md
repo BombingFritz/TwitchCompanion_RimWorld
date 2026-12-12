@@ -190,8 +190,8 @@ Kleiner, kaufbarer negativer Angriff, gebaut wie das Killerkaninchen (Klasse `Du
 - **Varianten** (zufällig, gleich wahrscheinlich):
   - **Nackidei-Raid:** ohne Kleidung und Waffen.
   - **Tattergreis-Attacke:** Alter 70 bis 89, alle mit Rückenproblemen (`BadBack`, langsamer), Hemd, Hose, Staubmantel, Hut, unbewaffnet.
-  - **Weihnachtsmarktbesucher** (im Spiel Winter, auch Dauerwinter) bzw. **Kegelclub** (Frühling bis Herbst): nur mit Bierflaschen bewaffnet (eigene Nahkampfwaffe `TC_BeerBottle`, Aussehen vom Bier des Spiels, schwach, nicht herstellbar); Winterkleidung bzw. Hemd und Hose.
-  - **Genies** (nur mit Biotech, Xenotyp `Genie`): Hemd und Hose, nur Nahkampfwaffen (Messer oder Keule); einer hat ein Fachbuch dabei.
+  - **Weihnachtsmarktbesucher** (im Spiel Winter, auch Dauerwinter) bzw. **Kegelclub** (Frühling bis Herbst): nur mit Bierflaschen bewaffnet: das Bier des Spiels (`Beer`), das selbst eine Nahkampfwaffe ist (Hinweis des Nutzers, 12.12.2026; RICS führt es als ausrüstbar); Winterkleidung bzw. Hemd und Hose.
+  - **Genies** (nur mit Biotech, Xenotyp `Genie`): Hemd (`Apparel_CollarShirt`) und Hose, nur Nahkampfwaffen (Messer oder Keule); einer hat ein Fachbuch dabei.
   - **Weihnachtswichtel** (nur im Dezember, echte Zeit): rot gefärbte Strickmütze, grünes Hemd, rote Hose, unbewaffnet; jeder hat eine Schoki dabei (fällt beim Tod).
 - **Ankunft:** großer Brief wie bei einem Raid (pausiert nach den Spieleinstellungen) mit Titel und Erklärung der Variante und den Namen; Angriff auf die Kolonie (ohne Entführen und Stehlen, Rückzug möglich). Danach hält die Ereignis-Abstimmung ihre Ruhezeit ein.
 - **Karma:** Käufer −10, Mitmacher −5, Kolonie −1 je Dulli (kleiner als beim Kaninchen). Zählt nicht als Angriff für die Folgeraid-Regeln.

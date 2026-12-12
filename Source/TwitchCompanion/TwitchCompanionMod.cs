@@ -531,7 +531,6 @@ namespace TwitchCompanion.RimWorld
                 RicsPatches.Apply(harmony);
                 IncidentWatch.Apply(harmony); // P13
                 Log.Message("[Twitch Companion] Raid: " + Raids.Apply(harmony) + ".");
-                BeerBottle.UseBeerGraphic();
                 Bridge.Start();
             }
             catch (Exception ex)
@@ -560,22 +559,5 @@ namespace TwitchCompanion.RimWorld
         }
 
         public override void GameComponentUpdate() => Bridge.MainThreadTick();
-    }
-}
-
-namespace TwitchCompanion.RimWorld
-{
-    /// <summary>Bierflasche des Dulli-Trupps (<c>TC_BeerBottle</c>): bekommt das Aussehen des Biers aus dem Spiel.</summary>
-    internal static class BeerBottle
-    {
-        public static void UseBeerGraphic()
-        {
-            ThingDef bottle = DefDatabase<ThingDef>.GetNamedSilentFail("TC_BeerBottle");
-            ThingDef beer = DefDatabase<ThingDef>.GetNamedSilentFail("Beer");
-            if (bottle == null || beer?.graphicData == null) return;
-            var g = new GraphicData();
-            g.CopyFrom(beer.graphicData);
-            bottle.graphicData = g;
-        }
     }
 }
