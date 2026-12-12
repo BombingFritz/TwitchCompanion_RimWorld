@@ -424,10 +424,17 @@ namespace TwitchCompanion.RimWorld
             Settings.dulliPriceShare = (float)Math.Round(list.Slider(Settings.dulliPriceShare, 0.1f, 2f) * 20f) / 20f;
             list.TextFieldNumericLabeled("  Beitrittsfenster (s)", ref Settings.dulliWindowSeconds, ref _dulliWindowBuffer, 15, 600);
             list.TextFieldNumericLabeled("  Höchstens alle … min", ref Settings.dulliCooldownMinutes, ref _dulliCooldownBuffer, 0, 600);
-            list.Label("  Stärke: so viele, wie die Bedrohung trägt (" + (int)DulliTroop.CombatPowerPerDulli + " je Dulli), mal " + Settings.dulliStrengthFactor.ToString("0.0#")
-                + "; mindestens " + DulliTroop.MinTroop + ", wenn es trägt");
+            list.Label("  Stärke: so viele, wie die Bedrohung trägt (je Variante " + (int)DulliTroop.CombatPower(DulliVariant.Tattergreise) + " bis "
+                + (int)DulliTroop.CombatPower(DulliVariant.Genies) + " je Dulli), mal " + Settings.dulliStrengthFactor.ToString("0.0#") + "; mindestens " + DulliTroop.MinTroop + ", wenn es trägt");
             Settings.dulliStrengthFactor = (float)Math.Round(list.Slider(Settings.dulliStrengthFactor, 0.5f, 3f) * 4f) / 4f;
             if (Dullis.LastAttack != null) list.Label("  Zuletzt: " + Dullis.LastAttack);
+            if (Current.Game != null && Dullis.Preview() is string preview) list.Label("  " + preview);
+            if ((Prefs.DevMode || Settings.testMode) && Current.Game != null)
+            {
+                list.Label("  Test (nur Entwickler- oder Testmodus; ohne Pfennig, Karma und Abklingzeit):");
+                foreach (DulliVariant v in Enum.GetValues(typeof(DulliVariant)))
+                    if (list.ButtonText("    " + DulliTroop.Title(v).TrimEnd('!') + " jetzt schicken")) Dullis.TestSpawn(v);
+            }
 
             list.GapLine();
             list.Label("Gruß aus dem Chat ($Gruß @Name)");

@@ -78,8 +78,29 @@ namespace TwitchCompanion.RimWorld
             catch (Exception ex) { LastAttack = DateTime.Now.ToString("HH:mm") + ": Fehler: " + ex.Message; Log.Warning(LogPrefix + "Dulli-Trupp: " + ex); }
         }
 
-        private static void Spawn(RabbitAttack attack)
+        /// <summary>
+        /// Testhilfe (Einstellungen, nur im Entwicklermodus oder Testmodus): eine Variante sofort schicken, ohne Pfennig, Karma und
+        /// Abklingzeit. Wichtel und Genies gehen auch außerhalb des Dezembers bzw. ohne Genie-Xenotyp (dann Baseliner).
+        /// </summary>
+        public static void TestSpawn(DulliVariant variant)
         {
+            try { Spawn(new RabbitAttack(null, "Testdulli", DateTime.UtcNow, TimeSpan.Zero), variant); }
+            catch (Exception ex) { LastAttack = DateTime.Now.ToString("HH:mm") + ": Fehler: " + ex.Message; Log.Warning(LogPrefix + "Dulli-Test: " + ex); }
+        }
+
+        /// <summary>Für die Anzeige: Bedrohung jetzt und Truppgröße je Variante, wenn der Käufer allein ist.</summary>
+        public static string Preview()
+        {
+            Map map = HomeMap;
+            if (map == null) return null;
+            float points = StorytellerUtility.DefaultThreatPointsNow(map);
+            return "Bedrohung jetzt " + (int)points + ", Käufer allein: " + string.Join(", ", ((DulliVariant[])Enum.GetValues(typeof(DulliVariant)))
+                .Select(v => DulliTroop.ShortName(v) + " " + DulliTroop.Size(points, Settings.dulliStrengthFactor, 1, v)));
+        }
+
+        private static void Spawn(RabbitAttack attack, DulliVariant? forced = null)
+        {
+            bool test = forced.HasValue;
             Map map = HomeMap;
             Faction faction = EnemyFaction();
             if (map == null || faction == null || !RCellFinder.TryFindRandomPawnEntryCell(out IntVec3 entry, map, CellFinder.EdgeRoadChance_Hostile))
@@ -91,10 +112,10 @@ namespace TwitchCompanion.RimWorld
             bool winter = IsWinter(map);
             bool december = DateTime.Now.Month == 12;
             XenotypeDef genie = ModsConfig.BiotechActive ? DefDatabase<XenotypeDef>.GetNamedSilentFail("Genie") : null;
-            DulliVariant variant = DulliTroop.Pick(winter, december, genie != null, Rng);
+            DulliVariant variant = forced ?? DulliTroop.Pick(winter, december, genie != null, Rng);
 
             float points = StorytellerUtility.DefaultThreatPointsNow(map);
-            int size = DulliTroop.Size(points, Settings.dulliStrengthFactor, attack.Count);
+            int size = DulliTroop.Size(points, Settings.dulliStrengthFactor, attack.Count, variant);
             List<string> names = attack.Attackers(size, Rng);
             var pawns = new List<Pawn>();
             for (int i = 0; i < size; i++)
@@ -110,16 +131,16 @@ namespace TwitchCompanion.RimWorld
                 catch (Exception ex) { Log.Warning(LogPrefix + "Dulli nicht erzeugt: " + ex.Message); }
             }
             if (pawns.Count == 0) return;
-            EventVotes.NoteExternalEvent(); // Abstimmungen halten danach die Ruhezeit ein
+            if (!test) EventVotes.NoteExternalEvent(); // Abstimmungen halten danach die Ruhezeit ein
             LordMaker.MakeNewLord(faction, new LordJob_AssaultColony(faction, canKidnap: false, canTimeoutOrFlee: true, canSteal: false), map, pawns);
-            KarmaKeeper.Record(KarmaAction.DulliPurchase, null, pawns.Count);
+            if (!test) KarmaKeeper.Record(KarmaAction.DulliPurchase, null, pawns.Count);
 
             // Wie bei einem Raid: großer Brief (pausiert nach den Spieleinstellungen) und Erklärung, worum es sich handelt.
             Find.LetterStack.ReceiveLetter(DulliTroop.Title(variant),
                 DulliTroop.Text(variant, attack.BuyerName) + "\n\nDabei: " + string.Join(", ", names) + (pawns.Count > names.Count ? " und " + (pawns.Count - names.Count) + " weitere" : string.Empty) + "."
                 + (attack.Count > names.Count ? " (" + (attack.Count - names.Count) + " Gemeldete hatten keinen Platz.)" : string.Empty),
                 LetterDefOf.ThreatBig, new LookTargets(pawns), faction);
-            LastAttack = DateTime.Now.ToString("HH:mm") + ": " + DulliTroop.Title(variant).TrimEnd('!') + ", " + pawns.Count + " Dullis (Bedrohung " + (int)points + ").";
+            LastAttack = DateTime.Now.ToString("HH:mm") + ": " + (test ? "TEST " : string.Empty) + DulliTroop.Title(variant).TrimEnd('!') + ", " + pawns.Count + " Dullis (Bedrohung " + (int)points + ").";
             Log.Message(LogPrefix + "Dulli-Trupp: " + LastAttack);
         }
 
