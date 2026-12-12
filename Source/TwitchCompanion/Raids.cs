@@ -30,6 +30,8 @@ namespace TwitchCompanion.RimWorld
 
         private static string _voteRoundId, _votePollId;
         private static Dictionary<string, string> _evil = new Dictionary<string, string>();
+        private static HashSet<int> _before;
+        private static string _raider;
 
         private static CompanionSettings Settings => TwitchCompanionMod.Settings;
 
@@ -130,6 +132,8 @@ namespace TwitchCompanion.RimWorld
                 names.Clear();
                 names.AddRange(marked);
                 _evil = evil;
+                _raider = names.FirstOrDefault();
+                _before = parms?.target is Map m0 && parms.faction != null ? new HashSet<int>(m0.mapPawns.SpawnedPawnsInFaction(parms.faction).Select(p => p.thingIDNumber)) : null;
 
                 if (mode == RaidMode.Peaceful)
                 {
@@ -165,12 +169,19 @@ namespace TwitchCompanion.RimWorld
         }
 
         /// <summary>Nach dem Erzeugen der Raider: „Der böse …“ wird Feind seines Kolonisten.</summary>
-        private static void WorkerPostfix(IncidentParms parms)
+        private static void WorkerPostfix(IncidentParms parms, bool __result)
         {
             try
             {
-                if (_evil.Count == 0) return;
                 Map map = parms?.target as Map ?? Find.AnyPlayerHomeMap;
+                // Twitch-Raids wollen auch entführen (Nutzer, 12.12.2026): neue Raider anmelden; friedliche Besuche nicht (die Fraktion ist dann eine andere).
+                if (__result && _before != null && map != null && parms.faction != null && parms.faction.HostileTo(Faction.OfPlayer))
+                {
+                    List<Pawn> raiders = map.mapPawns.SpawnedPawnsInFaction(parms.faction).Where(p => !_before.Contains(p.thingIDNumber) && !p.Dead).ToList();
+                    if (raiders.Count > 0) RaidGoals.Track(map, parms.faction, raiders[0].GetLord(), raiders, RaidMotive.Kidnap, KidnapSource.TwitchRaid, _raider);
+                }
+                _before = null;
+                if (_evil.Count == 0) return;
                 if (map == null) return;
                 AddEnemyRelations(map.mapPawns.AllPawnsSpawned.Where(p => p.Faction != null && p.Faction.HostileTo(Faction.OfPlayer)).ToList());
             }

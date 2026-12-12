@@ -182,6 +182,8 @@ namespace TwitchCompanion.RimWorld
             try { KarteiExport.Tick(); }
             catch (Exception ex) { Log.ErrorOnce(LogPrefix + "Stream-Kartei: " + ex, 0x7C0AC); }
 
+            try { RaidGoals.Tick(); }
+            catch (Exception ex) { Log.ErrorOnce(LogPrefix + "Ziele der Angreifer: " + ex, 0x7C0AE); }
             try { Dullis.Tick(); }
             catch (Exception ex) { Log.ErrorOnce(LogPrefix + "Dulli-Trupp: " + ex, 0x7C0AD); }
             try { Rabbits.Tick(); }
@@ -341,6 +343,12 @@ namespace TwitchCompanion.RimWorld
                     Reply(line, SpamGuard.Message(Spam.StrikesOf(line.UserId)));
                     return;
                 }
+            }
+            // Lösegeld (Nutzer, 12.12.2026): immer erlaubt, an RICS vorbei.
+            if (Kidnapping.Commands.Contains(CommandFilter.CommandWord(line.Text)))
+            {
+                Reply(line, RaidGoals.Pay(line) + (Settings.repliesInGame ? " · " + RicsEconomy.BalanceFor(line) : string.Empty));
+                return;
             }
             if (!CommandFilter.IsAllowed(line.Text, CommandFilter.ParseList(Settings.allowedCommands), privileged)) { NotAllowed++; return; }
 

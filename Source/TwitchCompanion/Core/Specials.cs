@@ -146,6 +146,8 @@ namespace TwitchCompanion.RimWorld.Core
         Genies,
         /// <summary>Im Dezember (echte Zeit): Weihnachtswichtel mit roter Strickmütze, unbewaffnet; jeder hat eine Schoki dabei.</summary>
         Wichtel,
+        /// <summary>Tierschutz-Aktivisten: groß, schnell, unbewaffnet, Nahkampf 0; wollen ein Tier „befreien“ (Nutzer, 12.12.2026). Nur mit Tieren in der Kolonie.</summary>
+        Tierschutz,
     }
 
     public static class DulliTroop
@@ -166,6 +168,7 @@ namespace TwitchCompanion.RimWorld.Core
                 case DulliVariant.Weihnachtsmarkt:
                 case DulliVariant.Kegelclub: return 65f;          // Bier als Waffe
                 case DulliVariant.Genies: return 85f;             // Messer oder Keule
+                case DulliVariant.Tierschutz: return 30f;         // Nahkampf 0, viele (Nutzer: „recht groß“)
                 default: return 55f;                              // Nackidei, Wichtel: Fäuste
             }
         }
@@ -179,24 +182,29 @@ namespace TwitchCompanion.RimWorld.Core
                 case DulliVariant.Weihnachtsmarkt: return "Weihnachtsmarkt";
                 case DulliVariant.Kegelclub: return "Kegelclub";
                 case DulliVariant.Genies: return "Genies";
+                case DulliVariant.Tierschutz: return "Tierschutz";
                 default: return "Wichtel";
             }
         }
         /// <summary>Ein Trupp hat mindestens so viele, wenn die Bedrohung es trägt; fehlende Namen vergibt das Spiel.</summary>
         public const int MinTroop = 3;
 
-        /// <summary>Mögliche Varianten: Weihnachtsmarkt nur im Spiel-Winter, sonst Kegelclub; Genies nur mit Biotech; Wichtel nur im Dezember.</summary>
-        public static List<DulliVariant> Possible(bool gameWinter, bool december, bool biotech)
+        /// <summary>
+        /// Mögliche Varianten: Weihnachtsmarkt nur im Spiel-Winter, sonst Kegelclub; Genies nur mit Biotech; Wichtel nur im Dezember;
+        /// Tierschutz nur, wenn die Kolonie Tiere hat.
+        /// </summary>
+        public static List<DulliVariant> Possible(bool gameWinter, bool december, bool biotech, bool hasAnimals = false)
         {
             var v = new List<DulliVariant> { DulliVariant.Nackidei, DulliVariant.Tattergreise, gameWinter ? DulliVariant.Weihnachtsmarkt : DulliVariant.Kegelclub };
             if (biotech) v.Add(DulliVariant.Genies);
             if (december) v.Add(DulliVariant.Wichtel);
+            if (hasAnimals) v.Add(DulliVariant.Tierschutz);
             return v;
         }
 
-        public static DulliVariant Pick(bool gameWinter, bool december, bool biotech, Random rng)
+        public static DulliVariant Pick(bool gameWinter, bool december, bool biotech, bool hasAnimals, Random rng)
         {
-            List<DulliVariant> v = Possible(gameWinter, december, biotech);
+            List<DulliVariant> v = Possible(gameWinter, december, biotech, hasAnimals);
             return v[rng.Next(v.Count)];
         }
 
@@ -214,24 +222,41 @@ namespace TwitchCompanion.RimWorld.Core
             {
                 case DulliVariant.Nackidei: return "Nackidei-Raid!";
                 case DulliVariant.Tattergreise: return "Tattergreis-Attacke!";
-                case DulliVariant.Weihnachtsmarkt: return "Weihnachtsmarktbesucher!";
+                case DulliVariant.Weihnachtsmarkt: return "Angriff der Weihnachtsmarktbesucher!";
                 case DulliVariant.Kegelclub: return "Der Kegelclub kommt!";
                 case DulliVariant.Genies: return "Angriff der Genies!";
+                case DulliVariant.Tierschutz: return "Tierschutz-Aktivisten!";
                 default: return "Weihnachtswichtel-Angriff!";
             }
         }
 
+        /// <summary>Brief bei Ankunft: wer kommt, wie sie ausgerüstet sind und was sie wollen (Nutzer, 12.12.2026: ausführlicher und lustiger).</summary>
         public static string Text(DulliVariant v, string buyer)
         {
             string by = string.IsNullOrEmpty(buyer) ? "Jemand aus dem Chat" : buyer;
             switch (v)
             {
-                case DulliVariant.Nackidei: return by + " schickt einen Trupp Wilder – ohne Waffen und ohne einen Faden am Leib. Sie haben nichts. Wirklich gar nichts.";
-                case DulliVariant.Tattergreise: return by + " schickt einen Rentnerausflug auf Abwegen. Die Herrschaften haben es im Kreuz und kommen nur langsam voran, aber sie sind entschlossen.";
-                case DulliVariant.Weihnachtsmarkt: return by + " schickt eine Runde Weihnachtsmarktbesucher. Bewaffnet sind sie nur mit Bierflaschen, die Stimmung ist bestens.";
-                case DulliVariant.Kegelclub: return by + " schickt den Kegelclub auf Vereinsausflug. Bewaffnet sind sie nur mit Bierflaschen.";
-                case DulliVariant.Genies: return by + " schickt einen Trupp Genies in Hemd und Hose. Klug sind sie, kämpfen können sie kaum; einer hat sogar ein Buch dabei.";
-                default: return by + " schickt die Weihnachtswichtel! Rote Mützen, keine Waffen, und jeder hat eine Schoki in der Tasche.";
+                case DulliVariant.Nackidei:
+                    return "Angriff einer Horde Nackideis, geschickt von " + by + "! Kleidung, Waffen, Schamgefühl – alles haben sie zu Hause gelassen. "
+                        + "Beute wollen sie keine, sie wollen Gesellschaft: Wer ihnen am Boden in die Hände fällt, wird mitgenommen.\n\nZiel: einen Kolonisten entführen.";
+                case DulliVariant.Tattergreise:
+                    return "Ein Seniorenausflug, umgeleitet von " + by + "! Die Herrschaften haben Rücken und kommen nur im Schneckentempo voran, "
+                        + "aber jemand hat ihnen erzählt, bei euch gäbe es Kaffee und Kuchen. Sie nehmen mit, was sie tragen können – am liebsten Essen.\n\nZiel: Vorräte stehlen.";
+                case DulliVariant.Weihnachtsmarkt:
+                    return "Angriff einer fröhlichen Weihnachtsmarktbesuchertruppe, eingeladen von " + by + "! Die Stimmung ist bestens, die Waffen sind improvisiert: Bierflaschen. "
+                        + "Sie haben es auf eure Vorräte abgesehen, vor allem auf alles, was man trinken kann.\n\nZiel: Vorräte stehlen.";
+                case DulliVariant.Kegelclub:
+                    return "Der Kegelclub „Alle Neune“ ist auf Vereinsausflug – und " + by + " hat ihnen den Weg zu euch beschrieben. Bewaffnet mit Bierflaschen und bester Laune "
+                        + "wollen sie die Vereinskasse auffüllen, und zwar mit euren Vorräten.\n\nZiel: Vorräte stehlen.";
+                case DulliVariant.Genies:
+                    return "Angriff der Genies, angeworben von " + by + "! Ein Trupp Hochbegabter in Hemd und Hose, bewaffnet mit Messern und Keulen, die sie bestimmt nur für Experimente brauchen. "
+                        + "Sie suchen eine Versuchsperson für ihr Forschungsprojekt. Einer hat schon das passende Fachbuch dabei.\n\nZiel: einen Kolonisten entführen.";
+                case DulliVariant.Tierschutz:
+                    return "Tierschutz-Aktivisten, alarmiert von " + by + "! Eine große, entschlossene Gruppe will eines eurer Tiere „befreien“. "
+                        + "Sie sind schnell, unbewaffnet und haben vom Kämpfen keine Ahnung – aber sie sind viele. Schnappen sie sich ein Tier, rennen sie damit davon.\n\nZiel: ein Tier stehlen.";
+                default:
+                    return "Weihnachtswichtel-Angriff, bestellt von " + by + "! Rote Mützen, flinke Füße, null Kampfkraft. Sie sammeln „Geschenke“ ein – also alles, was bei euch herumliegt. "
+                        + "Als Entschuldigung hat jeder eine Schoki in der Tasche.\n\nZiel: Vorräte stehlen.";
             }
         }
     }

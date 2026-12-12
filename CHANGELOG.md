@@ -3,6 +3,11 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Hinzugefügt (Entführung und Lösegeld, Nutzer 12.12.2026)
+- Jeder Dulli-Trupp hat ein Ziel, das der Ankunftsbrief nennt: Nackideis und Genies entführen, Tattergreise, Weihnachtsmarkt, Kegelclub und Wichtel stehlen Vorräte. Die Briefe sind ausführlicher und lustiger.
+- Neue Variante **Tierschutz-Aktivisten**: viele, schnell, unbewaffnet, ohne Nahkampferfahrung; sie schnappen sich ein Tier der Kolonie und rennen damit davon.
+- **Entführung:** Twitch-Raids und entführende Trupps verschleppen Kolonisten, die am Boden liegen (einen, ab 6 Angreifern zwei), und ziehen dann ab. Der Entführte heißt „Der entführte …“.
+- **Lösegeld über den Chat:** `!lösegeld <Betrag>` legt Pfennig zusammen, 10 Minuten lang, Höhe nach dem Wert des Kolonisten (300–1200). Kommt es zusammen, kehrt er zurück – manchmal mit einer Folge (z. B. Nudist nach den Nackideis); sonst bekommt jeder sein Geld zurück.
 ### Behoben (Test des Dulli-Trupps, 12.12.2026)
 - Dullis kamen mit zufälligem Xenotyp, z. B. Impids mit Feueratem, die die Basis anzündeten, oder Neandertaler. Jetzt sind alle Baseliner, nur die Genies sind Genies.
 - Weihnachtswichtel sind jetzt klein, flink und schwach (schmaler Körper, kaum Nahkampf, mit Biotech passende Gene).
