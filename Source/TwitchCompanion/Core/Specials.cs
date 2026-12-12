@@ -154,8 +154,34 @@ namespace TwitchCompanion.RimWorld.Core
         public const string DisplayName = "Dulli-Trupp";
         /// <summary>Etwas teurer als das Killerkaninchen (Vorgabe 50 %; Nutzer, 12.12.2026).</summary>
         public const float DefaultPriceShare = 0.6f;
-        /// <summary>Angenommene Kampfkraft eines unbewaffneten Dullis für die Begrenzung nach Bedrohung.</summary>
-        public const float CombatPowerPerDulli = 35f;
+        /// <summary>
+        /// Angenommene Kampfkraft je Dulli für die Begrenzung nach Bedrohung. Bewusst höher als ein einfacher Dorfbewohner (35):
+        /// Viele Angreifer im Nahkampf sind auch unbewaffnet gefährlich (Nutzer, 12.12.2026). Vorschlag von Claude, im Spiel zu prüfen.
+        /// </summary>
+        public static float CombatPower(DulliVariant v)
+        {
+            switch (v)
+            {
+                case DulliVariant.Tattergreise: return 45f;       // langsam durch Rückenprobleme
+                case DulliVariant.Weihnachtsmarkt:
+                case DulliVariant.Kegelclub: return 65f;          // Bier als Waffe
+                case DulliVariant.Genies: return 85f;             // Messer oder Keule
+                default: return 55f;                              // Nackidei, Wichtel: Fäuste
+            }
+        }
+
+        public static string ShortName(DulliVariant v)
+        {
+            switch (v)
+            {
+                case DulliVariant.Nackidei: return "Nackidei";
+                case DulliVariant.Tattergreise: return "Tattergreise";
+                case DulliVariant.Weihnachtsmarkt: return "Weihnachtsmarkt";
+                case DulliVariant.Kegelclub: return "Kegelclub";
+                case DulliVariant.Genies: return "Genies";
+                default: return "Wichtel";
+            }
+        }
         /// <summary>Ein Trupp hat mindestens so viele, wenn die Bedrohung es trägt; fehlende Namen vergibt das Spiel.</summary>
         public const int MinTroop = 3;
 
@@ -175,9 +201,9 @@ namespace TwitchCompanion.RimWorld.Core
         }
 
         /// <summary>Größe: so viele, wie die Bedrohung trägt; mindestens alle Namen bis dahin, mindestens <see cref="MinTroop"/>, wenn es trägt; mindestens 1.</summary>
-        public static int Size(float threatPoints, float strengthFactor, int names)
+        public static int Size(float threatPoints, float strengthFactor, int names, DulliVariant variant)
         {
-            int byPoints = (int)Math.Floor(Math.Max(0f, threatPoints) * Math.Max(0f, strengthFactor) / CombatPowerPerDulli);
+            int byPoints = (int)Math.Floor(Math.Max(0f, threatPoints) * Math.Max(0f, strengthFactor) / CombatPower(variant));
             int wanted = Math.Max(Math.Max(1, names), MinTroop);
             return Math.Max(1, Math.Min(wanted, byPoints));
         }

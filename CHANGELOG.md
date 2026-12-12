@@ -3,8 +3,14 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Behoben (Test des Dulli-Trupps, 12.12.2026)
+- Dullis kamen mit zufälligem Xenotyp, z. B. Impids mit Feueratem, die die Basis anzündeten, oder Neandertaler. Jetzt sind alle Baseliner, nur die Genies sind Genies.
+- Weihnachtswichtel sind jetzt klein, flink und schwach (schmaler Körper, kaum Nahkampf, mit Biotech passende Gene).
+- Testknöpfe und Kampfkraft je Variante fehlten auf `main` (Commit kam nach dem Merge von #50); jetzt dabei, dazu ein Regler für simulierte Mitmacher.
+### Hinzugefügt
+- Gruß: Haben beide Zuschauer eine Figur, mögen sich die beiden danach ein wenig mehr (+3 Meinung für 7 Tage, gegenseitig).
 ### Hinzugefügt (kaufbare Ereignisse, Nutzer 12.12.2026)
-- **Dulli-Trupp** (`$Dullitrupp`, etwas teurer als das Killerkaninchen, Mitmachen mit `!joinraid`): ein kleiner Angriff in zufälliger Variante – Nackidei-Raid (nackt, unbewaffnet), Tattergreis-Attacke (alt, mit Rückenproblemen), Weihnachtsmarktbesucher im Spiel-Winter bzw. sonst Kegelclub (nur mit Bierflaschen), Genies (Biotech; Hemd, Hose, Nahkampfwaffen, ein Buch) und im Dezember Weihnachtswichtel (rote Mütze, Schoki in der Tasche). Brief wie bei einem Raid erklärt, wer kommt. Die Bierflaschen sind das Bier des Spiels, das selbst eine Nahkampfwaffe ist.
+- **Dulli-Trupp** (`$Dullitrupp`, etwas teurer als das Killerkaninchen, Mitmachen mit `!joinraid`): ein kleiner Angriff in zufälliger Variante – Nackidei-Raid (nackt, unbewaffnet), Tattergreis-Attacke (alt, mit Rückenproblemen), Weihnachtsmarktbesucher im Spiel-Winter bzw. sonst Kegelclub (nur mit Bierflaschen), Genies (Biotech; Hemd, Hose, Nahkampfwaffen, ein Buch) und im Dezember Weihnachtswichtel (rote Mütze, Schoki in der Tasche). Brief wie bei einem Raid erklärt, wer kommt. Die Bierflaschen sind das Bier des Spiels, das selbst eine Nahkampfwaffe ist. Größe nach Bedrohung mit eigener Kampfkraft je Variante (Tattergreise 45 bis Genies 85); die Einstellungen zeigen die Größen und haben im Entwickler- oder Testmodus Testknöpfe je Variante.
 - **Gruß aus dem Chat** (`$Gruß @Name`, 150 Pfennig): +3 Stimmung für einen Tag am Kolonisten eines anderen Zuschauers, jeder weitere Gruß verlängert um einen Tag. Der Name darf leicht falsch geschrieben sein, `@` ist erlaubt. Neuer Gedanke „Gruß von …“ (`Defs/ThoughtDefs`).
 ### Behoben (Stream-Kartei)
 - Eine leere Kolonie (keine Kolonisten, keine Verstorbenen, z. B. beim Anlegen einer neuen) geht nicht mehr an den Server. Im Stream vom 02.12.2026 zeigte die Website sonst eine Dreiviertelstunde lang eine leere Kolonie.

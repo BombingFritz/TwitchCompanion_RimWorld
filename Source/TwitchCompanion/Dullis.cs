@@ -78,8 +78,31 @@ namespace TwitchCompanion.RimWorld
             catch (Exception ex) { LastAttack = DateTime.Now.ToString("HH:mm") + ": Fehler: " + ex.Message; Log.Warning(LogPrefix + "Dulli-Trupp: " + ex); }
         }
 
-        private static void Spawn(RabbitAttack attack)
+        /// <summary>
+        /// Testhilfe (Einstellungen, nur im Entwicklermodus oder Testmodus): eine Variante sofort schicken, ohne Pfennig, Karma und
+        /// Abklingzeit. Wichtel und Genies gehen auch außerhalb des Dezembers bzw. ohne Genie-Xenotyp (dann Baseliner).
+        /// </summary>
+        public static void TestSpawn(DulliVariant variant)
         {
+            var attack = new RabbitAttack(null, "Testdulli", DateTime.UtcNow, TimeSpan.FromSeconds(1));
+            for (int i = 1; i <= Math.Max(0, Settings.dulliTestJoiners); i++) attack.Join(null, "Testmitmacher " + i, DateTime.UtcNow); // simulierte Mitmacher
+            try { Spawn(attack, variant); }
+            catch (Exception ex) { LastAttack = DateTime.Now.ToString("HH:mm") + ": Fehler: " + ex.Message; Log.Warning(LogPrefix + "Dulli-Test: " + ex); }
+        }
+
+        /// <summary>Für die Anzeige: Bedrohung jetzt und Truppgröße je Variante, wenn der Käufer allein ist.</summary>
+        public static string Preview()
+        {
+            Map map = HomeMap;
+            if (map == null) return null;
+            float points = StorytellerUtility.DefaultThreatPointsNow(map);
+            return "Bedrohung jetzt " + (int)points + ", Käufer allein: " + string.Join(", ", ((DulliVariant[])Enum.GetValues(typeof(DulliVariant)))
+                .Select(v => DulliTroop.ShortName(v) + " " + DulliTroop.Size(points, Settings.dulliStrengthFactor, 1, v)));
+        }
+
+        private static void Spawn(RabbitAttack attack, DulliVariant? forced = null)
+        {
+            bool test = forced.HasValue;
             Map map = HomeMap;
             Faction faction = EnemyFaction();
             if (map == null || faction == null || !RCellFinder.TryFindRandomPawnEntryCell(out IntVec3 entry, map, CellFinder.EdgeRoadChance_Hostile))
@@ -91,10 +114,10 @@ namespace TwitchCompanion.RimWorld
             bool winter = IsWinter(map);
             bool december = DateTime.Now.Month == 12;
             XenotypeDef genie = ModsConfig.BiotechActive ? DefDatabase<XenotypeDef>.GetNamedSilentFail("Genie") : null;
-            DulliVariant variant = DulliTroop.Pick(winter, december, genie != null, Rng);
+            DulliVariant variant = forced ?? DulliTroop.Pick(winter, december, genie != null, Rng);
 
             float points = StorytellerUtility.DefaultThreatPointsNow(map);
-            int size = DulliTroop.Size(points, Settings.dulliStrengthFactor, attack.Count);
+            int size = DulliTroop.Size(points, Settings.dulliStrengthFactor, attack.Count, variant);
             List<string> names = attack.Attackers(size, Rng);
             var pawns = new List<Pawn>();
             for (int i = 0; i < size; i++)
@@ -110,16 +133,16 @@ namespace TwitchCompanion.RimWorld
                 catch (Exception ex) { Log.Warning(LogPrefix + "Dulli nicht erzeugt: " + ex.Message); }
             }
             if (pawns.Count == 0) return;
-            EventVotes.NoteExternalEvent(); // Abstimmungen halten danach die Ruhezeit ein
+            if (!test) EventVotes.NoteExternalEvent(); // Abstimmungen halten danach die Ruhezeit ein
             LordMaker.MakeNewLord(faction, new LordJob_AssaultColony(faction, canKidnap: false, canTimeoutOrFlee: true, canSteal: false), map, pawns);
-            KarmaKeeper.Record(KarmaAction.DulliPurchase, null, pawns.Count);
+            if (!test) KarmaKeeper.Record(KarmaAction.DulliPurchase, null, pawns.Count);
 
             // Wie bei einem Raid: großer Brief (pausiert nach den Spieleinstellungen) und Erklärung, worum es sich handelt.
             Find.LetterStack.ReceiveLetter(DulliTroop.Title(variant),
                 DulliTroop.Text(variant, attack.BuyerName) + "\n\nDabei: " + string.Join(", ", names) + (pawns.Count > names.Count ? " und " + (pawns.Count - names.Count) + " weitere" : string.Empty) + "."
                 + (attack.Count > names.Count ? " (" + (attack.Count - names.Count) + " Gemeldete hatten keinen Platz.)" : string.Empty),
                 LetterDefOf.ThreatBig, new LookTargets(pawns), faction);
-            LastAttack = DateTime.Now.ToString("HH:mm") + ": " + DulliTroop.Title(variant).TrimEnd('!') + ", " + pawns.Count + " Dullis (Bedrohung " + (int)points + ").";
+            LastAttack = DateTime.Now.ToString("HH:mm") + ": " + (test ? "TEST " : string.Empty) + DulliTroop.Title(variant).TrimEnd('!') + ", " + pawns.Count + " Dullis (Bedrohung " + (int)points + ").";
             Log.Message(LogPrefix + "Dulli-Trupp: " + LastAttack);
         }
 
@@ -127,10 +150,13 @@ namespace TwitchCompanion.RimWorld
         {
             PawnKindDef kind = PawnKindDefOf.Villager;
             float? age = variant == DulliVariant.Tattergreise ? Rng.Next(70, 90) : (float?)null;
+            // Xenotyp fest: sonst würfelt das Spiel z. B. Impids (Feueratem) oder Neandertaler aus (Test des Nutzers, 12.12.2026).
+            XenotypeDef xenotype = variant == DulliVariant.Genies && genie != null ? genie : Baseliner;
             var request = new PawnGenerationRequest(kind, faction, PawnGenerationContext.NonPlayer, forceGenerateNewPawn: true,
-                fixedBiologicalAge: age, forcedXenotype: variant == DulliVariant.Genies ? genie : null);
+                fixedBiologicalAge: age, forcedXenotype: xenotype);
             request.AllowedDevelopmentalStages = DevelopmentalStage.Adult; // keine Kinder
             Pawn p = PawnGenerator.GeneratePawn(request);
+            if (variant == DulliVariant.Wichtel) MakeElf(p);
             if (variant == DulliVariant.Tattergreise)
             {
                 HediffDef badBack = DefDatabase<HediffDef>.GetNamedSilentFail("BadBack");
@@ -138,6 +164,22 @@ namespace TwitchCompanion.RimWorld
                 if (badBack != null && !p.health.hediffSet.HasHediff(badBack)) p.health.AddHediff(badBack, spine);
             }
             return p;
+        }
+
+        private static XenotypeDef Baseliner => ModsConfig.BiotechActive ? DefDatabase<XenotypeDef>.GetNamedSilentFail("Baseliner") : null;
+
+        /// <summary>Wichtel: klein, flink und schwach (Nutzer, 12.12.2026): schmaler Körper, kaum Nahkampf; mit Biotech dazu Gene für schnell, zart, schwach.</summary>
+        private static void MakeElf(Pawn p)
+        {
+            if (p.story != null && BodyTypeDefOf.Thin != null) p.story.bodyType = BodyTypeDefOf.Thin;
+            SkillRecord melee = p.skills?.GetSkill(SkillDefOf.Melee);
+            if (melee != null) { melee.Level = Rng.Next(0, 3); melee.passion = Passion.None; }
+            if (p.genes == null) return;
+            foreach (string gene in new[] { "MoveSpeed_Quick", "Delicate", "MeleeDamage_Weak" })
+            {
+                GeneDef def = DefDatabase<GeneDef>.GetNamedSilentFail(gene);
+                if (def != null && !p.genes.HasActiveGene(def)) p.genes.AddGene(def, xenogene: true);
+            }
         }
 
         /// <summary>Ausrüstung je Variante: erst alles weg, dann nur, was dazugehört.</summary>

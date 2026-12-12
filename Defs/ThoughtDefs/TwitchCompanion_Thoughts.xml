@@ -15,4 +15,19 @@
       </li>
     </stages>
   </ThoughtDef>
+
+  <!-- Haben Absender und Empfänger eines Grußes beide eine Figur, mögen sie sich ein wenig mehr (gegenseitig). -->
+  <ThoughtDef>
+    <defName>TC_GreetingSocial</defName>
+    <thoughtClass>Thought_MemorySocial</thoughtClass>
+    <durationDays>7</durationDays>
+    <stackLimit>100</stackLimit>
+    <stackLimitForSameOtherPawn>3</stackLimitForSameOtherPawn>
+    <stages>
+      <li>
+        <label>exchanged greetings</label>
+        <baseOpinionOffset>3</baseOpinionOffset>
+      </li>
+    </stages>
+  </ThoughtDef>
 </Defs>
