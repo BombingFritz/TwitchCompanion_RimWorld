@@ -3,6 +3,8 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Geändert (Nutzer, 14.12.2026)
+- Spam-Verwarnungen erscheinen in der Vorgabe im Chat (über den Bot), auch wenn Antworten sonst nur im Spiel kommen; wer spammt, schaut oft nicht auf den Stream. Abschaltbar in den Einstellungen („Spam-Verwarnungen im Chat“).
 ### Geändert (Nutzer, 13.12.2026)
 - Gruß zwischen zwei Figuren: +1 Meinung für 7 Tage statt +3, dafür jeden Spieltag wiederholbar; es stapelt sich bis +7.
 - Nackideis geben einen nicht ausgelösten Kolonisten mit 50 % Wahrscheinlichkeit nach 2 bis 4 Spieltagen doch zurück: „Auch wir Nudisten haben Ansprüche …“.
