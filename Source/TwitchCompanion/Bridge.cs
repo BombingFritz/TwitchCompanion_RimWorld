@@ -340,7 +340,11 @@ namespace TwitchCompanion.RimWorld
                 {
                     Settings.spamStrikes = Spam.Save();
                     Settings.Write();
-                    Reply(line, SpamGuard.Message(Spam.StrikesOf(line.UserId)));
+                    // Verwarnungen in der Vorgabe im Chat, auch wenn Antworten sonst nur im Spiel erscheinen (Nutzer, 14.12.2026):
+                    // Wer spammt, schaut oft nicht auf das Stream-Bild.
+                    string warning = SpamGuard.Message(Spam.StrikesOf(line.UserId));
+                    if (Settings.spamWarningsInChat) EnqueueOutgoing("@" + line.Login + " " + warning);
+                    else Reply(line, warning);
                     return;
                 }
             }

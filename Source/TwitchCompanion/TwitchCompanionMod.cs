@@ -25,6 +25,8 @@ namespace TwitchCompanion.RimWorld
         public bool betBonus = true;
         public bool germanChat = true;
         public bool repliesInGame = true;
+        /// <summary>Spam-Verwarnungen im Chat statt nur im Spiel (Nutzer, 14.12.2026; Vorgabe an).</summary>
+        public bool spamWarningsInChat = true;
         public bool autoLootbox = true;
         public string allowedCommands = CommandFilter.DefaultAllowed;
         public int pawnCooldownMinutes = 30;
@@ -170,6 +172,7 @@ namespace TwitchCompanion.RimWorld
             Scribe_Values.Look(ref betBonus, "betBonus", true);
             Scribe_Values.Look(ref germanChat, "germanChat", true);
             Scribe_Values.Look(ref repliesInGame, "repliesInGame", true);
+            Scribe_Values.Look(ref spamWarningsInChat, "spamWarningsInChat", true);
             Scribe_Values.Look(ref autoLootbox, "autoLootbox", true);
             Scribe_Values.Look(ref allowedCommands, "allowedCommands", CommandFilter.DefaultAllowed);
             Scribe_Values.Look(ref pawnCooldownMinutes, "pawnCooldownMinutes", 30);
@@ -517,6 +520,8 @@ namespace TwitchCompanion.RimWorld
                 Settings.leaveMode = Settings.leaveMode == LeaveMode.StaysAsDulli ? LeaveMode.Departs : LeaveMode.StaysAsDulli;
             list.Label("  Spamschutz: über 5 Befehle je Minute oder über 10 je 10 min = Verwarnung, nach 3 bis Streamende ignoriert. Ignoriert: "
                 + (Settings.spamStrikes?.Count(e => e.EndsWith("=3")) ?? 0) + ".");
+            list.CheckboxLabeled("  Spam-Verwarnungen im Chat", ref Settings.spamWarningsInChat,
+                "An: Verwarnungen schreibt der Bot in den Chat, auch wenn Antworten sonst nur im Spiel erscheinen – wer spammt, schaut oft nicht auf den Stream. Aus: wie alle anderen Antworten.");
             list.Label("  Laden: " + string.Join(", ", ShopSelection.Default.Select(e => e.CustomName + " (max. " + e.MaxPerPurchase + ")")));
             if (list.ButtonText("Laden auf diese Auswahl beschränken …"))
             {
