@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>RimWorld im Stream – Mitspielen</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --ink: #2b2118;
+    --muted: #6b5a48;
+    --paper: #f6efe2;
+    --card: #fffaf1;
+    --line: #e3d5bd;
+    --rust: #b5542c;
+    --moss: #5d7a3a;
+    --night: #2f3b4c;
+    --gold: #c9962b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Inter", "Noto Color Emoji", sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    font-size: 9.5pt;
+    line-height: 1.33;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .page {
+    width: 210mm; height: 297mm;
+    padding: 11mm 13mm 9mm;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+    display: flex; flex-direction: column;
+  }
+  .page:last-child { page-break-after: auto; }
+  header.hero {
+    background: linear-gradient(135deg, #3a2a1d 0%, #5b3a24 55%, #7a4a2a 100%);
+    color: #fbf3e4;
+    border-radius: 5mm;
+    padding: 6mm 7mm 5.5mm;
+    margin-bottom: 5mm;
+    position: relative;
+  }
+  .hero .kicker { font-size: 8.5pt; letter-spacing: .14em; text-transform: uppercase; color: #f2c97d; font-weight: 600; }
+  .hero h1 { font-family: "Inter Display", "Inter", sans-serif; font-weight: 800; font-size: 23pt; line-height: 1.05; margin: 1.6mm 0 2mm; }
+  .hero p { margin: 0; font-size: 10.5pt; color: #efe2cc; max-width: 150mm; }
+  .hero .badge {
+    position: absolute; right: 8mm; top: 7mm;
+    background: #f2c97d; color: #3a2a1d; font-weight: 700; font-size: 8.5pt;
+    border-radius: 99px; padding: 1.2mm 3.2mm;
+  }
+  h2.band {
+    font-family: "Inter Display", "Inter", sans-serif;
+    font-size: 12pt; font-weight: 800; margin: 0 0 2.4mm;
+    display: flex; align-items: center; gap: 2.5mm;
+  }
+  h2.band::after { content: ""; flex: 1; height: 0.6mm; background: var(--line); border-radius: 1mm; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-bottom: 4mm; }
+  .grid.three { grid-template-columns: 1fr 1fr 1fr; }
+  .card {
+    background: var(--card);
+    border: 0.35mm solid var(--line);
+    border-radius: 3.5mm;
+    padding: 3mm 3.6mm 2.8mm;
+    break-inside: avoid;
+  }
+  .card h3 { margin: 0 0 1.1mm; font-size: 10.5pt; font-weight: 750; display: flex; align-items: center; gap: 2mm; }
+  .card h3 .ico { font-size: 13pt; line-height: 1; }
+  .card p { margin: 0 0 1.4mm; }
+  .card p:last-child { margin-bottom: 0; }
+  .card ul { margin: 0; padding-left: 4mm; }
+  .card li { margin: 0 0 0.8mm; }
+  code {
+    font-family: "JetBrains Mono", monospace; font-size: 8.8pt; font-weight: 600;
+    background: #efe2cc; color: #5b2f17; border-radius: 1.2mm; padding: 0.2mm 1.2mm; white-space: nowrap;
+  }
+  .card.rust { border-left: 1.6mm solid var(--rust); }
+  .card.moss { border-left: 1.6mm solid var(--moss); }
+  .card.night { border-left: 1.6mm solid var(--night); }
+  .card.gold { border-left: 1.6mm solid var(--gold); }
+  .wide { grid-column: 1 / -1; }
+  .teaser {
+    display: flex; flex-wrap: wrap; gap: 1.6mm; margin-top: 1.6mm;
+  }
+  .teaser span {
+    background: #f3e6d0; border: 0.3mm dashed #c9ab7e; border-radius: 99px;
+    padding: 0.6mm 2.6mm; font-size: 8.6pt; color: var(--muted);
+  }
+  .note { color: var(--muted); font-size: 8.8pt; }
+  .dullis { display: grid; grid-template-columns: 1fr 1fr; gap: 1.8mm 3mm; margin-top: 1mm; }
+  .dullis div { background: #f3e6d0; border-radius: 2.5mm; padding: 1.4mm 2.4mm; font-size: 8.6pt; line-height: 1.28; }
+  .dullis b { display: block; font-size: 9.4pt; margin-bottom: 0.3mm; color: #5b2f17; }
+  .dullis .span2 { grid-column: 1 / -1; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4mm; margin-top: 1.6mm; }
+  .steps div { background: #f3e6d0; border-radius: 2.5mm; padding: 2mm 2.6mm; font-size: 9pt; }
+  .steps b { display: block; font-size: 9.6pt; margin-bottom: 0.4mm; }
+  footer {
+    margin-top: auto;
+    border-top: 0.4mm solid var(--line);
+    padding-top: 3mm;
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm;
+    font-size: 8.8pt; color: var(--muted);
+  }
+  footer .links b { color: var(--ink); }
+  footer .links div { margin-bottom: 0.8mm; white-space: nowrap; }
+  footer .privat { flex: 1; }
+  footer .privat { max-width: 70mm; text-align: right; }
+  .pill { display: inline-block; background: var(--night); color: #fff; border-radius: 99px; font-size: 8pt; font-weight: 700; padding: 0.3mm 2.2mm; margin-left: 1mm; vertical-align: 0.3mm; }
+</style>
+</head>
+<body>
+
+<!-- Seite 1 -->
+<section class="page">
+  <header class="hero">
+    <div class="kicker">Twitch · BombingFritz · RimWorld</div>
+    <h1>Du spielst mit.<br>Direkt aus dem Chat.</h1>
+    <p>Pfennig sammeln, die Kolonie versorgen, selbst als Kolonist einziehen – oder ihr ordentlich Ärger machen. Ein Überblick, was alles geht.</p>
+    <div class="badge">nur bei RimWorld im Stream</div>
+  </header>
+
+  <h2 class="band">Mitspielen</h2>
+  <div class="grid">
+    <div class="card gold">
+      <h3><span class="ico">🪙</span> Pfennig sammeln</h3>
+      <p>Einfach im Chat dabei sein: Wer schreibt, bekommt laufend Pfennig. Dazu eine tägliche Lootbox, die sich von selbst öffnet – und einen Bonus, wenn du eine Twitch-Vorhersage gewinnst.</p>
+    </div>
+    <div class="card moss">
+      <h3><span class="ico">📦</span> Die Kolonie beliefern</h3>
+      <p>Mit <code>$Dosenbrot</code>, <code>$Holz 20</code>, <code>$Schoki</code> und mehr schickst du Nachschub. Jeder gute Einkauf verbessert dein Karma.</p>
+    </div>
+    <div class="card moss">
+      <h3><span class="ico">🧑‍🌾</span> Selbst einziehen</h3>
+      <p><code>!pawn</code> holt einen neuen Kolonisten mit deinem Namen in die Kolonie. Mit <code>!joinqueue</code> stellst du dich kostenlos an, um einen freien zu übernehmen.</p>
+      <p class="note">Dein Karma prägt, wen du bekommst – im Guten wie im Schlechten.</p>
+    </div>
+    <div class="card moss">
+      <h3><span class="ico">💌</span> Andere grüßen</h3>
+      <p><code>$Gruß @Name</code> macht dem Kolonisten eines anderen Zuschauers gute Laune. Hast du selbst einen, mögen sich die beiden danach ein bisschen mehr.</p>
+      <p class="note">Kleine Tippfehler im Namen? Kein Problem.</p>
+    </div>
+  </div>
+
+  <h2 class="band">Ärger stiften</h2>
+  <div class="grid">
+    <div class="card rust">
+      <h3><span class="ico">🐇</span> Killerkaninchen</h3>
+      <p><code>$Killerkaninchen</code> hetzt ein Kaninchen mit deinem Namen auf die Kolonie. Wer mag, springt mit <code>!joinraid</code> als weiteres Kaninchen dazu.</p>
+    </div>
+    <div class="card rust">
+      <h3><span class="ico">🤪</span> Dulli-Trupp</h3>
+      <p><code>$Dullitrupp</code> schickt einen zufälligen Trupp schräger Gestalten. Jeder Trupp will etwas anderes – wer kommt, zeigt sich erst vor der Tür.</p>
+    </div>
+    <div class="card night wide">
+      <h3><span class="ico">⚔️</span> Mitmachen statt zuschauen</h3>
+      <p>Bei jedem Angriff – ob Kaninchen, Dullis oder Twitch-Raid – kannst du dich mit <code>!joinraid</code> anschließen und tauchst mit deinem Namen bei den Angreifern auf. Hast du selbst einen Kolonisten, kommst du als <b>„Der böse …“</b> – und dein Kolonist ist ab dann dein Feind.</p>
+    </div>
+  </div>
+
+  <h2 class="band">Mitentscheiden</h2>
+  <div class="grid">
+    <div class="card gold">
+      <h3><span class="ico">🗳️</span> Was passiert als Nächstes?</h3>
+      <p>Regelmäßig schlägt der Erzähler Ereignisse vor, und ihr stimmt per Twitch-Umfrage ab: etwas Gutes, etwas Schlechtes, etwas Neutrales – oder einfach nichts.</p>
+      <p class="note">Ab und zu gibt es Zusatzstimmen für Kanalpunkte.</p>
+    </div>
+    <div class="card gold">
+      <h3><span class="ico">⚖️</span> Ausgleichende Gerechtigkeit</h3>
+      <p>Die Kolonie hat ein eigenes Karma. Gönnt ihr zu viel Gutes, kann plötzlich etwas Verheerendes zur Wahl stehen. Wird es zu düster, winkt ein Segen.</p>
+    </div>
+  </div>
+
+  <footer>
+    <div class="links">
+      <div><b>Alle Regeln, Preise und Befehle:</b> bombingfritz.github.io/RimWorld-Preisliste</div>
+      <div><b>Personalakten der Kolonie:</b> bombingfritz.github.io/StreamKartei</div>
+    </div>
+    <div class="privat">Antworten erscheinen im Spiel, nicht im Chat. Mit <code>!privat</code> bleibst du ganz draußen.</div>
+  </footer>
+</section>
+
+<!-- Seite 2 -->
+<section class="page">
+  <h2 class="band">Die Dulli-Trupps</h2>
+  <div class="grid">
+    <div class="card rust wide">
+      
+      <div class="dullis">
+        <div><b>Nackidei-Raid</b>Wilde ohne Kleidung und Waffen. Wollen Gesellschaft – und schleppen gern jemanden mit.</div>
+        <div><b>Tattergreis-Attacke</b>Rentner mit Rücken, im Schneckentempo. Suchen Kaffee und Kuchen – also eure Vorräte.</div>
+        <div><b>Weihnachtsmarktbesucher</b>Nur im Winter. Beste Laune, Bierflaschen als Waffe, Durst auf eure Vorräte.</div>
+        <div><b>Kegelclub „Alle Neune“</b>Frühling bis Herbst. Auf Vereinsausflug, mit Bier bewaffnet, füllen ihre Kasse bei euch.</div>
+        <div><b>Genies</b>Hochbegabte in Hemd und Hose, mit Messer oder Keule. Suchen eine Versuchsperson.</div>
+        <div><b>Weihnachtswichtel</b>Nur im Dezember. Rote Mützen, flink und schwach, sammeln „Geschenke“ ein – mit Schoki in der Tasche.</div>
+        <div class="span2"><b>Tierschutz-Aktivisten</b>Viele, schnell, unbewaffnet und ohne jede Kampferfahrung. Schnappen sich eines eurer Tiere und rennen davon.</div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="band">Wenn ein anderer Kanal uns raidet</h2>
+  <div class="grid">
+    <div class="card night wide">
+      <h3><span class="ico">🏹</span> Twitch-Raids landen im Spiel</h3>
+      <p>Raidet uns ein Kanal, steht im Spiel eine Gruppe mit dessen Namen vor der Kolonie – und alle, die sich mit <code>!joinraid</code> anschließen. Wie stark sie sind, hängt davon ab, was die Kolonie gerade aushält. Kommen mehrere Raids kurz nacheinander, wird es milder:</p>
+      <div class="steps">
+        <div><b>kurz danach</b>Sie kommen friedlich zu Besuch.</div>
+        <div><b>etwas später</b>Nur mit halber Stärke.</div>
+        <div><b>noch etwas später</b>Der Chat stimmt ab: friedlich oder feindlich?</div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="band">Entführt!</h2>
+  <div class="grid">
+    <div class="card rust">
+      <h3><span class="ico">🪢</span> Manche wollen nicht kämpfen …</h3>
+      <p>… sondern etwas mitnehmen: Vorräte, ein Tier – oder einen Kolonisten. Wer verschleppt wird, heißt fortan „Der entführte …“, und die Entführer melden sich mit einer Lösegeldforderung.</p>
+    </div>
+    <div class="card moss">
+      <h3><span class="ico">💰</span> Der Chat legt zusammen</h3>
+      <p>Mit <code>!lösegeld 50</code> wirft jeder etwas in den Topf. Kommt genug zusammen, kehrt der Kolonist zurück – nicht immer ganz unverändert. Klappt es nicht, gibt es das Geld zurück.</p>
+    </div>
+  </div>
+
+  <h2 class="band">Und außerdem</h2>
+  <div class="grid three">
+    <div class="card">
+      <h3><span class="ico">📇</span> Stream-Kartei</h3>
+      <p>Jeder Kolonist hat eine Personalakte im Netz – mit Lebenslauf, Fähigkeiten und Gesundheit. Und wer gegangen ist, steht unter „Wir gedenken“.</p>
+    </div>
+    <div class="card">
+      <h3><span class="ico">🧭</span> Dein Karma</h3>
+      <p>Was du tust, hat Folgen: Hilfe für die Kolonie hebt dein Karma, Angriffe senken es. Und dein Karma entscheidet mit, wie dein nächster Kolonist wird.</p>
+    </div>
+    <div class="card">
+      <h3><span class="ico">🚪</span> Aufhören</h3>
+      <p><code>!leave</code> gibt deinen Kolonisten frei. Er bleibt in der Kolonie – heißt ab dann aber „Dulli“.</p>
+    </div>
+  </div>
+
+  <footer>
+    <div class="links">
+      <div><b>Alle Regeln, Preise und Befehle:</b> bombingfritz.github.io/RimWorld-Preisliste</div>
+      <div><b>Personalakten der Kolonie:</b> bombingfritz.github.io/StreamKartei</div>
+    </div>
+    <div class="privat">Nur während RimWorld im Stream läuft. Bitte nicht spammen – der Bot zählt mit.</div>
+  </footer>
+</section>
+
+</body>
+</html>
