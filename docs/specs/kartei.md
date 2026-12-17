@@ -120,13 +120,13 @@ Je Figur eine Liste `social` mit allen anderen Figuren aus `colonists` und `dece
     "relations": [ { "def": "Spouse", "label": "Ehemann" } ] },
   { "otherId": "p9102", "opinion": -32, "relations": [] }
 ],
-"familyOutside": [ { "ref": "x1", "def": "Parent", "label": "Mutter", "dead": true } ]
+"familyOutside": [ { "ref": "x1", "name": "Hilde", "def": "Parent", "label": "Mutter", "dead": true } ]
 ```
 - `opinion`: Meinung dieser Figur über die andere (`OpinionOf`), ganze Zahl von −100 bis 100. Gerichtet: A über B kann anders sein als B über A. `null` bei Verstorbenen (keine Meinung mehr).
 - `relations`: alle direkten und abgeleiteten Beziehungen zur anderen Figur, nicht nur die wichtigste. `def` ist der Name im Spiel (`PawnRelationDef.defName`: `Spouse`, `Fiance`, `Lover`, `ExLover`, `ExSpouse`, `Parent`, `Child`, `Sibling`, `HalfSibling`, `Grandparent`, `Cousin`, …), `label` die deutsche Bezeichnung aus Sicht dieser Figur.
 - **Befreundet und verfeindet** sind im Spiel keine Beziehungen, sondern Meinungen über einer Grenze. Die Mod schickt die Grenzen mit: `"socialThresholds": { "friend": 20, "rival": -20 }` oben in `pawns.json` (`Pawn_RelationsTracker.FriendOpinionThreshold`/`RivalOpinionThreshold`). Die Website leitet daraus „Freund“ und „Rivale“ ab wie der Reiter „Sozial“ im Spiel.
 - Aufgenommen wird eine andere Figur, wenn es eine Beziehung gibt oder die Meinung mindestens so weit von 0 entfernt ist wie die halbe Grenze (also ab ±10). Sonst würde die Liste bei 20 Kolonisten unnötig lang.
-- `familyOutside`: Verwandte außerhalb der Kolonie (Eltern, Geschwister, Kinder, …), **ohne Namen**: Die Mod weiß nicht sicher, ob eine Figur außerhalb einmal einem Zuschauer gehörte. `ref` ist eine Kennung, die in diesem Stand dieselbe Person bezeichnet. So kann die Website im Stammbaum zeigen, dass zwei Kolonisten dieselbe Mutter haben. `dead`: verstorben oder nicht. [Entscheidung Nutzer: Sollen Verwandte außerhalb doch mit Namen erscheinen?]
+- `familyOutside`: Verwandte außerhalb der Kolonie (Eltern, Geschwister, Kinder, …) **mit Namen** (Nutzer, 17.12.2026). `ref` ist eine Kennung, die in diesem Stand dieselbe Person bezeichnet. So kann die Website im Stammbaum zeigen, dass zwei Kolonisten dieselbe Mutter haben. `dead`: verstorben oder nicht. `name` ist `null`, wenn die Figur einem Zuschauer zugeordnet ist, den die Mod als `!privat` kennt (wie bei den Einträgen selbst).
 
 ### Vorräte (`colony.json`, Unterseite)
 Summen je Sorte reichen (Nutzer, 17.12.2026):
@@ -190,6 +190,6 @@ Beispieldaten (`docs/kartei-beispiel/`, Website `beispiel/`) wachsen mit jedem S
 
 ## Offen
 - [UNGEKLÄRT] Todesdatum der Verstorbenen.
-- Erweiterung (Geflecht, Vorräte, Tiere, Wiki): Vorschlag oben, Entscheidungen des Nutzers offen (Namen von Verwandten außerhalb der Kolonie).
+- Erweiterung (Geflecht, Vorräte, Tiere, Wiki): Vorschlag oben, Zustimmung des Nutzers zum Format offen.
 - Website: `BombingFritz/StreamKartei` (eigenes Repository, RimWorld-Seite seit dessen PR #16), https://bombingfritz.github.io/StreamKartei/rimworld/. Die Kachel auf der Startseite erscheint erst mit dem ersten veröffentlichten RimWorld-Stand (Eintrag in `index.json`).
 - Reale Abnahme: Teil 1 off stream am 02.12.2026 bestanden (Server-Issue #98). Offen: Serverneustart mit `hello`, `!privat` mit einem Zuschauer-Pawn, Beobachtung im Stream.

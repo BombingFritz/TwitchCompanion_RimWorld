@@ -54,6 +54,7 @@
 | Killcount | „Bodycount“: Rangliste nach Kills, umschaltbar Menschen/Tiere, je Zeile passender Totenkopf und Zahl (`StreamKartei` PR #25); später Befehl für den Streamer, meiste Kills insgesamt und im Stream, Belohnung per Abstimmung (#58) |
 | `!privat` nach Übernahme eines Pawns | Pawn heißt „Schlaumeier“ (#57) |
 | Vorräte auf der Website | Summen je Sorte reichen |
+| Verwandte außerhalb der Kolonie im Stammbaum | mit Namen |
 | Weitere Unterseiten | soziales Geflecht, Vorräte, Tiere mit Stammbaum, Wiki-Links: Formatvorschlag in Spec `kartei.md`, Abschnitt „Erweiterung“ |
 
 ## Noch zu entscheiden
