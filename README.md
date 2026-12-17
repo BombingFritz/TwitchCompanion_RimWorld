@@ -9,7 +9,16 @@ RimWorld-Mod, die die Mod **RICS** ([CAP] Rimworld Interactive Chat Service) an 
 - [RICS](https://github.com/ekudram/-cap-RimworldInteractiveChatServices/releases) 1.56 oder 1.57, **ohne** eingetragenen Twitch-Token; in RICS „Twitch-Raids“ an
 - Twitch Companion JS server auf demselben PC: ab `main` `cc6da34` (Chat-Brücke, Abstimmung, Raids, Scope `channel:manage:polls`), für die Stream-Kartei ab `d3a4ccc` mit eingerichtetem und eingeschaltetem Modul „Stream-Kartei“
 
-## Bauen und Installieren (Testversion)
+## Installieren
+**Fertiger Mod-Ordner (empfohlen):**
+- Feste Version: unter [Releases](https://github.com/BombingFritz/TwitchCompanion_RimWorld/releases) das Zip `TwitchCompanion_RimWorld-vX.Y.Z.zip` am jeweiligen Release.
+- Neuester Stand von `main` (Testversion): unter [Actions](https://github.com/BombingFritz/TwitchCompanion_RimWorld/actions/workflows/mod-paket.yml) den obersten erfolgreichen Lauf öffnen und unten bei „Artifacts“ `TwitchCompanion_RimWorld-main-<commit>` herunterladen (dafür bei GitHub angemeldet sein; 30 Tage verfügbar).
+- Entpacken und den Ordner `TwitchCompanion_RimWorld` in den Ordner `Mods` von RimWorld legen. RimWorld muss dafür beendet sein, sonst ist die DLL gesperrt. Eine ältere Fassung vorher aus dem Mods-Ordner nehmen, nicht daneben liegen lassen.
+- Gebaut wird das Zip vom Workflow `.github/workflows/mod-paket.yml` bei jedem Push auf `main` (mit Unit-Tests) und beim Veröffentlichen eines Releases.
+
+Weiter mit Schritt 3 unten.
+
+## Selbst bauen (Entwicklung)
 1. .NET SDK 8 installieren (das SDK, nicht nur die Runtime), im Ordner `Source` `dotnet build TwitchCompanion -c Release` ausführen. Beim ersten Mal lädt das die RimWorld-Referenzen und Harmony aus NuGet. Die DLL landet in `1.6/Assemblies/`.
 2. `About/`, `1.6/`, `Defs/`, `Languages/`, `LoadFolders.xml` und `LICENSE` in den Ordner `Mods/TwitchCompanion_RimWorld` von RimWorld kopieren (oder den Repository-Ordner dorthin verlinken). RimWorld muss dafür beendet sein, sonst ist die DLL gesperrt. Eine ältere Fassung vorher aus dem Mods-Ordner nehmen, nicht daneben liegen lassen.
 3. In RimWorld nach Harmony und RICS laden. In RICS keinen Twitch-Token eintragen.

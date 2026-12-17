@@ -1,0 +1,62 @@
+# Baut die Mod und legt den fertigen Mod-Ordner zum Herunterladen ab (Nutzer, 17.12.2026):
+# - jeder Push auf main: Artefakt „TwitchCompanion_RimWorld-main-<commit>“ (Testversion, 30 Tage, unter Actions)
+# - Release veröffentlicht (Releases legt nur der Nutzer an): Zip zusätzlich am Release
+# Keine Secrets nötig; zum Anhängen an das Release reicht das GITHUB_TOKEN des Workflows.
+name: Mod-Paket
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  paket:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # Git-Commit für client_version
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Bauen
+        run: dotnet build Source/TwitchCompanion -c Release
+
+      - name: Unit-Tests
+        run: dotnet test Source
+
+      - name: Mod-Ordner zusammenstellen
+        id: paket
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            VERSION="${{ github.event.release.tag_name }}"
+          else
+            VERSION="main-$(git rev-parse --short HEAD)"
+          fi
+          NAME="TwitchCompanion_RimWorld"
+          mkdir -p "paket/$NAME"
+          cp -r About 1.6 Defs Languages LoadFolders.xml LICENSE "paket/$NAME/"
+          if [ -d Sounds ]; then cp -r Sounds "paket/$NAME/"; fi
+          test -f "paket/$NAME/1.6/Assemblies/TwitchCompanion.RimWorld.dll"
+          (cd paket && zip -qr "../$NAME-$VERSION.zip" "$NAME")
+          echo "name=$NAME-$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Als Artefakt ablegen
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.paket.outputs.name }}
+          path: paket/
+          retention-days: 30
+
+      - name: Ans Release hängen
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.paket.outputs.name }}.zip" --clobber
