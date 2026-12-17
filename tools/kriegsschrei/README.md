@@ -1,12 +1,12 @@
 # Grundschreie für den Kriegsschrei
 
-Entwurf für Issue #68 (`$Grrr`). Drei kurze Grundschreie, selbst erzeugt per Formant-Synthese, ohne fremde Tondateien:
+Entwurf für Issue #68 (`$Grrr`). Drei kurze Grundschreie, selbst erzeugt per Formant-Synthese, ohne fremde Tondateien. Fassung 2: Stimmlippen-Pulse, Jitter und Shimmer, wandernde Vokale, Rauheit, etwas Raumhall.
 
 | Datei | Klang |
 |---|---|
-| `Grrr.wav` | tiefes, rollendes Knurren (dunkles „o“), knapp 1 s |
-| `Aaargh.wav` | Schlachtruf „Aaargh!“, steigt an und fällt ab, gut 1 s |
-| `Hah.wav` | kurzer, harter Ausruf „Hah!“, unter 0,4 s |
+| `Grrr.wav` | tiefes, rollendes Knurren mit rauer Unterstimme, gut 1 s |
+| `Aaargh.wav` | Schlachtruf „Aaaarrgh!“: harter Einsatz, steigt, kippt, endet gerollt, gut 1,5 s |
+| `Hah.wav` | kurzer Ausruf „Hah!“ mit gehauchtem Anlaut, gut 0,6 s mit Nachhall |
 
 Im Spiel verändert die Mod sie je nach Pawn in Tonhöhe (damit auch Tempo) und Lautstärke (Zuordnung in #68).
 
