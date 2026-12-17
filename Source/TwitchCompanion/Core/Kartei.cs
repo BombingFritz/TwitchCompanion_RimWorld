@@ -513,13 +513,23 @@ namespace TwitchCompanion.RimWorld.Core
     /// <summary>Prüft den Körper vor dem Senden nach den Pflichtfeldern der Server-Spec (<c>stream-kartei.md</c>, Stufe 2).</summary>
     public static class KarteiValidation
     {
-        public const int MaxBytes = 256 * 1024;
+        /// <summary>
+        /// Vorgabe für die größte Sendung in KB, wie der Server (Server-Spec, „Größe: höchstens 256 KB“). Der Server schützt so
+        /// seinen lokalen Endpunkt vor versehentlich riesigen Anfragen. In den Mod-Einstellungen änderbar, damit die Mod einer
+        /// höheren Grenze des Servers folgen kann (Server-Issue BombingFritz/Twitch-Companion-JS-server#217).
+        /// </summary>
+        public const int DefaultMaxKb = 256;
+        public const int MinMaxKb = 64, MaxMaxKb = 8192;
 
-        /// <summary><c>null</c>, wenn der Körper passt, sonst ein kurzer Grund.</summary>
-        public static string Check(string body)
+        /// <summary>Größe des Körpers in KB (aufgerundet).</summary>
+        public static int SizeKb(string body) => string.IsNullOrEmpty(body) ? 0 : (Encoding.UTF8.GetByteCount(body) + 1023) / 1024;
+
+        /// <summary><c>null</c>, wenn der Körper passt, sonst ein kurzer Grund. <paramref name="maxKb"/>: Grenze aus den Einstellungen.</summary>
+        public static string Check(string body, int maxKb = DefaultMaxKb)
         {
             if (string.IsNullOrEmpty(body)) return "leer";
-            if (Encoding.UTF8.GetByteCount(body) > MaxBytes) return "größer als 256 KB";
+            maxKb = Math.Max(MinMaxKb, Math.Min(MaxMaxKb, maxKb));
+            if (Encoding.UTF8.GetByteCount(body) > maxKb * 1024) return "größer als " + maxKb + " KB (" + SizeKb(body) + " KB)";
             Dictionary<string, object> o = Json.TryParseObject(body);
             if (o == null) return "kein JSON-Objekt";
             Dictionary<string, object> pawns = Json.GetObject(o, "pawns"), colony = Json.GetObject(o, "colony");
