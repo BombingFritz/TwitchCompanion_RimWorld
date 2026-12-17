@@ -29,5 +29,156 @@
     "Harmony",
     "[CAP] RimWorld Interactive Chat Services",
     "Twitch Companion for RimWorld"
-  ]
+  ],
+  "colonyAnimals": [
+    {
+      "id": "a4602",
+      "name": null,
+      "species": "Huhn",
+      "genderLabel": "Weiblich",
+      "ageBiological": 1,
+      "lifeStage": "Erwachsen",
+      "trainings": [],
+      "bondedWithId": null,
+      "motherId": null,
+      "fatherId": null,
+      "health": []
+    },
+    {
+      "id": "a4603",
+      "name": null,
+      "species": "Huhn",
+      "genderLabel": "Weiblich",
+      "ageBiological": 1,
+      "lifeStage": "Erwachsen",
+      "trainings": [],
+      "bondedWithId": null,
+      "motherId": null,
+      "fatherId": null,
+      "health": []
+    },
+    {
+      "id": "a4001",
+      "name": "Bruno",
+      "species": "Husky",
+      "genderLabel": "Männlich",
+      "ageBiological": 7,
+      "lifeStage": "Erwachsen",
+      "trainings": [
+        "Gehorsam",
+        "Freilauf",
+        "Rettung"
+      ],
+      "bondedWithId": null,
+      "motherId": null,
+      "fatherId": null,
+      "health": []
+    },
+    {
+      "id": "a4410",
+      "name": "Flocke",
+      "species": "Husky",
+      "genderLabel": "Weiblich",
+      "ageBiological": 4,
+      "lifeStage": "Erwachsen",
+      "trainings": [
+        "Gehorsam",
+        "Freilauf"
+      ],
+      "bondedWithId": "p102",
+      "motherId": "a3977",
+      "fatherId": null,
+      "health": [
+        {
+          "label": "Narbe (Biss)",
+          "part": "Linkes Vorderbein"
+        }
+      ]
+    },
+    {
+      "id": "a4520",
+      "name": "Krümel",
+      "species": "Husky",
+      "genderLabel": "Männlich",
+      "ageBiological": 0,
+      "lifeStage": "Jungtier",
+      "trainings": [],
+      "bondedWithId": null,
+      "motherId": "a4410",
+      "fatherId": "a4001",
+      "health": []
+    }
+  ],
+  "colonyAnimalsDeceased": [
+    {
+      "id": "a3977",
+      "name": "Luna",
+      "species": "Husky"
+    }
+  ],
+  "colonyAnimalsTruncated": false,
+  "wiki": {
+    "Cassandra Classic": "Cassandra Classic",
+    "Raue Welt": "Rough",
+    "Gemäßigter Wald": "Temperate forest",
+    "Husky": "Husky",
+    "Huhn": "Chicken",
+    "Gehorsam": "Obedience",
+    "Freilauf": "Release",
+    "Rettung": "Rescue",
+    "Narbe (Biss)": "Bite"
+  },
+  "supplies": {
+    "nutrition": 312.5,
+    "groups": [
+      {
+        "key": "food",
+        "label": "Nahrung",
+        "count": 523,
+        "value": 1640
+      },
+      {
+        "key": "meals",
+        "label": "Mahlzeiten",
+        "count": 41,
+        "value": 820
+      },
+      {
+        "key": "medicine",
+        "label": "Medizin",
+        "count": 34,
+        "value": 1020
+      },
+      {
+        "key": "drugs",
+        "label": "Drogen",
+        "count": 12,
+        "value": 300
+      },
+      {
+        "key": "weapons",
+        "label": "Waffen",
+        "count": 9,
+        "value": 2100
+      },
+      {
+        "key": "apparel",
+        "label": "Kleidung",
+        "count": 27,
+        "value": 1450
+      },
+      {
+        "key": "resources",
+        "label": "Rohstoffe",
+        "count": 4120,
+        "value": 5300
+      },
+      {
+        "key": "silver",
+        "label": "Silber",
+        "count": 830,
+        "value": 830
+      }
+    ]
+  }
 }

@@ -3,6 +3,12 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Neu (Stream-Kartei, Wiki-Links)
+- `pawns.json` und `colony.json` haben `wiki`: angezeigter Begriff → englischer Name, damit die Website Waffen, Kleidung, Merkmale, Krankheiten, Xenotypen, Fertigkeiten, Tierarten, Training, Biom, Erzähler und Schwierigkeit ins englische RimWorld-Wiki verlinken kann. Der englische Name kommt aus den Übersetzungsdaten des Spiels; ob er im deutschen Spiel überall gefüllt ist, ist im Spiel noch zu prüfen.
+### Neu (Stream-Kartei, Tiere)
+- `colony.json` hat `colonyAnimals`: alle Tiere der Kolonie mit Art, Geschlecht, Alter, Lebensabschnitt, Training, Gesundheit, Bindung an einen Kolonisten und Eltern (Stammbaum, soweit in der Kolonie geboren), dazu `colonyAnimalsDeceased` (verstorbene Eltern lebender Tiere) und `colonyAnimalsTruncated` (über 300 Tiere). Für die neue Unterseite „Tiere“ der Website.
+### Neu (Stream-Kartei, Vorräte)
+- `colony.json` hat `supplies`: was auf der Heimatkarte in Lagerzonen und Regalen liegt, als Summe je Sorte (Nahrung, Mahlzeiten, Medizin, Drogen, Waffen, Kleidung, Rohstoffe, Silber) mit Stückzahl und Marktwert, dazu der Nährwert für Menschen. Für die neue Unterseite „Vorräte“ der Website (Nutzer 17.12.2026: Summen reichen).
 ### Neu (Stream-Kartei, soziales Geflecht)
 - `pawns.json` hat je Figur `social` (Beziehungen und Meinungen zu den anderen Figuren des Stands, über Kennungen) und `familyOutside` (Verwandte außerhalb der Kolonie mit Namen, Nutzer 17.12.2026), oben `socialThresholds` (Grenzen für Freund und Rivale aus dem Spiel). Für die neue Unterseite „Soziales Geflecht“ der Website. Spec `kartei.md`, Abschnitt „Soziales Geflecht“.
 ### Geändert (Stream-Kartei, #57)

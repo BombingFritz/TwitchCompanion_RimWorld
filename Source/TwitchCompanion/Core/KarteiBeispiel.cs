@@ -115,6 +115,61 @@ namespace TwitchCompanion.RimWorld.Core
                 ColonyKarma = 18f, ColonyKarmaLabel = "ausgeglichen",
                 Mods = new List<string> { "Harmony", "[CAP] RimWorld Interactive Chat Services", "Twitch Companion for RimWorld" },
             };
+            var sup = new KarteiSupplies { Nutrition = 312.5f };
+            sup.Add("food", "Nahrung", 523, 1640f);
+            sup.Add("meals", "Mahlzeiten", 41, 820f);
+            sup.Add("medicine", "Medizin", 34, 1020f);
+            sup.Add("drugs", "Drogen", 12, 300f);
+            sup.Add("weapons", "Waffen", 9, 2100f);
+            sup.Add("apparel", "Kleidung", 27, 1450f);
+            sup.Add("resources", "Rohstoffe", 4120, 5300f);
+            sup.Add("silver", "Silber", 830, 830f);
+            s.Colony.Supplies = sup;
+            s.Colony.ColonyAnimals = new List<KarteiAnimal>
+            {
+                new KarteiAnimal { Id = "a4001", Name = "Bruno", Species = "Husky", GenderLabel = "Männlich", AgeBiological = 7, LifeStage = "Erwachsen",
+                    Trainings = new List<string> { "Gehorsam", "Freilauf", "Rettung" } },
+                new KarteiAnimal { Id = "a4410", Name = "Flocke", Species = "Husky", GenderLabel = "Weiblich", AgeBiological = 4, LifeStage = "Erwachsen",
+                    Trainings = new List<string> { "Gehorsam", "Freilauf" }, BondedWithId = "p102", MotherId = "a3977", FatherId = null,
+                    Health = new List<KarteiCondition> { new KarteiCondition { Label = "Narbe (Biss)", Part = "Linkes Vorderbein" } } },
+                new KarteiAnimal { Id = "a4520", Name = "Krümel", Species = "Husky", GenderLabel = "Männlich", AgeBiological = 0, LifeStage = "Jungtier",
+                    MotherId = "a4410", FatherId = "a4001" },
+                new KarteiAnimal { Id = "a4602", Name = null, Species = "Huhn", GenderLabel = "Weiblich", AgeBiological = 1, LifeStage = "Erwachsen" },
+                new KarteiAnimal { Id = "a4603", Name = null, Species = "Huhn", GenderLabel = "Weiblich", AgeBiological = 1, LifeStage = "Erwachsen" },
+            };
+            KarteiAnimals.SortAndTrim(s.Colony.ColonyAnimals);
+            // Wiki-Wörterbücher (deutsch → englisch); „Kittel“ fehlt absichtlich: unbekannte Begriffe bleiben ohne Link.
+            s.Wiki.Add("Ikwa (gut)", "ikwa");
+            s.Wiki.Add("Fleißig", "industrious");
+            s.Wiki.Add("Optimist", "optimist");
+            s.Wiki.Add("Hemd aus Baumwolle", "button-down shirt");
+            s.Wiki.Add("Hose aus Baumwolle", "pants");
+            s.Wiki.Add("Cowboyhut", "cowboy hat");
+            s.Wiki.Add("Narbe (Schnitt)", "cut");
+            s.Wiki.Add("Baseliner", "baseliner");
+            s.Wiki.Add("Freundlich", "kind");
+            s.Wiki.Add("Schneller Lerner", "fast learner");
+            s.Wiki.Add("Revolver (normal)", "revolver");
+            s.Wiki.Add("Weichei", "wimp");
+            s.Wiki.Add("Parka", "parka");
+            s.Wiki.Add("Grippe", "flu");
+            s.Wiki.Add("Messer (gut)", "knife");
+            s.Wiki.Add("Zäh", "tough");
+            s.Wiki.Add("Staubmantel", "duster");
+            s.Wiki.Add("Hose aus Leder", "pants");
+            s.Wiki.Add("Nachteule", "night owl");
+            s.Wiki.Add("Pflanzen", "plants");
+            s.Wiki.Add("Schießen", "shooting");
+            s.Colony.Wiki.Add("Cassandra Classic", "Cassandra Classic");
+            s.Colony.Wiki.Add("Raue Welt", "rough");
+            s.Colony.Wiki.Add("Gemäßigter Wald", "temperate forest");
+            s.Colony.Wiki.Add("Husky", "husky");
+            s.Colony.Wiki.Add("Huhn", "chicken");
+            s.Colony.Wiki.Add("Gehorsam", "obedience");
+            s.Colony.Wiki.Add("Freilauf", "release");
+            s.Colony.Wiki.Add("Rettung", "rescue");
+            s.Colony.Wiki.Add("Narbe (Biss)", "bite");
+            s.Colony.ColonyAnimalsDeceased = new List<KarteiAnimalDeceased> { new KarteiAnimalDeceased { Id = "a3977", Name = "Luna", Species = "Husky" } };
             return s;
         }
     }

@@ -142,6 +142,102 @@ namespace TwitchCompanion.RimWorld.Tests
         }
 
         [Fact]
+        public void VorraeteSummenJeSorteInFesterReihenfolge()
+        {
+            var sup = new KarteiSupplies { Nutrition = 12.345f };
+            sup.Add("silver", "Silber", 100, 100f);
+            sup.Add("food", "Nahrung", 10, 20f);
+            sup.Add("food", "Nahrung", 5, 7.5f);
+            sup.Add("unbekannt", "X", 3, 1f);
+            sup.Add("weapons", "Waffen", 0, 50f);
+            Assert.Equal(new[] { "food", "silver" }, sup.Groups.Select(g => g.Key).ToArray());
+            Assert.Equal(15, sup.Groups[0].Count);
+            Assert.Equal(27.5f, sup.Groups[0].Value);
+
+            var s = Sample(T0);
+            s.Colony.Supplies = sup;
+            var o = Json.TryParseObject(KarteiJson.Colony(s));
+            var j = Json.GetObject(o, "supplies");
+            Assert.Equal(12.3, Json.GetNumber(j, "nutrition"));
+            var food = (Dictionary<string, object>)Json.GetArray(j, "groups")[0];
+            Assert.Equal("Nahrung", Json.GetString(food, "label"));
+            Assert.Equal(28, Json.GetNumber(food, "value"));
+        }
+
+        [Fact]
+        public void VorraeteOhneHeimatkarteSindNull()
+        {
+            var o = Json.TryParseObject(KarteiJson.Colony(Sample(T0)));
+            Assert.True(o.ContainsKey("supplies") && o["supplies"] == null);
+        }
+
+        [Fact]
+        public void TiereNachArtUndNameUnbenannteHinten()
+        {
+            var l = new List<KarteiAnimal>
+            {
+                new KarteiAnimal { Id = "a3", Species = "Husky" }, new KarteiAnimal { Id = "a1", Name = "Zora", Species = "Husky" },
+                new KarteiAnimal { Id = "a2", Name = "Berta", Species = "Huhn" }, null, new KarteiAnimal { Name = "ohne Kennung" },
+            };
+            Assert.False(KarteiAnimals.SortAndTrim(l));
+            Assert.Equal(new[] { "a2", "a1", "a3" }, l.Select(a => a.Id).ToArray());
+        }
+
+        [Fact]
+        public void TiereKuerzenBehaeltBenannteUndGebundene()
+        {
+            var l = Enumerable.Range(0, KarteiAnimals.Max + 50).Select(i => new KarteiAnimal { Id = "a" + i, Species = "Huhn" }).ToList();
+            l.Add(new KarteiAnimal { Id = "aX", Name = "Flocke", Species = "Husky" });
+            l.Add(new KarteiAnimal { Id = "aY", Species = "Husky", BondedWithId = "p1" });
+            Assert.True(KarteiAnimals.SortAndTrim(l));
+            Assert.Equal(KarteiAnimals.Max, l.Count);
+            Assert.Contains(l, a => a.Id == "aX");
+            Assert.Contains(l, a => a.Id == "aY");
+        }
+
+        [Fact]
+        public void TiereImJson()
+        {
+            var s = Sample(T0);
+            Assert.False(Json.TryParseObject(KarteiJson.Colony(s)).ContainsKey("colonyAnimals")); // nicht ermittelt: kein Feld
+            s.Colony.ColonyAnimals = new List<KarteiAnimal> { new KarteiAnimal { Id = "a1", Name = null, Species = "Huhn", MotherId = "a0", BondedWithId = "p1" } };
+            s.Colony.ColonyAnimalsDeceased.Add(new KarteiAnimalDeceased { Id = "a0", Name = "Henne", Species = "Huhn" });
+            var o = Json.TryParseObject(KarteiJson.Colony(s));
+            var a = (Dictionary<string, object>)Json.GetArray(o, "colonyAnimals")[0];
+            Assert.True(a.ContainsKey("name") && a["name"] == null);
+            Assert.Equal("a0", Json.GetString(a, "motherId"));
+            Assert.Equal("p1", Json.GetString(a, "bondedWithId"));
+            Assert.Equal("Henne", Json.GetString((Dictionary<string, object>)Json.GetArray(o, "colonyAnimalsDeceased")[0], "name"));
+            Assert.False(Json.GetBool(o, "colonyAnimalsTruncated"));
+        }
+
+        [Fact]
+        public void WikiWoerterbuchErsterEintragGiltEnglischGrossgeschrieben()
+        {
+            var w = new KarteiWiki();
+            w.Add("Revolver (gut)", "revolver");
+            w.Add("Revolver (gut)", "anders");
+            w.Add(" ", "leer");
+            w.Add("Ohne", null);
+            w.Add("Zu lang", new string('x', 81));
+            Assert.Equal(1, w.Count);
+            Assert.Equal("Revolver", w["Revolver (gut)"]);
+        }
+
+        [Fact]
+        public void WikiInBeidenDateien()
+        {
+            var s = Sample(T0);
+            s.Wiki.Add("Revolver", "revolver");
+            s.Colony.Wiki.Add("Husky", "husky");
+            var p = Json.TryParseObject(KarteiJson.Pawns(s, forServer: false));
+            Assert.Equal("Revolver", Json.GetString(Json.GetObject(p, "wiki"), "Revolver"));
+            var c = Json.TryParseObject(KarteiJson.Colony(s));
+            Assert.Equal("Husky", Json.GetString(Json.GetObject(c, "wiki"), "Husky"));
+            Assert.Empty(Json.GetObject(Json.TryParseObject(KarteiJson.Colony(Sample(T0))), "wiki"));
+        }
+
+        [Fact]
         public void TwitchIdNurFuerDenServer()
         {
             KarteiSnapshot s = Sample(T0);

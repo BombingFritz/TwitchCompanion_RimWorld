@@ -108,8 +108,114 @@ namespace TwitchCompanion.RimWorld.Core
         public string DiedLabel;
     }
 
+    /// <summary>Summe einer Sorte von Vorräten (Spec kartei.md, „Vorräte“): Stückzahl und Marktwert in Silber.</summary>
+    public sealed class KarteiSupplyGroup
+    {
+        public string Key, Label;
+        public int Count;
+        public float Value;
+    }
+
+    /// <summary>Sorten der Vorräte in fester Reihenfolge; <c>Add</c> zählt zusammen (Summen je Sorte, Nutzer 17.12.2026).</summary>
+    public sealed class KarteiSupplies
+    {
+        public static readonly string[] Keys = { "food", "meals", "medicine", "drugs", "weapons", "apparel", "resources", "silver" };
+        public float? Nutrition;
+        private readonly Dictionary<string, KarteiSupplyGroup> _groups = new Dictionary<string, KarteiSupplyGroup>();
+
+        public void Add(string key, string label, int count, float value)
+        {
+            if (key == null || Array.IndexOf(Keys, key) < 0 || count <= 0) return;
+            if (!_groups.TryGetValue(key, out KarteiSupplyGroup g)) _groups[key] = g = new KarteiSupplyGroup { Key = key, Label = label };
+            if (g.Label == null) g.Label = label;
+            g.Count += count;
+            g.Value += Math.Max(0f, value);
+        }
+
+        /// <summary>Sorten mit Bestand, in der Reihenfolge von <see cref="Keys"/>.</summary>
+        public List<KarteiSupplyGroup> Groups => Keys.Where(_groups.ContainsKey).Select(k => _groups[k]).ToList();
+    }
+
+    /// <summary>Tier der Kolonie (Spec kartei.md, „Tiere“). Verweise nur über Kennungen.</summary>
+    public sealed class KarteiAnimal
+    {
+        public string Id, Name, Species, GenderLabel, LifeStage;
+        public int? AgeBiological;
+        public List<string> Trainings = new List<string>();
+        /// <summary>Kennung einer Figur aus pawns.json (<c>p…</c>), an die das Tier gebunden ist.</summary>
+        public string BondedWithId;
+        public string MotherId, FatherId;
+        public List<KarteiCondition> Health = new List<KarteiCondition>();
+    }
+
+    /// <summary>Verstorbenes Tier, nur als Elternteil eines lebenden (Kennung, Name, Art).</summary>
+    public sealed class KarteiAnimalDeceased
+    {
+        public string Id, Name, Species;
+    }
+
+    /// <summary>Kürzen der Tierliste auf höchstens <see cref="Max"/> Einträge.</summary>
+    public static class KarteiAnimals
+    {
+        public const int Max = 300;
+
+        /// <summary>
+        /// Sortiert nach Art und Name; bei mehr als <see cref="Max"/> Tieren bleiben zuerst die mit Namen oder Bindung.
+        /// Gibt zurück, ob gekürzt wurde.
+        /// </summary>
+        public static bool SortAndTrim(List<KarteiAnimal> animals)
+        {
+            animals.RemoveAll(a => a == null || a.Id == null);
+            bool trimmed = animals.Count > Max;
+            if (trimmed)
+            {
+                List<KarteiAnimal> keep = animals.OrderByDescending(a => a.Name != null || a.BondedWithId != null).Take(Max).ToList();
+                animals.Clear();
+                animals.AddRange(keep);
+            }
+            animals.Sort((a, b) =>
+            {
+                int c = string.Compare(a.Species ?? "", b.Species ?? "", StringComparison.CurrentCulture);
+                if (c != 0) return c;
+                if ((a.Name == null) != (b.Name == null)) return a.Name == null ? 1 : -1;
+                c = string.Compare(a.Name ?? "", b.Name ?? "", StringComparison.CurrentCulture);
+                return c != 0 ? c : string.CompareOrdinal(a.Id, b.Id);
+            });
+            return trimmed;
+        }
+    }
+
+    /// <summary>
+    /// Wörterbuch für Wiki-Links (Spec kartei.md, „Wiki-Links“): angezeigter Begriff (Spielsprache) → englischer Name,
+    /// mit dem die Website das englische RimWorld-Wiki durchsucht. Erster Eintrag je Begriff gilt.
+    /// </summary>
+    public sealed class KarteiWiki
+    {
+        private readonly List<KeyValuePair<string, string>> _entries = new List<KeyValuePair<string, string>>();
+        private readonly HashSet<string> _keys = new HashSet<string>();
+
+        public void Add(string shown, string english)
+        {
+            shown = shown?.Trim();
+            english = english?.Trim();
+            if (string.IsNullOrEmpty(shown) || string.IsNullOrEmpty(english) || english.Length > 80 || !_keys.Add(shown)) return;
+            _entries.Add(new KeyValuePair<string, string>(shown, char.ToUpperInvariant(english[0]) + english.Substring(1)));
+        }
+
+        public int Count => _entries.Count;
+        public IEnumerable<KeyValuePair<string, string>> Entries => _entries;
+        public string this[string shown] => _entries.FirstOrDefault(e => e.Key == shown).Value;
+    }
+
     public sealed class KarteiColony
     {
+        public KarteiWiki Wiki = new KarteiWiki();
+        /// <summary>Tiere der Spielerfraktion auf allen Karten und in Karawanen; <c>null</c>, wenn nicht ermittelt.</summary>
+        public List<KarteiAnimal> ColonyAnimals;
+        public List<KarteiAnimalDeceased> ColonyAnimalsDeceased = new List<KarteiAnimalDeceased>();
+        public bool ColonyAnimalsTruncated;
+        /// <summary>Vorräte der Heimatkarte, <c>null</c> ohne Heimatkarte.</summary>
+        public KarteiSupplies Supplies;
         public string ColonyName, FactionName;
         public string DateLabel;
         public int DaysPassed;
@@ -133,6 +239,8 @@ namespace TwitchCompanion.RimWorld.Core
         public KarteiColony Colony = new KarteiColony();
         /// <summary>Grenzen des Spiels für „Freund“ und „Rivale“ (<c>Pawn_RelationsTracker</c>).</summary>
         public int FriendThreshold = 20, RivalThreshold = -20;
+        /// <summary>Wiki-Wörterbuch für pawns.json (Begriffe der Personalakten).</summary>
+        public KarteiWiki Wiki = new KarteiWiki();
 
         /// <summary>
         /// Weder Kolonisten noch Verstorbene, etwa während eine neue Kolonie angelegt wird. So ein Stand geht nicht an den Server,
@@ -175,6 +283,7 @@ namespace TwitchCompanion.RimWorld.Core
             w.Key("socialThresholds"); w.Open(); w.Num("friend", s.FriendThreshold).Num("rival", s.RivalThreshold); w.CloseInner();
             w.Arr("colonists", s.Colonists, p => PawnObject(w, p, forServer));
             w.Arr("deceased", s.Deceased, p => PawnObject(w, p, forServer));
+            WikiObject(w, s.Wiki);
             return w.Close();
         }
 
@@ -197,6 +306,31 @@ namespace TwitchCompanion.RimWorld.Core
             if (c.ColonyKarma.HasValue) { w.Open(); w.Num("value", Round(c.ColonyKarma.Value)).Str("label", c.ColonyKarmaLabel); w.CloseInner(); }
             else w.Raw("null");
             w.StrArr("mods", c.Mods);
+            if (c.ColonyAnimals != null)
+            {
+                w.Arr("colonyAnimals", c.ColonyAnimals, a =>
+                {
+                    w.Open();
+                    w.Str("id", a.Id).Str("name", a.Name).Str("species", a.Species).Str("genderLabel", a.GenderLabel)
+                     .NumOrNull("ageBiological", a.AgeBiological).Str("lifeStage", a.LifeStage).StrArr("trainings", a.Trainings)
+                     .Str("bondedWithId", a.BondedWithId).Str("motherId", a.MotherId).Str("fatherId", a.FatherId);
+                    w.Arr("health", a.Health, h => { w.Open(); w.Str("label", h.Label).Str("part", h.Part); w.CloseInner(); });
+                    w.CloseInner();
+                });
+                w.Arr("colonyAnimalsDeceased", c.ColonyAnimalsDeceased, d => { w.Open(); w.Str("id", d.Id).Str("name", d.Name).Str("species", d.Species); w.CloseInner(); });
+                w.Bool("colonyAnimalsTruncated", c.ColonyAnimalsTruncated);
+            }
+            WikiObject(w, c.Wiki);
+            w.Key("supplies");
+            if (c.Supplies == null) w.Raw("null");
+            else
+            {
+                w.Open();
+                w.Key("nutrition");
+                if (c.Supplies.Nutrition.HasValue) w.Raw(Math.Round(c.Supplies.Nutrition.Value, 1).ToString("0.#", CultureInfo.InvariantCulture)); else w.Raw("null");
+                w.Arr("groups", c.Supplies.Groups, g => { w.Open(); w.Str("key", g.Key).Str("label", g.Label).Num("count", g.Count).Num("value", Round(g.Value)); w.CloseInner(); });
+                w.CloseInner();
+            }
             return w.Close();
         }
 
@@ -224,6 +358,13 @@ namespace TwitchCompanion.RimWorld.Core
              .Bool("viewerLinked", p.ViewerLinked).Str("diedLabel", p.DiedLabel);
             // Ohne Zuschauer kein Feld (nicht null): Der Server nimmt linkedUserId nur fehlend oder als Text aus Ziffern an.
             if (forServer && p.LinkedUserId != null) w.Str("linkedUserId", p.LinkedUserId);
+            w.CloseInner();
+        }
+
+        private static void WikiObject(Writer w, KarteiWiki wiki)
+        {
+            w.Key("wiki"); w.Open();
+            foreach (KeyValuePair<string, string> e in wiki.Entries) w.Str(e.Key, e.Value);
             w.CloseInner();
         }
 

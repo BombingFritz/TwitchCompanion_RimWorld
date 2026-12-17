@@ -185,9 +185,9 @@ Grobe Schätzung bei 20 Kolonisten: `social` etwa 20 × 15 × 80 Byte = 24 KB, `
 ### Reihenfolge der Umsetzung
 1. Mod: `id`, `otherId`, Beziehungen zu bekannten `!privat`-Figuren weglassen (#57). Website: `otherId` lesen. **Umgesetzt** (Mod: Branch `kartei-kennungen`; Website: `StreamKartei`, Branch `claude/kind-euler-exkfx7`). Die Website muss vor der Mod live sein.
 2. Mod: `social`, `socialThresholds`, `familyOutside`. Website: Unterseite Geflecht. **Umgesetzt** (Mod: Branch `kartei-geflecht`; Website: `StreamKartei`, Unterseite `rimworld/geflecht/`). Alte Website ignoriert die neuen Felder.
-3. Mod: `supplies`. Website: Unterseite Vorräte.
-4. Mod: `colonyAnimals`. Website: Unterseite Tiere.
-5. Mod: `wiki`, nach Prüfung im Spiel. Website: Links.
+3. Mod: `supplies`. Website: Unterseite Vorräte. **Umgesetzt** (Mod: PR #64, Schritte 3 bis 5 zusammen; Website: `StreamKartei`, Unterseite `rimworld/vorraete/`). Ohne Heimatkarte ist `supplies` `null`; Sorten ohne Bestand fehlen in `groups`. Leichen, Steinbrocken und alles ohne passende Kategorie zählen nicht.
+4. Mod: `colonyAnimals`. Website: Unterseite Tiere. **Umgesetzt** (Mod: PR #64, Schritte 3 bis 5 zusammen; Website: `StreamKartei`, Unterseite `rimworld/tiere/`). Ohne erfasste Tiere (Fehler) fehlen die drei Felder ganz; die Zahl `animals` bleibt. Unbenannte Tiere haben `name: null`. Sortierung und Kürzen: `KarteiAnimals.SortAndTrim`.
+5. Mod: `wiki`, nach Prüfung im Spiel. Website: Links. **Umgesetzt, im Spiel noch ungeprüft** (Mod: PR #64, Schritte 3 bis 5 zusammen; Website: `StreamKartei`). Schlüssel ist der angezeigte Text, wie er im Feld steht (bei Waffen mit Qualität, z. B. „Revolver (gut)“, bei Kleidung mit Stoff), Wert der englische Name des Defs mit großem Anfangsbuchstaben (ohne Qualität und Stoff). Erfasst: Waffen, Kleidung, Merkmale (`TraitDegreeData.untranslatedLabel`, sonst Def), Gesundheit, Xenotyp, Fertigkeiten; in `colony.json` Erzähler, Schwierigkeit, Biom, Tierarten, Training, Gesundheit der Tiere. Englische Namen aus `LanguageDatabase.activeLanguage.defInjections` (nur `<defName>.label`), einmal je Spielstart gelesen.
 Beispieldaten (`docs/kartei-beispiel/`, Website `beispiel/`) wachsen mit jedem Schritt mit. Jeder Schritt einzeln testbar und im Stream abnehmbar.
 
 ## Offen
