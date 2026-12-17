@@ -47,6 +47,16 @@
 | Flüstern | späteres Ziel |
 | Anleitung/Preisliste | wird angepinnt bzw. von Hand gepostet, kein Befehl dafür |
 
+## Entschieden (Nutzer, 17.12.2026, Stream-Kartei)
+| Frage | Entscheidung |
+|---|---|
+| Regelwerk | auch auf der Seite der Personalakten direkt verlinkt (`StreamKartei` PR #25) |
+| Killcount | „Bodycount“: Rangliste nach Kills, umschaltbar Menschen/Tiere, je Zeile passender Totenkopf und Zahl (`StreamKartei` PR #25); später Befehl für den Streamer, meiste Kills insgesamt und im Stream, Belohnung per Abstimmung (#58) |
+| `!privat` nach Übernahme eines Pawns | Pawn heißt „Schlaumeier“ (#57) |
+| Vorräte auf der Website | Summen je Sorte reichen |
+| Verwandte außerhalb der Kolonie im Stammbaum | mit Namen |
+| Weitere Unterseiten | soziales Geflecht, Vorräte, Tiere mit Stammbaum, Wiki-Links: Formatvorschlag in Spec `kartei.md`, Abschnitt „Erweiterung“ |
+
 ## Noch zu entscheiden
 | # | Frage | Vorschlag | Betrifft |
 |---|---|---|---|

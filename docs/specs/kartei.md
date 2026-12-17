@@ -97,7 +97,99 @@ Nach der Server-Spec (Stufe 2, `d3a4ccc`):
 - Ob und wann der Server bei GitHub veröffentlicht hat, steht nicht in der Antwort, sondern im Serverlog und in `kartei show`.
 - Test-Attrappe `tools/attrappe-server.mjs`: prüft dieselben Pflichtfelder, 413, 415, antwortet `scheduled`/`unchanged`; `POST /attrappe/kartei {mode}` stellt `disabled`, `not_configured`, `missing` (404) oder `error` (500) ein. Maßgeblich ist der echte Server.
 
+## Erweiterung: Geflecht, Vorräte, Tiere, Wiki (Vorschlag)
+**Status:** Vorschlag vom 17.12.2026, noch nicht umgesetzt. Wünsche des Nutzers vom 17.12.2026 für die Website: Unterseiten für das soziale Geflecht der Kolonie (wer ist mit wem befreundet, verfeindet, verwandt, verliebt, verheiratet), die Vorräte und die Tiere (mit Stammbaum, soweit das Spiel ihn kennt), dazu Links ins englische RimWorld-Wiki. Datenschutzteil aus #57.
+
+**Server:** Keine Änderung nötig. Alle Felder sind neu und rückwärtskompatibel (`schemaVersion` bleibt 1). Der Server reicht unbekannte Felder unverändert durch und blendet weiter nur ganze Einträge von `!privat`-Figuren aus (Server-Spec `stream-kartei.md`, Abschnitt „Veröffentlichen“).
+
+**Schon erledigt, ohne neue Felder:** Der Killcount steht als „Bodycount“ auf der Website (Rangliste nach `killsHumanlike` bzw. `killsAnimals`, `StreamKartei` PR #25). Eine Liste mit Namen der Getöteten führt das Spiel nicht; sie ist nicht Teil dieses Vorschlags. Befehl für den Streamer: #58.
+
+### Kennungen statt Namen (#57)
+- Jede Figur in `colonists` und `deceased` bekommt `id`: neutrale Kennung aus der `thingIDNumber` des Spiels, z. B. `"p8812"`. Sie bleibt im Spielstand gleich und sagt nichts über Zuschauer.
+- **Auf der Seite stehen weiter überall die Namen.** Die Kennung ist nur die Zuordnung in den Daten, Besucher sehen sie nie.
+- **Verweise auf Figuren laufen nur über Kennungen.** Die Website setzt den Namen aus `colonists`/`deceased` ein. Fehlt die Figur dort, weil der Server sie wegen `!privat` ausgeblendet hat, zeigt die Website die Verbindung nicht. So steht ein ausgeblendeter Name nirgends.
+- `relations[]` bekommt `otherId`. `other` (Name) entfällt für Figuren der Kolonie. Reihenfolge: zuerst liest die Website `otherId` (und fällt auf `other` zurück), dann sendet die Mod `other` nicht mehr.
+- Sofort, unabhängig vom Rest: Die Mod lässt Beziehungen zu den ihr bekannten `!privat`-Figuren weg. Wer `!privat` nach der Übernahme einschaltet, dessen Pawn heißt künftig „Schlaumeier“ (Nutzer, 17.12.2026, #57).
+
+### Soziales Geflecht (`pawns.json`, Unterseite)
+Je Figur eine Liste `social` mit allen anderen Figuren aus `colonists` und `deceased`, zu denen es eine Beziehung oder eine nennenswerte Meinung gibt:
+```json
+"id": "p8812",
+"social": [
+  { "otherId": "p9031", "opinion": 45,
+    "relations": [ { "def": "Spouse", "label": "Ehemann" } ] },
+  { "otherId": "p9102", "opinion": -32, "relations": [] }
+],
+"familyOutside": [ { "ref": "x1", "name": "Hilde", "def": "Parent", "label": "Mutter", "dead": true } ]
+```
+- `opinion`: Meinung dieser Figur über die andere (`OpinionOf`), ganze Zahl von −100 bis 100. Gerichtet: A über B kann anders sein als B über A. `null` bei Verstorbenen (keine Meinung mehr).
+- `relations`: alle direkten und abgeleiteten Beziehungen zur anderen Figur, nicht nur die wichtigste. `def` ist der Name im Spiel (`PawnRelationDef.defName`: `Spouse`, `Fiance`, `Lover`, `ExLover`, `ExSpouse`, `Parent`, `Child`, `Sibling`, `HalfSibling`, `Grandparent`, `Cousin`, …), `label` die deutsche Bezeichnung aus Sicht dieser Figur.
+- **Befreundet und verfeindet** sind im Spiel keine Beziehungen, sondern Meinungen über einer Grenze. Die Mod schickt die Grenzen mit: `"socialThresholds": { "friend": 20, "rival": -20 }` oben in `pawns.json` (`Pawn_RelationsTracker.FriendOpinionThreshold`/`RivalOpinionThreshold`). Die Website leitet daraus „Freund“ und „Rivale“ ab wie der Reiter „Sozial“ im Spiel.
+- Aufgenommen wird eine andere Figur, wenn es eine Beziehung gibt oder die Meinung mindestens so weit von 0 entfernt ist wie die halbe Grenze (also ab ±10). Sonst würde die Liste bei 20 Kolonisten unnötig lang.
+- `familyOutside`: Verwandte außerhalb der Kolonie (Eltern, Geschwister, Kinder, …) **mit Namen** (Nutzer, 17.12.2026). `ref` ist eine Kennung, die in diesem Stand dieselbe Person bezeichnet. So kann die Website im Stammbaum zeigen, dass zwei Kolonisten dieselbe Mutter haben. `dead`: verstorben oder nicht. `name` ist `null`, wenn die Figur einem Zuschauer zugeordnet ist, den die Mod als `!privat` kennt (wie bei den Einträgen selbst).
+
+### Vorräte (`colony.json`, Unterseite)
+Summen je Sorte reichen (Nutzer, 17.12.2026):
+```json
+"supplies": {
+  "nutrition": 312.5,
+  "groups": [
+    { "key": "food", "label": "Nahrung", "count": 523, "value": 1640 },
+    { "key": "meals", "label": "Mahlzeiten", "count": 41, "value": 820 },
+    { "key": "medicine", "label": "Medizin", "count": 34, "value": 1020 },
+    { "key": "drugs", "label": "Drogen", "count": 12, "value": 300 },
+    { "key": "weapons", "label": "Waffen", "count": 9, "value": 2100 },
+    { "key": "apparel", "label": "Kleidung", "count": 27, "value": 1450 },
+    { "key": "resources", "label": "Rohstoffe", "count": 4120, "value": 5300 },
+    { "key": "silver", "label": "Silber", "count": 830, "value": 830 }
+  ]
+}
+```
+- Gezählt wird, was auf der Heimatkarte (wie die übrigen Werte) in Lagerzonen und Regalen liegt (`IsInAnyStorage`), nicht was Kolonisten tragen oder was herumliegt.
+- Zuordnung über die Kategorien des Spiels (`ThingCategoryDefOf`): `Foods` ohne Mahlzeiten → `food`, Mahlzeiten → `meals`, `Medicine`, `Drugs`, `Weapons`, `Apparel`, `ResourcesRaw` und `Manufactured` → `resources`, Silber eigens. Was in keine Gruppe passt, fehlt. `label` deutsch aus dem Spiel, `key` fest für die Website.
+- `count`: Stückzahl, `value`: Marktwert in Silber (gerundet). `nutrition`: Nährwert aller essbaren Vorräte für Menschen (`ResourceCounter.TotalHumanEdibleNutrition`); 1,6 entspricht etwa einem Tagesbedarf eines Erwachsenen [im Spiel zu prüfen, Website nennt die Tage nur als ungefähr].
+
+### Tiere (`colony.json`, Unterseite)
+Die Zahl `animals` bleibt. Neu die Liste `colonyAnimals`, Tiere der Spielerfraktion auf allen Karten und in Karawanen, sortiert nach Art und Name:
+```json
+"colonyAnimals": [
+  { "id": "a4410", "name": "Flocke", "species": "Husky", "genderLabel": "Weiblich",
+    "ageBiological": 4, "lifeStage": "Erwachsen", "trainings": ["Gehorsam", "Freilauf"],
+    "bondedWithId": "p8812", "motherId": "a3977", "fatherId": null,
+    "health": [ { "label": "Narbe", "part": "Linkes Vorderbein" } ] }
+],
+"colonyAnimalsDeceased": [ { "id": "a3977", "name": "Bello", "species": "Husky" } ]
+```
+- **Stammbaum:** Das Spiel speichert bei Tieren die Eltern (`PawnRelationDefOf.Parent`), wenn sie in der Kolonie geboren oder geschlüpft sind. Bei gekauften, gezähmten oder geschenkten Tieren sind die Eltern unbekannt (`null`). `motherId`/`fatherId` verweisen auf `colonyAnimals` oder `colonyAnimalsDeceased`; steht die Kennung in keiner der Listen (verkauft, weggelaufen, nie bekannt), zeigt die Website „nicht mehr in der Kolonie“.
+- `colonyAnimalsDeceased`: verstorbene Tiere der Kolonie, die das Spiel noch kennt und die Eltern eines lebenden Tieres sind, nur Kennung, Name, Art. [im Spiel zu prüfen, ob tote Eltern über die Beziehung erreichbar bleiben]
+- `bondedWithId`: Bindung an eine Figur (`PawnRelationDefOf.Bond`), Kennung aus `pawns.json`. Fehlt die Figur dort, zeigt die Website keine Bindung.
+- `name`: `null` bei Tieren ohne Namen (oft Hühner, Ratten). Die Website fasst unbenannte Tiere je Art zusammen.
+- Höchstens 300 Einträge; bei mehr Tieren die benannten und die mit Bindung zuerst, `colonyAnimalsTruncated: true`.
+
+### Wiki-Links
+Die Website verlinkt Begriffe ins englische RimWorld-Wiki (`rimworldwiki.com`). Dafür braucht sie den englischen Namen; das Spiel läuft auf Deutsch.
+```json
+"wiki": { "Revolver": "Revolver", "Pest": "Plague", "Fleißig": "Industrious", "Husky": "Husky" }
+```
+- Ein Wörterbuch deutsch → englisch oben in `pawns.json` und in `colony.json`, jeweils nur für die Begriffe, die in der Datei vorkommen: Waffen, Kleidung, Merkmale, Gesundheit, Xenotyp, Tierarten, Biom, Erzähler, Schwierigkeit, Fertigkeiten.
+- **Quelle des englischen Namens:** Die deutsche Übersetzung ersetzt beim Laden die englischen Texte der Defs. Das Spiel merkt sich den ersetzten Text in `DefInjectionPackage.DefInjection.replacedString` (Schlüssel z. B. `Gun_Revolver.label`), erreichbar über `LanguageDatabase.activeLanguage`. Merkmalsstufen und Krankheitsstufen haben eigene Felder `untranslatedLabel` (`TraitDegreeData`, `HediffStage`). Geprüft: Die Felder gibt es in der Referenz-DLL 1.6.4871. [im Spiel zu prüfen: ob sie im deutschen Spiel gefüllt sind]. Bei englischer Spielsprache ist der Name selbst der englische.
+- Begriffe ohne englischen Namen fehlen im Wörterbuch; die Website verlinkt sie nicht.
+- **Link der Website:** `https://rimworldwiki.com/index.php?title=Special:Search&go=Go&search=<englisch>`. Gibt es eine Seite mit genau dem Namen, springt das Wiki direkt dorthin, sonst zeigt es Suchergebnisse. So braucht weder Mod noch Website eine Liste der Wiki-Seiten. Die Website lädt nichts vom Wiki, sie setzt nur Links (`rel="noopener noreferrer"`).
+- Website-Issue: `BombingFritz/StreamKartei#19`.
+
+### Größe
+Grobe Schätzung bei 20 Kolonisten: `social` etwa 20 × 15 × 80 Byte = 24 KB, `wiki` etwa 8 KB. `pawns.json` dann etwa 60 bis 100 KB. `colony.json` mit 100 Tieren etwa 25 KB. Beides bleibt unter der Grenze von 256 KB für den ganzen Körper; die Prüfung vor dem Senden (`KarteiValidation`) gilt weiter.
+
+### Reihenfolge der Umsetzung
+1. Mod: `id`, `otherId`, Beziehungen zu bekannten `!privat`-Figuren weglassen (#57). Website: `otherId` lesen.
+2. Mod: `social`, `socialThresholds`, `familyOutside`. Website: Unterseite Geflecht.
+3. Mod: `supplies`. Website: Unterseite Vorräte.
+4. Mod: `colonyAnimals`. Website: Unterseite Tiere.
+5. Mod: `wiki`, nach Prüfung im Spiel. Website: Links.
+Beispieldaten (`docs/kartei-beispiel/`, Website `beispiel/`) wachsen mit jedem Schritt mit. Jeder Schritt einzeln testbar und im Stream abnehmbar.
+
 ## Offen
 - [UNGEKLÄRT] Todesdatum der Verstorbenen.
+- Erweiterung (Geflecht, Vorräte, Tiere, Wiki): Vorschlag oben, Zustimmung des Nutzers zum Format offen.
 - Website: `BombingFritz/StreamKartei` (eigenes Repository, RimWorld-Seite seit dessen PR #16), https://bombingfritz.github.io/StreamKartei/rimworld/. Die Kachel auf der Startseite erscheint erst mit dem ersten veröffentlichten RimWorld-Stand (Eintrag in `index.json`).
 - Reale Abnahme: Teil 1 off stream am 02.12.2026 bestanden (Server-Issue #98). Offen: Serverneustart mit `hello`, `!privat` mit einem Zuschauer-Pawn, Beobachtung im Stream.
