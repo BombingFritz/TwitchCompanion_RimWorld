@@ -124,18 +124,20 @@ namespace TwitchCompanion.RimWorld
             foreach (Pawn p in PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_FreeColonists.OrderBy(x => x.Name?.ToStringShort))
             {
                 KarteiPawn kp = FromPawn(p, links);
-                if (kp == null || (kp.LinkedUserId != null && privateIds.Contains(kp.LinkedUserId))) continue; // !privat: nie auf die Seite
-                s.Colonists.Add(kp);
+                if (kp != null) s.Colonists.Add(kp);
             }
             foreach (Pawn p in DeadColonists().OrderBy(x => x.Name?.ToStringShort))
             {
                 KarteiPawn kp = FromPawn(p, links);
-                if (kp == null || (kp.LinkedUserId != null && privateIds.Contains(kp.LinkedUserId))) continue;
-                s.Deceased.Add(kp);
+                if (kp != null) s.Deceased.Add(kp);
             }
+            s.ApplyPrivacy(privateIds); // !privat: nie auf die Seite, auch nicht in Beziehungen anderer (#57)
             s.Colony = ColonyStats(s);
             return s;
         }
+
+        /// <summary>Neutrale Kennung einer Figur für die Kartei (#57), gleichbleibend im Spielstand.</summary>
+        private static string KarteiId(Pawn p) => "p" + p.thingIDNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         private static IEnumerable<Pawn> DeadColonists() =>
             PawnsFinder.AllMapsWorldAndTemporary_AliveOrDead
@@ -148,6 +150,7 @@ namespace TwitchCompanion.RimWorld
             {
                 var kp = new KarteiPawn
                 {
+                    Id = KarteiId(p),
                     Name = p.Name.ToStringShort, // Spitzname = Hauptname im Spiel, bei Zuschauer-Figuren der Twitch-Name (Nutzer, 24.11.2026)
                     GenderLabel = p.gender.GetLabel().CapitalizeFirst(),
                     AgeBiological = p.ageTracker?.AgeBiologicalYears,
@@ -182,7 +185,7 @@ namespace TwitchCompanion.RimWorld
                     foreach (Pawn other in p.relations.RelatedPawns.Where(o => o != null && o.Faction == Faction.OfPlayer && o.RaceProps?.Humanlike == true).Distinct())
                     {
                         PawnRelationDef rel = p.GetMostImportantRelation(other);
-                        if (rel != null) kp.Relations.Add(new KarteiRelation { Label = rel.GetGenderSpecificLabelCap(other), Other = other.Name?.ToStringShort });
+                        if (rel != null) kp.Relations.Add(new KarteiRelation { Label = rel.GetGenderSpecificLabelCap(other), OtherId = KarteiId(other) });
                     }
                 if (p.records != null)
                 {

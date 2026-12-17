@@ -21,7 +21,7 @@ namespace TwitchCompanion.RimWorld.Core
             var s = new KarteiSnapshot { GameVersion = "1.6.4871 rev591", GeneratedAtUtc = GeneratedAtUtc };
             s.Colonists.Add(new KarteiPawn
             {
-                Name = "Spargelkönig", NameFirst = "Herbert", NameNick = "Spargelkönig", NameLast = "Kranich",
+                Id = "p101", Name = "Spargelkönig", NameFirst = "Herbert", NameNick = "Spargelkönig", NameLast = "Kranich",
                 Title = "Feldarbeiter", GenderLabel = "Männlich", AgeBiological = 42, AgeChronological = 117, Xenotype = "Baseliner",
                 StatusLabel = "in der Kolonie", Mood = 71,
                 Childhood = new KarteiStory { Title = "Bauernkind", Description = "Herbert wuchs auf einer kleinen Farm auf und lernte früh, mit Saatgut und Wetter umzugehen." },
@@ -31,12 +31,12 @@ namespace TwitchCompanion.RimWorld.Core
                     S("Tiere", 6), S("Handwerk", 2), S("Kunst", 0), S("Medizin", 3), S("Sozial", 5), S("Intellektuell", 1)),
                 Health = new List<KarteiCondition> { new KarteiCondition { Label = "Narbe (Schnitt)", Part = "Linke Hand" } },
                 Weapon = "Ikwa (gut)", Apparel = new List<string> { "Hemd aus Baumwolle", "Hose aus Baumwolle", "Cowboyhut" },
-                Relations = new List<KarteiRelation> { new KarteiRelation { Label = "Ehefrau", Other = "Möhrchen" } },
+                Relations = new List<KarteiRelation> { new KarteiRelation { Label = "Ehefrau", OtherId = "p102" } },
                 KillsHumanlike = 3, KillsAnimals = 11, DaysAsColonist = 37.2, ViewerLinked = true, LinkedUserId = "1000001",
             });
             s.Colonists.Add(new KarteiPawn
             {
-                Name = "Möhrchen", NameFirst = "Mira", NameNick = "Möhrchen", NameLast = "Kranich",
+                Id = "p102", Name = "Möhrchen", NameFirst = "Mira", NameNick = "Möhrchen", NameLast = "Kranich",
                 Title = "Ärztin", GenderLabel = "Weiblich", AgeBiological = 38, AgeChronological = 38, Xenotype = "Baseliner",
                 StatusLabel = "in der Kolonie", Mood = 58,
                 Childhood = new KarteiStory { Title = "Krankenhaushelferin", Description = "Mira verbrachte ihre Kindheit zwischen Betten und Verbänden." },
@@ -45,12 +45,12 @@ namespace TwitchCompanion.RimWorld.Core
                 Skills = Skills(S("Schießen", 2), S("Nahkampf", 1), S("Bauen", 3), S("Bergbau", 1), S("Kochen", 5), S("Pflanzen", 4),
                     S("Tiere", 3), S("Handwerk", 4), S("Kunst", 2), S("Medizin", 12, "Leidenschaft"), S("Sozial", 8, "Interesse"), S("Intellektuell", 9, "Interesse")),
                 Weapon = null, Apparel = new List<string> { "Kittel", "Hose aus Baumwolle" },
-                Relations = new List<KarteiRelation> { new KarteiRelation { Label = "Ehemann", Other = "Spargelkönig" } },
+                Relations = new List<KarteiRelation> { new KarteiRelation { Label = "Ehemann", OtherId = "p101" } },
                 KillsHumanlike = 0, KillsAnimals = 1, DaysAsColonist = 37.2, ViewerLinked = true, LinkedUserId = "1000002",
             });
             s.Colonists.Add(new KarteiPawn
             {
-                Name = "Dulli", NameFirst = "Dieter", NameNick = "Dulli", NameLast = "Wendt",
+                Id = "p103", Name = "Dulli", NameFirst = "Dieter", NameNick = "Dulli", NameLast = "Wendt",
                 Title = "Tagelöhner", GenderLabel = "Männlich", AgeBiological = 27, AgeChronological = 27, Xenotype = "Baseliner",
                 StatusLabel = "in der Kolonie", Mood = 44,
                 Childhood = new KarteiStory { Title = "Straßenkind", Description = "Dieter lernte auf der Straße, schnell zu laufen." },
@@ -64,7 +64,7 @@ namespace TwitchCompanion.RimWorld.Core
             });
             s.Colonists.Add(new KarteiPawn
             {
-                Name = "Kanzlerin", NameFirst = "Klara", NameNick = "Kanzlerin", NameLast = "Bohne",
+                Id = "p104", Name = "Kanzlerin", NameFirst = "Klara", NameNick = "Kanzlerin", NameLast = "Bohne",
                 Title = "Diplomatin", GenderLabel = "Weiblich", AgeBiological = 55, AgeChronological = 55, Xenotype = "Baseliner",
                 StatusLabel = "mit einer Karawane unterwegs", Mood = 82,
                 Childhood = new KarteiStory { Title = "Adelstochter", Description = "Klara wuchs mit Etikette und Tischmanieren auf." },
@@ -77,7 +77,7 @@ namespace TwitchCompanion.RimWorld.Core
             });
             s.Deceased.Add(new KarteiPawn
             {
-                Name = "Rübe", NameFirst = "Rudi", NameNick = "Rübe", NameLast = "Haller",
+                Id = "p105", Name = "Rübe", NameFirst = "Rudi", NameNick = "Rübe", NameLast = "Haller",
                 Title = "Jäger", GenderLabel = "Männlich", AgeBiological = 33, AgeChronological = 33, Xenotype = "Baseliner",
                 StatusLabel = "verstorben", Mood = null,
                 Childhood = new KarteiStory { Title = "Waldkind", Description = "Rudi kannte jeden Pfad im Wald." },

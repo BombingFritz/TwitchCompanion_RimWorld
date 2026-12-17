@@ -34,7 +34,7 @@ Alle Zeitpunkte ISO, Zahlen ohne Einheit. Texte kommen aus dem Spiel (in der Spi
 {
   "schemaVersion": 1, "game": "rimworld", "gameVersion": "1.6.4871 rev591", "generatedAt": "…",
   "colonists": [ {
-    "name": "Kiwi", "nameFirst": "Karla", "nameNick": "Kiwi", "nameLast": "Weber",
+    "id": "p8812", "name": "Kiwi", "nameFirst": "Karla", "nameNick": "Kiwi", "nameLast": "Weber",
     "title": "Gärtnerin", "genderLabel": "Weiblich", "ageBiological": 31, "ageChronological": 95, "xenotype": "Baseliner",
     "statusLabel": "in der Kolonie", "mood": 64,
     "childhood": { "title": "Bauernkind", "description": "…" }, "adulthood": null,
@@ -42,7 +42,7 @@ Alle Zeitpunkte ISO, Zahlen ohne Einheit. Texte kommen aus dem Spiel (in der Spi
     "skills": [ { "name": "Pflanzen", "level": 9, "passion": "Leidenschaft", "disabled": false } ],
     "health": [ { "label": "Narbe", "part": "Linker Arm" } ],
     "weapon": "Revolver", "apparel": ["Hemd"],
-    "relations": [ { "label": "Schwester", "other": "Rolf" } ],
+    "relations": [ { "label": "Schwester", "otherId": "p9031" } ],
     "killsHumanlike": 2, "killsAnimals": 5, "daysAsColonist": 12.3,
     "viewerLinked": true, "diedLabel": null
   } ],
@@ -55,7 +55,8 @@ Alle Zeitpunkte ISO, Zahlen ohne Einheit. Texte kommen aus dem Spiel (in der Spi
 - `skills.passion`: „keine“, „Interesse“, „Leidenschaft“; `disabled`: Fertigkeit ist für die Figur gesperrt.
 - `health`: nur sichtbare Einträge (Verletzungen, Krankheiten, Implantate), mit Körperteil.
 - `mood`: Stimmung in Prozent; `null` bei Verstorbenen.
-- `relations`: nur zu anderen Menschen der Kolonie, wichtigste Beziehung je Person.
+- `id`: neutrale Kennung der Figur („p“ + `thingIDNumber` des Spiels), gleichbleibend im Spielstand, ohne Bezug zum Zuschauer (seit #57).
+- `relations`: nur zu anderen Figuren aus `colonists` und `deceased`, wichtigste Beziehung je Person. `otherId` verweist auf deren `id`; die Website setzt den Namen ein und zeigt die Beziehung nicht, wenn die Figur fehlt (etwa wegen `!privat`). Bis #57 stand hier der Name als `other`; die Mod sendet `other` nicht mehr.
 - `viewerLinked`: Die Figur gehört einem Zuschauer, ohne zu sagen, welchem.
 - An den Server zusätzlich `linkedUserId` (Twitch-ID, nur Ziffern, nur lokal, siehe oben), bei Kolonisten und Verstorbenen. Figuren ohne Twitch-ID aus Ziffern (andere Plattform, unbekannt) bekommen keins.
 
@@ -181,7 +182,7 @@ Die Website verlinkt Begriffe ins englische RimWorld-Wiki (`rimworldwiki.com`). 
 Grobe Schätzung bei 20 Kolonisten: `social` etwa 20 × 15 × 80 Byte = 24 KB, `wiki` etwa 8 KB. `pawns.json` dann etwa 60 bis 100 KB. `colony.json` mit 100 Tieren etwa 25 KB. Beides bleibt unter der Grenze von 256 KB für den ganzen Körper; die Prüfung vor dem Senden (`KarteiValidation`) gilt weiter.
 
 ### Reihenfolge der Umsetzung
-1. Mod: `id`, `otherId`, Beziehungen zu bekannten `!privat`-Figuren weglassen (#57). Website: `otherId` lesen.
+1. Mod: `id`, `otherId`, Beziehungen zu bekannten `!privat`-Figuren weglassen (#57). Website: `otherId` lesen. **Umgesetzt** (Mod: Branch `kartei-kennungen`; Website: `StreamKartei`, Branch `claude/kind-euler-exkfx7`). Die Website muss vor der Mod live sein.
 2. Mod: `social`, `socialThresholds`, `familyOutside`. Website: Unterseite Geflecht.
 3. Mod: `supplies`. Website: Unterseite Vorräte.
 4. Mod: `colonyAnimals`. Website: Unterseite Tiere.

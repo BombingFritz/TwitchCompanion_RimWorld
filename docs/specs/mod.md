@@ -61,6 +61,7 @@ Was die Mod vom Server braucht, ist als Serveranforderung angelegt (Server-Issue
 - Die Liste aktiver Chatter des Servers enthält keine `!privat`-Zuschauer.
 - Später (Nutzer, 30.11.2026, #39): Der Hinweis soll geflüstert werden statt offen im Chat; blockiert durch Server-Issue #137. Bis dahin bleibt es wie oben, weil das am wenigsten Konflikte verursacht.
 - Stream-Kartei: Figuren von `!privat`-Zuschauern blendet der Server über die Twitch-ID aus, **nicht** nach Name (Nutzer, 30.11.2026: Wer einen Pawn übernimmt, will angezeigt werden).
+- Stream-Kartei, Beziehungen (#57): Beziehungen verweisen nur über Kennungen (`otherId`) auf andere Figuren. Die Mod entfernt Figuren der ihr bekannten `!privat`-Zuschauer und alle Beziehungen auf Figuren, die nicht im Stand stehen (`KarteiSnapshot.ApplyPrivacy`). Blendet der Server später eine Figur aus, zeigt die Website die Beziehung darauf nicht. Offen: Umbenennen in „Schlaumeier“, wenn jemand `!privat` erst nach der Übernahme einschaltet (Nutzer, 17.12.2026, #57).
 - Rückwirkend (Vorschlag, OFFEN.md #11): Erfährt die Mod vom Server, dass jemand `!privat` gewählt hat, entfernt sie dessen Eintrag in RICS und benennt einen zugeordneten Kolonisten um. Nicht in 0.1. [UNGEKLÄRT] welche RICS-Funktion einen Zuschauer sauber entfernt.
 
 ### Einstiegspunkte und Patches (Stufe 1)

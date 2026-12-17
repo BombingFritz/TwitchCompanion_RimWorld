@@ -6,6 +6,7 @@
     "generatedAt": "2026-11-24T20:30:00.000Z",
     "colonists": [
       {
+        "id": "p101",
         "name": "Spargelkönig",
         "nameFirst": "Herbert",
         "nameNick": "Spargelkönig",
@@ -118,7 +119,7 @@
         "relations": [
           {
             "label": "Ehefrau",
-            "other": "Möhrchen"
+            "otherId": "p102"
           }
         ],
         "killsHumanlike": 3,
@@ -129,6 +130,7 @@
         "linkedUserId": "1000001"
       },
       {
+        "id": "p102",
         "name": "Möhrchen",
         "nameFirst": "Mira",
         "nameNick": "Möhrchen",
@@ -235,7 +237,7 @@
         "relations": [
           {
             "label": "Ehemann",
-            "other": "Spargelkönig"
+            "otherId": "p101"
           }
         ],
         "killsHumanlike": 0,
@@ -246,6 +248,7 @@
         "linkedUserId": "1000002"
       },
       {
+        "id": "p103",
         "name": "Dulli",
         "nameFirst": "Dieter",
         "nameNick": "Dulli",
@@ -357,6 +360,7 @@
         "diedLabel": null
       },
       {
+        "id": "p104",
         "name": "Kanzlerin",
         "nameFirst": "Klara",
         "nameNick": "Kanzlerin",
@@ -470,6 +474,7 @@
     ],
     "deceased": [
       {
+        "id": "p105",
         "name": "Rübe",
         "nameFirst": "Rudi",
         "nameNick": "Rübe",

@@ -3,6 +3,8 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Geändert (Stream-Kartei, #57)
+- Jede Figur hat in der Kartei eine neutrale Kennung `id`; Beziehungen verweisen mit `otherId` darauf statt mit dem Namen (`other` entfällt). So steht der Name einer Figur, die wegen `!privat` ausgeblendet ist, nicht mehr in den Beziehungen anderer Kolonisten. Beziehungen zu den der Mod bekannten `!privat`-Figuren und zu Figuren außerhalb des Stands fallen weg. **Erst nach dem Website-Update einspielen**, sonst fehlen dort die Beziehungen.
 ### Behoben (Stream vom 16.12.2026, RimWorld 1.7, RICS 1.58)
 - Nach Käufen fehlten die Meldung im Spiel und der Kontostand, auch der Hinweis „zu wenig Pfennig“; ebenso bei Gruß, Dulli-Trupp, Killerkaninchen und Lösegeld. Ursache: RICS 1.58 hat die Methode für das Karma-Gesicht geändert. Die Mod passt sich jetzt an die RICS-Version an. Fehlt das Guthaben einmal, kommt die Meldung trotzdem.
 - Ein Twitch-Raid fiel ohne Hinweis aus, weil RICS mindestens 7 Mitmacher verlangt („Minimum raiders to trigger raid“) und nur 5 dabei waren. Die Mod nennt die Mindestzahl jetzt beim Öffnen des Beitrittsfensters, meldet einen verworfenen Raid im Spiel (neuer Patch P17) und warnt im Log und in den Einstellungen. Empfehlung: in RICS auf 1 stellen; die Stärke begrenzt die Mod ohnehin.
