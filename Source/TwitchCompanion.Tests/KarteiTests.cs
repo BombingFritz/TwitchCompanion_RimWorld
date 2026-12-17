@@ -16,17 +16,17 @@ namespace TwitchCompanion.RimWorld.Tests
             var s = new KarteiSnapshot { GameVersion = "1.6.4871", GeneratedAtUtc = at };
             s.Colonists.Add(new KarteiPawn
             {
-                Name = "Kiwi", NameFirst = "Karla", NameNick = "Kiwi", NameLast = "Weber", Title = "Gärtnerin", GenderLabel = "Weiblich",
+                Id = "p1", Name = "Kiwi", NameFirst = "Karla", NameNick = "Kiwi", NameLast = "Weber", Title = "Gärtnerin", GenderLabel = "Weiblich",
                 AgeBiological = 31, AgeChronological = 95, Xenotype = "Baseliner", StatusLabel = "in der Kolonie", Mood = 64,
                 Childhood = new KarteiStory { Title = "Bauernkind", Description = "Zeile 1\nZeile \"2\"" },
                 Traits = new List<string> { "Fleißig" },
                 Skills = new List<KarteiSkill> { new KarteiSkill { Name = "Pflanzen", Level = 9, Passion = "Leidenschaft" } },
                 Health = new List<KarteiCondition> { new KarteiCondition { Label = "Narbe", Part = "Linker Arm" } },
                 Weapon = "Revolver", Apparel = new List<string> { "Hemd" },
-                Relations = new List<KarteiRelation> { new KarteiRelation { Label = "Schwester", Other = "Rolf" } },
+                Relations = new List<KarteiRelation> { new KarteiRelation { Label = "Schwester", OtherId = "p2" } },
                 KillsHumanlike = 2, KillsAnimals = 5, DaysAsColonist = 12.345, ViewerLinked = true, LinkedUserId = "12345",
             });
-            s.Deceased.Add(new KarteiPawn { Name = "Rolf", StatusLabel = "verstorben", DiedLabel = "5. Frühsommer 5501" });
+            s.Deceased.Add(new KarteiPawn { Id = "p2", Name = "Rolf", StatusLabel = "verstorben", DiedLabel = "5. Frühsommer 5501" });
             s.Colony = new KarteiColony
             {
                 ColonyName = "Spargelhof", FactionName = "Neue Siedler", DateLabel = "7. Aprimay 5501", DaysPassed = 37,
@@ -54,6 +54,46 @@ namespace TwitchCompanion.RimWorld.Tests
             Assert.True(Json.GetBool(kiwi, "viewerLinked"));
             Assert.Single(Json.GetArray(o, "deceased"));
             Assert.Null(Json.GetArray(o, "fallen"));
+        }
+
+        [Fact]
+        public void BeziehungenNurUeberKennungen()
+        {
+            var o = Json.TryParseObject(KarteiJson.Pawns(Sample(T0), forServer: false));
+            var kiwi = (Dictionary<string, object>)Json.GetArray(o, "colonists")[0];
+            Assert.Equal("p1", Json.GetString(kiwi, "id"));
+            var rel = (Dictionary<string, object>)Json.GetArray(kiwi, "relations")[0];
+            Assert.Equal("p2", Json.GetString(rel, "otherId"));
+            Assert.False(rel.ContainsKey("other"));
+        }
+
+        [Fact]
+        public void PrivatFigurFehltAuchInBeziehungen()
+        {
+            // #57: Ehepaar, eine Figur !privat -> ihr Name steht nirgends, die Beziehung beim Partner fehlt.
+            var s = new KarteiSnapshot { GameVersion = "1.6", GeneratedAtUtc = T0 };
+            s.Colonists.Add(new KarteiPawn { Id = "p1", Name = "Anna", Relations = new List<KarteiRelation> { new KarteiRelation { Label = "Ehemann", OtherId = "p2" } } });
+            s.Colonists.Add(new KarteiPawn { Id = "p2", Name = "Geheimer Bert", LinkedUserId = "777", Relations = new List<KarteiRelation> { new KarteiRelation { Label = "Ehefrau", OtherId = "p1" } } });
+            s.ApplyPrivacy(new HashSet<string> { "777" });
+            Assert.Single(s.Colonists);
+            Assert.Empty(s.Colonists[0].Relations);
+            string json = KarteiJson.ServerBody(s);
+            Assert.DoesNotContain("Geheimer Bert", json);
+            Assert.DoesNotContain("p2", json);
+        }
+
+        [Fact]
+        public void BeziehungZuUnbekannterFigurFaellt()
+        {
+            var s = new KarteiSnapshot { GameVersion = "1.6", GeneratedAtUtc = T0 };
+            s.Colonists.Add(new KarteiPawn { Id = "p1", Name = "Anna", Relations = new List<KarteiRelation>
+            {
+                new KarteiRelation { Label = "Bruder", OtherId = "p9" }, null, new KarteiRelation { Label = "Ich", OtherId = "p1" },
+                new KarteiRelation { Label = "Ohne" }, new KarteiRelation { Label = "Tochter", OtherId = "p3" },
+            } });
+            s.Deceased.Add(new KarteiPawn { Id = "p3", Name = "Lena" });
+            s.ApplyPrivacy(null);
+            Assert.Equal(new[] { "p3" }, s.Colonists[0].Relations.Select(r => r.OtherId).ToArray());
         }
 
         [Fact]
@@ -367,5 +407,5 @@ namespace TwitchCompanion.RimWorld.Tests
             Assert.False(g.BuildNow);
             Assert.False(g.TryTake("a", false));
         }
-    }
+        }
 }

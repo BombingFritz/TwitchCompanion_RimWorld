@@ -35,12 +35,16 @@ namespace TwitchCompanion.RimWorld.Core
     public sealed class KarteiRelation
     {
         public string Label;
-        public string Other;
+        /// <summary>Kennung (<see cref="KarteiPawn.Id"/>) der anderen Figur. Keine Namen: Die Website setzt den Namen aus der
+        /// veröffentlichten Liste ein; fehlt die Figur dort (etwa wegen <c>!privat</c>), zeigt sie die Beziehung nicht (#57).</summary>
+        public string OtherId;
     }
 
     /// <summary>Personalakte einer Figur. Nur Spieldaten, keine Twitch-Daten (Server-Spec stream-kartei.md).</summary>
     public sealed class KarteiPawn
     {
+        /// <summary>Neutrale Kennung aus dem Spiel („p“ + <c>thingIDNumber</c>), ohne Bezug zum Zuschauer. Verweise auf Figuren laufen nur hierüber (#57).</summary>
+        public string Id;
         public string Name, NameFirst, NameNick, NameLast;
         public string Title;
         public string GenderLabel;
@@ -95,6 +99,20 @@ namespace TwitchCompanion.RimWorld.Core
         /// sonst zeigt die Website eine leere Kolonie (Stream vom 02.12.2026, Nutzer 11.12.2026).
         /// </summary>
         public bool IsEmpty => Colonists.Count == 0 && Deceased.Count == 0;
+
+        /// <summary>
+        /// Entfernt Figuren der bekannten <c>!privat</c>-Zuschauer und alle Beziehungen, deren andere Figur danach nicht in
+        /// <see cref="Colonists"/> oder <see cref="Deceased"/> steht (#57). So nennt der Stand keine Figur, die er nicht zeigt.
+        /// </summary>
+        public void ApplyPrivacy(ICollection<string> privateUserIds)
+        {
+            Predicate<KarteiPawn> hidden = p => p == null || (p.LinkedUserId != null && privateUserIds != null && privateUserIds.Contains(p.LinkedUserId));
+            Colonists.RemoveAll(hidden);
+            Deceased.RemoveAll(hidden);
+            var shown = new HashSet<string>(Colonists.Concat(Deceased).Where(p => p.Id != null).Select(p => p.Id));
+            foreach (KarteiPawn p in Colonists.Concat(Deceased))
+                p.Relations.RemoveAll(r => r == null || r.OtherId == null || r.OtherId == p.Id || !shown.Contains(r.OtherId));
+        }
     }
 
     /// <summary>JSON für den Server (Vorschlag) und Vergleich, ob sich etwas geändert hat.</summary>
@@ -140,7 +158,7 @@ namespace TwitchCompanion.RimWorld.Core
         private static void PawnObject(Writer w, KarteiPawn p, bool forServer)
         {
             w.Open();
-            w.Str("name", p.Name).Str("nameFirst", p.NameFirst).Str("nameNick", p.NameNick).Str("nameLast", p.NameLast)
+            w.Str("id", p.Id).Str("name", p.Name).Str("nameFirst", p.NameFirst).Str("nameNick", p.NameNick).Str("nameLast", p.NameLast)
              .Str("title", p.Title).Str("genderLabel", p.GenderLabel).NumOrNull("ageBiological", p.AgeBiological).NumOrNull("ageChronological", p.AgeChronological)
              .Str("xenotype", p.Xenotype).Str("statusLabel", p.StatusLabel).NumOrNull("mood", p.Mood);
             Story(w, "childhood", p.Childhood);
@@ -149,7 +167,7 @@ namespace TwitchCompanion.RimWorld.Core
             w.Arr("skills", p.Skills, k => { w.Open(); w.Str("name", k.Name).Num("level", k.Level).Str("passion", k.Passion).Bool("disabled", k.Disabled); w.CloseInner(); });
             w.Arr("health", p.Health, h => { w.Open(); w.Str("label", h.Label).Str("part", h.Part); w.CloseInner(); });
             w.Str("weapon", p.Weapon).StrArr("apparel", p.Apparel);
-            w.Arr("relations", p.Relations, r => { w.Open(); w.Str("label", r.Label).Str("other", r.Other); w.CloseInner(); });
+            w.Arr("relations", p.Relations, r => { w.Open(); w.Str("label", r.Label).Str("otherId", r.OtherId); w.CloseInner(); });
             w.Num("killsHumanlike", p.KillsHumanlike).Num("killsAnimals", p.KillsAnimals).Num("daysAsColonist", Math.Round(p.DaysAsColonist, 1))
              .Bool("viewerLinked", p.ViewerLinked).Str("diedLabel", p.DiedLabel);
             // Ohne Zuschauer kein Feld (nicht null): Der Server nimmt linkedUserId nur fehlend oder als Text aus Ziffern an.
