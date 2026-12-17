@@ -106,6 +106,7 @@ Nach der Server-Spec (Stufe 2, `d3a4ccc`):
 
 ### Kennungen statt Namen (#57)
 - Jede Figur in `colonists` und `deceased` bekommt `id`: neutrale Kennung aus der `thingIDNumber` des Spiels, z. B. `"p8812"`. Sie bleibt im Spielstand gleich und sagt nichts über Zuschauer.
+- **Auf der Seite stehen weiter überall die Namen.** Die Kennung ist nur die Zuordnung in den Daten, Besucher sehen sie nie.
 - **Verweise auf Figuren laufen nur über Kennungen.** Die Website setzt den Namen aus `colonists`/`deceased` ein. Fehlt die Figur dort, weil der Server sie wegen `!privat` ausgeblendet hat, zeigt die Website die Verbindung nicht. So steht ein ausgeblendeter Name nirgends.
 - `relations[]` bekommt `otherId`. `other` (Name) entfällt für Figuren der Kolonie. Reihenfolge: zuerst liest die Website `otherId` (und fällt auf `other` zurück), dann sendet die Mod `other` nicht mehr.
 - Sofort, unabhängig vom Rest: Die Mod lässt Beziehungen zu den ihr bekannten `!privat`-Figuren weg. Wer `!privat` nach der Übernahme einschaltet, dessen Pawn heißt künftig „Schlaumeier“ (Nutzer, 17.12.2026, #57).
