@@ -443,7 +443,11 @@ namespace TwitchCompanion.RimWorld.Tests
             var s = KarteiBeispiel.Snapshot();
             string lang = new string('x', 2000);
             for (int i = 0; i < 150; i++) s.Colonists.Add(new KarteiPawn { Name = "Figur " + i, Childhood = new KarteiStory { Title = "t", Description = lang } });
-            Assert.Equal("größer als 256 KB", KarteiValidation.Check(KarteiJson.ServerBody(s)));
+            string body = KarteiJson.ServerBody(s);
+            Assert.StartsWith("größer als 256 KB (", KarteiValidation.Check(body));
+            Assert.Null(KarteiValidation.Check(body, 1024)); // einstellbar (Server-Issue #217)
+            Assert.StartsWith("größer als 64 KB", KarteiValidation.Check(body, 1)); // nicht unter 64 KB
+            Assert.True(KarteiValidation.SizeKb(body) > 256);
         }
 
         [Theory]
