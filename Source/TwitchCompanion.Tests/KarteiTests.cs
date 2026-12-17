@@ -212,6 +212,32 @@ namespace TwitchCompanion.RimWorld.Tests
         }
 
         [Fact]
+        public void WikiWoerterbuchErsterEintragGiltEnglischGrossgeschrieben()
+        {
+            var w = new KarteiWiki();
+            w.Add("Revolver (gut)", "revolver");
+            w.Add("Revolver (gut)", "anders");
+            w.Add(" ", "leer");
+            w.Add("Ohne", null);
+            w.Add("Zu lang", new string('x', 81));
+            Assert.Equal(1, w.Count);
+            Assert.Equal("Revolver", w["Revolver (gut)"]);
+        }
+
+        [Fact]
+        public void WikiInBeidenDateien()
+        {
+            var s = Sample(T0);
+            s.Wiki.Add("Revolver", "revolver");
+            s.Colony.Wiki.Add("Husky", "husky");
+            var p = Json.TryParseObject(KarteiJson.Pawns(s, forServer: false));
+            Assert.Equal("Revolver", Json.GetString(Json.GetObject(p, "wiki"), "Revolver"));
+            var c = Json.TryParseObject(KarteiJson.Colony(s));
+            Assert.Equal("Husky", Json.GetString(Json.GetObject(c, "wiki"), "Husky"));
+            Assert.Empty(Json.GetObject(Json.TryParseObject(KarteiJson.Colony(Sample(T0))), "wiki"));
+        }
+
+        [Fact]
         public void TwitchIdNurFuerDenServer()
         {
             KarteiSnapshot s = Sample(T0);

@@ -185,8 +185,31 @@ namespace TwitchCompanion.RimWorld.Core
         }
     }
 
+    /// <summary>
+    /// Wörterbuch für Wiki-Links (Spec kartei.md, „Wiki-Links“): angezeigter Begriff (Spielsprache) → englischer Name,
+    /// mit dem die Website das englische RimWorld-Wiki durchsucht. Erster Eintrag je Begriff gilt.
+    /// </summary>
+    public sealed class KarteiWiki
+    {
+        private readonly List<KeyValuePair<string, string>> _entries = new List<KeyValuePair<string, string>>();
+        private readonly HashSet<string> _keys = new HashSet<string>();
+
+        public void Add(string shown, string english)
+        {
+            shown = shown?.Trim();
+            english = english?.Trim();
+            if (string.IsNullOrEmpty(shown) || string.IsNullOrEmpty(english) || english.Length > 80 || !_keys.Add(shown)) return;
+            _entries.Add(new KeyValuePair<string, string>(shown, char.ToUpperInvariant(english[0]) + english.Substring(1)));
+        }
+
+        public int Count => _entries.Count;
+        public IEnumerable<KeyValuePair<string, string>> Entries => _entries;
+        public string this[string shown] => _entries.FirstOrDefault(e => e.Key == shown).Value;
+    }
+
     public sealed class KarteiColony
     {
+        public KarteiWiki Wiki = new KarteiWiki();
         /// <summary>Tiere der Spielerfraktion auf allen Karten und in Karawanen; <c>null</c>, wenn nicht ermittelt.</summary>
         public List<KarteiAnimal> ColonyAnimals;
         public List<KarteiAnimalDeceased> ColonyAnimalsDeceased = new List<KarteiAnimalDeceased>();
@@ -216,6 +239,8 @@ namespace TwitchCompanion.RimWorld.Core
         public KarteiColony Colony = new KarteiColony();
         /// <summary>Grenzen des Spiels für „Freund“ und „Rivale“ (<c>Pawn_RelationsTracker</c>).</summary>
         public int FriendThreshold = 20, RivalThreshold = -20;
+        /// <summary>Wiki-Wörterbuch für pawns.json (Begriffe der Personalakten).</summary>
+        public KarteiWiki Wiki = new KarteiWiki();
 
         /// <summary>
         /// Weder Kolonisten noch Verstorbene, etwa während eine neue Kolonie angelegt wird. So ein Stand geht nicht an den Server,
@@ -258,6 +283,7 @@ namespace TwitchCompanion.RimWorld.Core
             w.Key("socialThresholds"); w.Open(); w.Num("friend", s.FriendThreshold).Num("rival", s.RivalThreshold); w.CloseInner();
             w.Arr("colonists", s.Colonists, p => PawnObject(w, p, forServer));
             w.Arr("deceased", s.Deceased, p => PawnObject(w, p, forServer));
+            WikiObject(w, s.Wiki);
             return w.Close();
         }
 
@@ -294,6 +320,7 @@ namespace TwitchCompanion.RimWorld.Core
                 w.Arr("colonyAnimalsDeceased", c.ColonyAnimalsDeceased, d => { w.Open(); w.Str("id", d.Id).Str("name", d.Name).Str("species", d.Species); w.CloseInner(); });
                 w.Bool("colonyAnimalsTruncated", c.ColonyAnimalsTruncated);
             }
+            WikiObject(w, c.Wiki);
             w.Key("supplies");
             if (c.Supplies == null) w.Raw("null");
             else
@@ -331,6 +358,13 @@ namespace TwitchCompanion.RimWorld.Core
              .Bool("viewerLinked", p.ViewerLinked).Str("diedLabel", p.DiedLabel);
             // Ohne Zuschauer kein Feld (nicht null): Der Server nimmt linkedUserId nur fehlend oder als Text aus Ziffern an.
             if (forServer && p.LinkedUserId != null) w.Str("linkedUserId", p.LinkedUserId);
+            w.CloseInner();
+        }
+
+        private static void WikiObject(Writer w, KarteiWiki wiki)
+        {
+            w.Key("wiki"); w.Open();
+            foreach (KeyValuePair<string, string> e in wiki.Entries) w.Str(e.Key, e.Value);
             w.CloseInner();
         }
 

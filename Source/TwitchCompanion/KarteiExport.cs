@@ -121,6 +121,7 @@ namespace TwitchCompanion.RimWorld
             Dictionary<string, string> links = ViewerLinks();
             HashSet<string> privateIds = Bridge.PrivateUserIds;
 
+            _pawnWiki = s.Wiki;
             var pawnsById = new Dictionary<string, Pawn>();
             foreach (Pawn p in PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_FreeColonists.OrderBy(x => x.Name?.ToStringShort))
             {
@@ -188,6 +189,63 @@ namespace TwitchCompanion.RimWorld
             }
         }
 
+        // ── Wiki-Links (Spec kartei.md, „Wiki-Links“) ──────────────────────
+
+        private static KarteiWiki _pawnWiki = new KarteiWiki();
+        private static Dictionary<string, string> _english;
+
+        /// <summary>Trägt den angezeigten Begriff mit dem englischen Namen des Defs ins Wörterbuch ein und gibt ihn zurück.</summary>
+        private static string Wiki(KarteiWiki wiki, string shown, Def def) => Wiki(wiki, shown, English(def));
+
+        private static string Wiki(KarteiWiki wiki, string shown, string english)
+        {
+            if (wiki != null && shown != null && english != null) wiki.Add(shown, english);
+            return shown;
+        }
+
+        /// <summary>
+        /// Englischer Name eines Defs. Bei englischer Spielsprache das Label selbst; sonst der Text, den die Übersetzung
+        /// beim Laden ersetzt hat (<c>DefInjection.replacedString</c>). <c>null</c>, wenn unbekannt.
+        /// </summary>
+        private static string English(Def def)
+        {
+            if (def == null) return null;
+            try
+            {
+                if (LanguageDatabase.activeLanguage == null || LanguageDatabase.activeLanguage == LanguageDatabase.defaultLanguage) return def.label;
+                if (_english == null) _english = EnglishLabels();
+                for (Type t = def.GetType(); t != null && t != typeof(Def) && t != typeof(object); t = t.BaseType)
+                    if (_english.TryGetValue(t.Name + "|" + def.defName, out string e)) return e;
+                return _english.TryGetValue(nameof(Def) + "|" + def.defName, out string d) ? d : null;
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(LogPrefix + "Stream-Kartei: englische Namen nicht lesbar: " + ex.Message);
+                _english = new Dictionary<string, string>();
+                return null;
+            }
+        }
+
+        /// <summary>Def-Typ und defName → ersetzter englischer Text aller <c>….label</c>-Übersetzungen der aktiven Sprache.</summary>
+        private static Dictionary<string, string> EnglishLabels()
+        {
+            var result = new Dictionary<string, string>();
+            foreach (DefInjectionPackage pkg in LanguageDatabase.activeLanguage.defInjections)
+            {
+                if (pkg?.defType == null || pkg.injections == null) continue;
+                foreach (KeyValuePair<string, DefInjectionPackage.DefInjection> kv in pkg.injections)
+                {
+                    DefInjectionPackage.DefInjection inj = kv.Value;
+                    string path = inj?.normalizedPath ?? inj?.path;
+                    if (path == null || string.IsNullOrEmpty(inj.replacedString) || !path.EndsWith(".label", StringComparison.Ordinal)) continue;
+                    string defName = path.Substring(0, path.Length - ".label".Length);
+                    if (defName.Length == 0 || defName.IndexOf('.') >= 0) continue;
+                    result[pkg.defType.Name + "|" + defName] = inj.replacedString;
+                }
+            }
+            return result;
+        }
+
         /// <summary>Neutrale Kennung einer Figur für die Kartei (#57), gleichbleibend im Spielstand.</summary>
         private static string KarteiId(Pawn p) => "p" + p.thingIDNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
@@ -216,23 +274,24 @@ namespace TwitchCompanion.RimWorld
                     kp.Title = p.story.TitleCap;
                     kp.Childhood = Story(p.story.Childhood, p);
                     kp.Adulthood = Story(p.story.Adulthood, p);
-                    kp.Traits = p.story.traits?.allTraits?.Select(t => (string)t.LabelCap).ToList() ?? new List<string>();
+                    kp.Traits = p.story.traits?.allTraits?.Select(t => Wiki(_pawnWiki, t.LabelCap, t.CurrentData?.untranslatedLabel ?? English(t.def))).ToList() ?? new List<string>();
                 }
                 if (p.skills != null)
                     foreach (SkillRecord r in p.skills.skills)
                         kp.Skills.Add(new KarteiSkill
                         {
-                            Name = r.def.LabelCap,
+                            Name = Wiki(_pawnWiki, r.def.LabelCap, r.def),
                             Level = r.TotallyDisabled ? 0 : r.Level,
                             Passion = r.passion == Passion.Major ? "Leidenschaft" : r.passion == Passion.Minor ? "Interesse" : "keine",
                             Disabled = r.TotallyDisabled,
                         });
                 if (p.health?.hediffSet != null)
                     foreach (Hediff h in p.health.hediffSet.hediffs.Where(h => h.Visible))
-                        kp.Health.Add(new KarteiCondition { Label = h.LabelCap, Part = h.Part?.LabelCap });
+                        kp.Health.Add(new KarteiCondition { Label = Wiki(_pawnWiki, h.LabelCap, h.def), Part = h.Part?.LabelCap });
                 if (!p.Dead && p.needs?.mood != null) kp.Mood = (int)Math.Round(p.needs.mood.CurLevelPercentage * 100f);
-                kp.Weapon = p.equipment?.Primary?.LabelCap;
-                if (p.apparel != null) kp.Apparel = p.apparel.WornApparel.Select(a => (string)a.LabelCap).ToList();
+                kp.Weapon = p.equipment?.Primary == null ? null : Wiki(_pawnWiki, p.equipment.Primary.LabelCap, p.equipment.Primary.def);
+                if (p.apparel != null) kp.Apparel = p.apparel.WornApparel.Select(a => Wiki(_pawnWiki, a.LabelCap, a.def)).ToList();
+                if (kp.Xenotype != null && p.genes?.Xenotype != null) Wiki(_pawnWiki, kp.Xenotype, p.genes.Xenotype);
                 if (p.relations != null && !p.Dead)
                     foreach (Pawn other in p.relations.RelatedPawns.Where(o => o != null && o.Faction == Faction.OfPlayer && o.RaceProps?.Humanlike == true).Distinct())
                     {
@@ -288,6 +347,9 @@ namespace TwitchCompanion.RimWorld
                 c.Animals = home.mapPawns.SpawnedColonyAnimals.Count;
                 c.Supplies = Supplies(home);
             }
+            Wiki(c.Wiki, c.Storyteller, Find.Storyteller?.def);
+            Wiki(c.Wiki, c.Difficulty, Find.Storyteller?.difficultyDef);
+            Wiki(c.Wiki, c.Biome, home?.Biome);
             AddAnimals(c);
             List<int> moods = s.Colonists.Where(p => p.Mood.HasValue).Select(p => p.Mood.Value).ToList();
             c.AverageMood = moods.Count > 0 ? (int?)Math.Round(moods.Average()) : null;
@@ -315,13 +377,13 @@ namespace TwitchCompanion.RimWorld
                     {
                         Id = AnimalId(a),
                         Name = AnimalName(a),
-                        Species = a.def?.LabelCap,
+                        Species = a.def == null ? null : Wiki(c.Wiki, a.def.LabelCap, a.def),
                         GenderLabel = a.gender.GetLabel(animal: true).CapitalizeFirst(),
                         AgeBiological = a.ageTracker?.AgeBiologicalYears,
                         LifeStage = a.ageTracker?.CurLifeStage?.LabelCap,
                     };
                     if (a.training != null)
-                        ka.Trainings = DefDatabase<TrainableDef>.AllDefsListForReading.Where(t => a.training.HasLearned(t)).Select(t => (string)t.LabelCap).ToList();
+                        ka.Trainings = DefDatabase<TrainableDef>.AllDefsListForReading.Where(t => a.training.HasLearned(t)).Select(t => Wiki(c.Wiki, t.LabelCap, t)).ToList();
                     Pawn bond = a.relations?.GetFirstDirectRelationPawn(PawnRelationDefOf.Bond);
                     if (bond != null && bond.RaceProps?.Humanlike == true) ka.BondedWithId = KarteiId(bond); // Website zeigt sie nur, wenn die Figur in pawns.json steht
                     foreach (bool mother in new[] { true, false })
@@ -335,7 +397,7 @@ namespace TwitchCompanion.RimWorld
                     }
                     if (a.health?.hediffSet != null)
                         foreach (Hediff h in a.health.hediffSet.hediffs.Where(h => h.Visible))
-                            ka.Health.Add(new KarteiCondition { Label = h.LabelCap, Part = h.Part?.LabelCap });
+                            ka.Health.Add(new KarteiCondition { Label = Wiki(c.Wiki, h.LabelCap, h.def), Part = h.Part?.LabelCap });
                     list.Add(ka);
                 }
                 c.ColonyAnimalsTruncated = KarteiAnimals.SortAndTrim(list);

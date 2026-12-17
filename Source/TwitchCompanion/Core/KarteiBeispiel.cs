@@ -138,6 +138,37 @@ namespace TwitchCompanion.RimWorld.Core
                 new KarteiAnimal { Id = "a4603", Name = null, Species = "Huhn", GenderLabel = "Weiblich", AgeBiological = 1, LifeStage = "Erwachsen" },
             };
             KarteiAnimals.SortAndTrim(s.Colony.ColonyAnimals);
+            // Wiki-Wörterbücher (deutsch → englisch); „Kittel“ fehlt absichtlich: unbekannte Begriffe bleiben ohne Link.
+            s.Wiki.Add("Ikwa (gut)", "ikwa");
+            s.Wiki.Add("Fleißig", "industrious");
+            s.Wiki.Add("Optimist", "optimist");
+            s.Wiki.Add("Hemd aus Baumwolle", "button-down shirt");
+            s.Wiki.Add("Hose aus Baumwolle", "pants");
+            s.Wiki.Add("Cowboyhut", "cowboy hat");
+            s.Wiki.Add("Narbe (Schnitt)", "cut");
+            s.Wiki.Add("Baseliner", "baseliner");
+            s.Wiki.Add("Freundlich", "kind");
+            s.Wiki.Add("Schneller Lerner", "fast learner");
+            s.Wiki.Add("Revolver (normal)", "revolver");
+            s.Wiki.Add("Weichei", "wimp");
+            s.Wiki.Add("Parka", "parka");
+            s.Wiki.Add("Grippe", "flu");
+            s.Wiki.Add("Messer (gut)", "knife");
+            s.Wiki.Add("Zäh", "tough");
+            s.Wiki.Add("Staubmantel", "duster");
+            s.Wiki.Add("Hose aus Leder", "pants");
+            s.Wiki.Add("Nachteule", "night owl");
+            s.Wiki.Add("Pflanzen", "plants");
+            s.Wiki.Add("Schießen", "shooting");
+            s.Colony.Wiki.Add("Cassandra Classic", "Cassandra Classic");
+            s.Colony.Wiki.Add("Raue Welt", "rough");
+            s.Colony.Wiki.Add("Gemäßigter Wald", "temperate forest");
+            s.Colony.Wiki.Add("Husky", "husky");
+            s.Colony.Wiki.Add("Huhn", "chicken");
+            s.Colony.Wiki.Add("Gehorsam", "obedience");
+            s.Colony.Wiki.Add("Freilauf", "release");
+            s.Colony.Wiki.Add("Rettung", "rescue");
+            s.Colony.Wiki.Add("Narbe (Biss)", "bite");
             s.Colony.ColonyAnimalsDeceased = new List<KarteiAnimalDeceased> { new KarteiAnimalDeceased { Id = "a3977", Name = "Luna", Species = "Husky" } };
             return s;
         }

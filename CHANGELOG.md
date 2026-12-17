@@ -3,6 +3,8 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Neu (Stream-Kartei, Wiki-Links)
+- `pawns.json` und `colony.json` haben `wiki`: angezeigter Begriff → englischer Name, damit die Website Waffen, Kleidung, Merkmale, Krankheiten, Xenotypen, Fertigkeiten, Tierarten, Training, Biom, Erzähler und Schwierigkeit ins englische RimWorld-Wiki verlinken kann. Der englische Name kommt aus den Übersetzungsdaten des Spiels; ob er im deutschen Spiel überall gefüllt ist, ist im Spiel noch zu prüfen.
 ### Neu (Stream-Kartei, Tiere)
 - `colony.json` hat `colonyAnimals`: alle Tiere der Kolonie mit Art, Geschlecht, Alter, Lebensabschnitt, Training, Gesundheit, Bindung an einen Kolonisten und Eltern (Stammbaum, soweit in der Kolonie geboren), dazu `colonyAnimalsDeceased` (verstorbene Eltern lebender Tiere) und `colonyAnimalsTruncated` (über 300 Tiere). Für die neue Unterseite „Tiere“ der Website.
 ### Neu (Stream-Kartei, Vorräte)

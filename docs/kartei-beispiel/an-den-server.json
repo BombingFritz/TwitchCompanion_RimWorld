@@ -707,7 +707,30 @@
         "diedLabel": null,
         "linkedUserId": "1000004"
       }
-    ]
+    ],
+    "wiki": {
+      "Ikwa (gut)": "Ikwa",
+      "Fleißig": "Industrious",
+      "Optimist": "Optimist",
+      "Hemd aus Baumwolle": "Button-down shirt",
+      "Hose aus Baumwolle": "Pants",
+      "Cowboyhut": "Cowboy hat",
+      "Narbe (Schnitt)": "Cut",
+      "Baseliner": "Baseliner",
+      "Freundlich": "Kind",
+      "Schneller Lerner": "Fast learner",
+      "Revolver (normal)": "Revolver",
+      "Weichei": "Wimp",
+      "Parka": "Parka",
+      "Grippe": "Flu",
+      "Messer (gut)": "Knife",
+      "Zäh": "Tough",
+      "Staubmantel": "Duster",
+      "Hose aus Leder": "Pants",
+      "Nachteule": "Night owl",
+      "Pflanzen": "Plants",
+      "Schießen": "Shooting"
+    }
   },
   "colony": {
     "schemaVersion": 1,
@@ -828,6 +851,17 @@
       }
     ],
     "colonyAnimalsTruncated": false,
+    "wiki": {
+      "Cassandra Classic": "Cassandra Classic",
+      "Raue Welt": "Rough",
+      "Gemäßigter Wald": "Temperate forest",
+      "Husky": "Husky",
+      "Huhn": "Chicken",
+      "Gehorsam": "Obedience",
+      "Freilauf": "Release",
+      "Rettung": "Rescue",
+      "Narbe (Biss)": "Bite"
+    },
     "supplies": {
       "nutrition": 312.5,
       "groups": [

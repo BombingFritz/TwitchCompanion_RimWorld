@@ -117,6 +117,17 @@
     }
   ],
   "colonyAnimalsTruncated": false,
+  "wiki": {
+    "Cassandra Classic": "Cassandra Classic",
+    "Raue Welt": "Rough",
+    "Gemäßigter Wald": "Temperate forest",
+    "Husky": "Husky",
+    "Huhn": "Chicken",
+    "Gehorsam": "Obedience",
+    "Freilauf": "Release",
+    "Rettung": "Rescue",
+    "Narbe (Biss)": "Bite"
+  },
   "supplies": {
     "nutrition": 312.5,
     "groups": [
