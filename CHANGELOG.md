@@ -3,6 +3,8 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Neu (Stream-Kartei, Tiere)
+- `colony.json` hat `colonyAnimals`: alle Tiere der Kolonie mit Art, Geschlecht, Alter, Lebensabschnitt, Training, Gesundheit, Bindung an einen Kolonisten und Eltern (Stammbaum, soweit in der Kolonie geboren), dazu `colonyAnimalsDeceased` (verstorbene Eltern lebender Tiere) und `colonyAnimalsTruncated` (über 300 Tiere). Für die neue Unterseite „Tiere“ der Website.
 ### Neu (Stream-Kartei, Vorräte)
 - `colony.json` hat `supplies`: was auf der Heimatkarte in Lagerzonen und Regalen liegt, als Summe je Sorte (Nahrung, Mahlzeiten, Medizin, Drogen, Waffen, Kleidung, Rohstoffe, Silber) mit Stückzahl und Marktwert, dazu der Nährwert für Menschen. Für die neue Unterseite „Vorräte“ der Website (Nutzer 17.12.2026: Summen reichen).
 ### Neu (Stream-Kartei, soziales Geflecht)

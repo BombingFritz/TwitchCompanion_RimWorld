@@ -288,6 +288,7 @@ namespace TwitchCompanion.RimWorld
                 c.Animals = home.mapPawns.SpawnedColonyAnimals.Count;
                 c.Supplies = Supplies(home);
             }
+            AddAnimals(c);
             List<int> moods = s.Colonists.Where(p => p.Mood.HasValue).Select(p => p.Mood.Value).ToList();
             c.AverageMood = moods.Count > 0 ? (int?)Math.Round(moods.Average()) : null;
             if (Settings.karmaEnabled)
@@ -297,6 +298,62 @@ namespace TwitchCompanion.RimWorld
             }
             return c;
         }
+
+        /// <summary>
+        /// Tiere der Kolonie (Spec kartei.md, „Tiere“): alle Tiere der Spielerfraktion auf Karten, in Karawanen und unterwegs,
+        /// mit Eltern (Stammbaum, soweit in der Kolonie geboren) und Bindung. Verstorbene Tiere nur als Eltern eines lebenden.
+        /// </summary>
+        private static void AddAnimals(KarteiColony c)
+        {
+            try
+            {
+                var list = new List<KarteiAnimal>();
+                var deadParents = new Dictionary<string, KarteiAnimalDeceased>();
+                foreach (Pawn a in PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction.Where(x => x?.RaceProps != null && x.RaceProps.Animal).Distinct())
+                {
+                    var ka = new KarteiAnimal
+                    {
+                        Id = AnimalId(a),
+                        Name = AnimalName(a),
+                        Species = a.def?.LabelCap,
+                        GenderLabel = a.gender.GetLabel(animal: true).CapitalizeFirst(),
+                        AgeBiological = a.ageTracker?.AgeBiologicalYears,
+                        LifeStage = a.ageTracker?.CurLifeStage?.LabelCap,
+                    };
+                    if (a.training != null)
+                        ka.Trainings = DefDatabase<TrainableDef>.AllDefsListForReading.Where(t => a.training.HasLearned(t)).Select(t => (string)t.LabelCap).ToList();
+                    Pawn bond = a.relations?.GetFirstDirectRelationPawn(PawnRelationDefOf.Bond);
+                    if (bond != null && bond.RaceProps?.Humanlike == true) ka.BondedWithId = KarteiId(bond); // Website zeigt sie nur, wenn die Figur in pawns.json steht
+                    foreach (bool mother in new[] { true, false })
+                    {
+                        Pawn parent = mother ? a.GetMother() : a.GetFather();
+                        if (parent == null || parent.RaceProps?.Animal != true) continue;
+                        string id = AnimalId(parent);
+                        if (mother) ka.MotherId = id; else ka.FatherId = id;
+                        if (parent.Dead && parent.Faction == Faction.OfPlayer && !deadParents.ContainsKey(id))
+                            deadParents[id] = new KarteiAnimalDeceased { Id = id, Name = AnimalName(parent), Species = parent.def?.LabelCap };
+                    }
+                    if (a.health?.hediffSet != null)
+                        foreach (Hediff h in a.health.hediffSet.hediffs.Where(h => h.Visible))
+                            ka.Health.Add(new KarteiCondition { Label = h.LabelCap, Part = h.Part?.LabelCap });
+                    list.Add(ka);
+                }
+                c.ColonyAnimalsTruncated = KarteiAnimals.SortAndTrim(list);
+                c.ColonyAnimals = list;
+                var shown = new HashSet<string>(list.SelectMany(x => new[] { x.MotherId, x.FatherId }).Where(x => x != null));
+                c.ColonyAnimalsDeceased = deadParents.Values.Where(d => shown.Contains(d.Id)).OrderBy(d => d.Species).ThenBy(d => d.Name).ToList();
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(LogPrefix + "Stream-Kartei: Tiere nicht erfasst: " + ex.Message);
+                c.ColonyAnimals = null;
+            }
+        }
+
+        private static string AnimalId(Pawn a) => "a" + a.thingIDNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>Name nur, wenn das Tier einen bekommen hat; sonst <c>null</c> (die Website fasst unbenannte je Art zusammen).</summary>
+        private static string AnimalName(Pawn a) => a.Name != null && !a.Name.Numerical ? a.Name.ToStringShort : null;
 
         /// <summary>
         /// Vorräte der Heimatkarte (Spec kartei.md, „Vorräte“): was in Lagerzonen und Regalen liegt, als Summe je Sorte.

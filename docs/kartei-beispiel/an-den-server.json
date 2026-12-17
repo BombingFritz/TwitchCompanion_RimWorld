@@ -741,6 +741,93 @@
       "[CAP] RimWorld Interactive Chat Services",
       "Twitch Companion for RimWorld"
     ],
+    "colonyAnimals": [
+      {
+        "id": "a4602",
+        "name": null,
+        "species": "Huhn",
+        "genderLabel": "Weiblich",
+        "ageBiological": 1,
+        "lifeStage": "Erwachsen",
+        "trainings": [],
+        "bondedWithId": null,
+        "motherId": null,
+        "fatherId": null,
+        "health": []
+      },
+      {
+        "id": "a4603",
+        "name": null,
+        "species": "Huhn",
+        "genderLabel": "Weiblich",
+        "ageBiological": 1,
+        "lifeStage": "Erwachsen",
+        "trainings": [],
+        "bondedWithId": null,
+        "motherId": null,
+        "fatherId": null,
+        "health": []
+      },
+      {
+        "id": "a4001",
+        "name": "Bruno",
+        "species": "Husky",
+        "genderLabel": "Männlich",
+        "ageBiological": 7,
+        "lifeStage": "Erwachsen",
+        "trainings": [
+          "Gehorsam",
+          "Freilauf",
+          "Rettung"
+        ],
+        "bondedWithId": null,
+        "motherId": null,
+        "fatherId": null,
+        "health": []
+      },
+      {
+        "id": "a4410",
+        "name": "Flocke",
+        "species": "Husky",
+        "genderLabel": "Weiblich",
+        "ageBiological": 4,
+        "lifeStage": "Erwachsen",
+        "trainings": [
+          "Gehorsam",
+          "Freilauf"
+        ],
+        "bondedWithId": "p102",
+        "motherId": "a3977",
+        "fatherId": null,
+        "health": [
+          {
+            "label": "Narbe (Biss)",
+            "part": "Linkes Vorderbein"
+          }
+        ]
+      },
+      {
+        "id": "a4520",
+        "name": "Krümel",
+        "species": "Husky",
+        "genderLabel": "Männlich",
+        "ageBiological": 0,
+        "lifeStage": "Jungtier",
+        "trainings": [],
+        "bondedWithId": null,
+        "motherId": "a4410",
+        "fatherId": "a4001",
+        "health": []
+      }
+    ],
+    "colonyAnimalsDeceased": [
+      {
+        "id": "a3977",
+        "name": "Luna",
+        "species": "Husky"
+      }
+    ],
+    "colonyAnimalsTruncated": false,
     "supplies": {
       "nutrition": 312.5,
       "groups": [

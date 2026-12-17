@@ -125,6 +125,20 @@ namespace TwitchCompanion.RimWorld.Core
             sup.Add("resources", "Rohstoffe", 4120, 5300f);
             sup.Add("silver", "Silber", 830, 830f);
             s.Colony.Supplies = sup;
+            s.Colony.ColonyAnimals = new List<KarteiAnimal>
+            {
+                new KarteiAnimal { Id = "a4001", Name = "Bruno", Species = "Husky", GenderLabel = "Männlich", AgeBiological = 7, LifeStage = "Erwachsen",
+                    Trainings = new List<string> { "Gehorsam", "Freilauf", "Rettung" } },
+                new KarteiAnimal { Id = "a4410", Name = "Flocke", Species = "Husky", GenderLabel = "Weiblich", AgeBiological = 4, LifeStage = "Erwachsen",
+                    Trainings = new List<string> { "Gehorsam", "Freilauf" }, BondedWithId = "p102", MotherId = "a3977", FatherId = null,
+                    Health = new List<KarteiCondition> { new KarteiCondition { Label = "Narbe (Biss)", Part = "Linkes Vorderbein" } } },
+                new KarteiAnimal { Id = "a4520", Name = "Krümel", Species = "Husky", GenderLabel = "Männlich", AgeBiological = 0, LifeStage = "Jungtier",
+                    MotherId = "a4410", FatherId = "a4001" },
+                new KarteiAnimal { Id = "a4602", Name = null, Species = "Huhn", GenderLabel = "Weiblich", AgeBiological = 1, LifeStage = "Erwachsen" },
+                new KarteiAnimal { Id = "a4603", Name = null, Species = "Huhn", GenderLabel = "Weiblich", AgeBiological = 1, LifeStage = "Erwachsen" },
+            };
+            KarteiAnimals.SortAndTrim(s.Colony.ColonyAnimals);
+            s.Colony.ColonyAnimalsDeceased = new List<KarteiAnimalDeceased> { new KarteiAnimalDeceased { Id = "a3977", Name = "Luna", Species = "Husky" } };
             return s;
         }
     }

@@ -136,8 +136,61 @@ namespace TwitchCompanion.RimWorld.Core
         public List<KarteiSupplyGroup> Groups => Keys.Where(_groups.ContainsKey).Select(k => _groups[k]).ToList();
     }
 
+    /// <summary>Tier der Kolonie (Spec kartei.md, „Tiere“). Verweise nur über Kennungen.</summary>
+    public sealed class KarteiAnimal
+    {
+        public string Id, Name, Species, GenderLabel, LifeStage;
+        public int? AgeBiological;
+        public List<string> Trainings = new List<string>();
+        /// <summary>Kennung einer Figur aus pawns.json (<c>p…</c>), an die das Tier gebunden ist.</summary>
+        public string BondedWithId;
+        public string MotherId, FatherId;
+        public List<KarteiCondition> Health = new List<KarteiCondition>();
+    }
+
+    /// <summary>Verstorbenes Tier, nur als Elternteil eines lebenden (Kennung, Name, Art).</summary>
+    public sealed class KarteiAnimalDeceased
+    {
+        public string Id, Name, Species;
+    }
+
+    /// <summary>Kürzen der Tierliste auf höchstens <see cref="Max"/> Einträge.</summary>
+    public static class KarteiAnimals
+    {
+        public const int Max = 300;
+
+        /// <summary>
+        /// Sortiert nach Art und Name; bei mehr als <see cref="Max"/> Tieren bleiben zuerst die mit Namen oder Bindung.
+        /// Gibt zurück, ob gekürzt wurde.
+        /// </summary>
+        public static bool SortAndTrim(List<KarteiAnimal> animals)
+        {
+            animals.RemoveAll(a => a == null || a.Id == null);
+            bool trimmed = animals.Count > Max;
+            if (trimmed)
+            {
+                List<KarteiAnimal> keep = animals.OrderByDescending(a => a.Name != null || a.BondedWithId != null).Take(Max).ToList();
+                animals.Clear();
+                animals.AddRange(keep);
+            }
+            animals.Sort((a, b) =>
+            {
+                int c = string.Compare(a.Species ?? "", b.Species ?? "", StringComparison.CurrentCulture);
+                if (c != 0) return c;
+                if ((a.Name == null) != (b.Name == null)) return a.Name == null ? 1 : -1;
+                c = string.Compare(a.Name ?? "", b.Name ?? "", StringComparison.CurrentCulture);
+                return c != 0 ? c : string.CompareOrdinal(a.Id, b.Id);
+            });
+            return trimmed;
+        }
+    }
+
     public sealed class KarteiColony
     {
+        /// <summary>Tiere der Spielerfraktion auf allen Karten und in Karawanen; <c>null</c>, wenn nicht ermittelt.</summary>
+        public List<KarteiAnimal> ColonyAnimals;
+        public List<KarteiAnimalDeceased> ColonyAnimalsDeceased = new List<KarteiAnimalDeceased>();
+        public bool ColonyAnimalsTruncated;
         /// <summary>Vorräte der Heimatkarte, <c>null</c> ohne Heimatkarte.</summary>
         public KarteiSupplies Supplies;
         public string ColonyName, FactionName;
@@ -227,6 +280,20 @@ namespace TwitchCompanion.RimWorld.Core
             if (c.ColonyKarma.HasValue) { w.Open(); w.Num("value", Round(c.ColonyKarma.Value)).Str("label", c.ColonyKarmaLabel); w.CloseInner(); }
             else w.Raw("null");
             w.StrArr("mods", c.Mods);
+            if (c.ColonyAnimals != null)
+            {
+                w.Arr("colonyAnimals", c.ColonyAnimals, a =>
+                {
+                    w.Open();
+                    w.Str("id", a.Id).Str("name", a.Name).Str("species", a.Species).Str("genderLabel", a.GenderLabel)
+                     .NumOrNull("ageBiological", a.AgeBiological).Str("lifeStage", a.LifeStage).StrArr("trainings", a.Trainings)
+                     .Str("bondedWithId", a.BondedWithId).Str("motherId", a.MotherId).Str("fatherId", a.FatherId);
+                    w.Arr("health", a.Health, h => { w.Open(); w.Str("label", h.Label).Str("part", h.Part); w.CloseInner(); });
+                    w.CloseInner();
+                });
+                w.Arr("colonyAnimalsDeceased", c.ColonyAnimalsDeceased, d => { w.Open(); w.Str("id", d.Id).Str("name", d.Name).Str("species", d.Species); w.CloseInner(); });
+                w.Bool("colonyAnimalsTruncated", c.ColonyAnimalsTruncated);
+            }
             w.Key("supplies");
             if (c.Supplies == null) w.Raw("null");
             else
