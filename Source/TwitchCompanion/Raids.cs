@@ -64,9 +64,12 @@ namespace TwitchCompanion.RimWorld
                 PendingMode = mode;
                 _evil = new Dictionary<string, string>();
                 string since = LastAttackUtc.HasValue ? ", " + (int)(DateTime.UtcNow - LastAttackUtc.Value).TotalMinutes + " min nach dem letzten Angriff" : string.Empty;
-                Note("Raid von " + who + " mit " + raid.Viewers + " Zuschauern: Beitrittsfenster offen (!joinraid), kommt " + RaidRules.Label(mode) + since + ".");
-                if (mode != RaidMode.Hostile)
-                    Messages.Message("Twitch-Raid von " + who + ": kommt " + RaidRules.Label(mode) + since + ".", MessageTypeDefOf.NeutralEvent, false);
+                string minimum = RaidMinimum.WindowHint(RicsMinRaiders);
+                Note("Raid von " + who + " mit " + raid.Viewers + " Zuschauern: Beitrittsfenster offen (!joinraid), kommt " + RaidRules.Label(mode) + since + "."
+                    + (minimum != null ? " " + minimum : string.Empty));
+                if (mode != RaidMode.Hostile || minimum != null)
+                    Messages.Message("Twitch-Raid von " + who + ": kommt " + RaidRules.Label(mode) + since + "." + (minimum != null ? " " + minimum : string.Empty),
+                        MessageTypeDefOf.NeutralEvent, false);
                 if (mode == RaidMode.Vote) StartVote(who);
             }
             catch (Exception ex)
@@ -115,7 +118,33 @@ namespace TwitchCompanion.RimWorld
             MethodInfo worker = AccessTools.Method(AccessTools.TypeByName("CAP_ChatInteractive.Incidents.IncidentWorker_TwitchRaid"), "TryExecuteWorker");
             if (worker == null) return "P15 fehlt";
             harmony.Patch(worker, prefix: new HarmonyMethod(typeof(Raids), nameof(WorkerPrefix)), postfix: new HarmonyMethod(typeof(Raids), nameof(WorkerPostfix)));
-            return "P15";
+            // P17: Meldung, wenn RICS den Raid wegen zu weniger Mitmacher verwirft (Stream vom 16.12.2026, sonst passierte einfach nichts).
+            MethodInfo trigger = AccessTools.Method(AccessTools.TypeByName("CAP_ChatInteractive.TwitchService"), "TryTriggerRimWorldRaid", new[] { typeof(string), typeof(int) });
+            if (trigger == null) return "P15, P17 fehlt";
+            harmony.Patch(trigger, prefix: new HarmonyMethod(typeof(Raids), nameof(TriggerPrefix)));
+            return "P15, P17";
+        }
+
+        /// <summary>
+        /// P17, vor <c>TwitchService.TryTriggerRimWorldRaid(raiderName, viewerCount)</c>: Verwirft RICS gleich den Raid, weil weniger
+        /// Mitmacher als „Minimum raiders to trigger raid“ da sind, sagt die Mod es im Spiel. Ändert nichts an RICS. Den doppelten Aufruf
+        /// von RICS direkt nach einem Raid (Sperre 5 s) übergeht sie.
+        /// </summary>
+        private static void TriggerPrefix(object __instance, string raiderName, int viewerCount)
+        {
+            try
+            {
+                int min = RicsMinRaiders;
+                if (!RaidMinimum.Drops(viewerCount, min) || Current.Game == null || Find.AnyPlayerHomeMap == null) return;
+                object last = AccessTools.Field(__instance.GetType(), "_lastRaidTriggerTime")?.GetValue(__instance);
+                if (last is DateTime t && (DateTime.Now - t).TotalSeconds < 5) return;
+                PendingMode = null;
+                _voteRoundId = _votePollId = null;
+                string text = RaidMinimum.Dropped(raiderName, viewerCount, min);
+                Note(text);
+                Messages.Message(text, MessageTypeDefOf.RejectInput, false);
+            }
+            catch (Exception ex) { Log.Warning(LogPrefix + "P17: " + ex.Message); }
         }
 
         /// <summary>Vor dem Erzeugen der Raider: Namen markieren, friedlich als Besuch statt Angriff, sonst Liste nach Bedrohung (und Art) kürzen.</summary>
@@ -240,9 +269,27 @@ namespace TwitchCompanion.RimWorld
         /// <summary>Einmal nach dem Laden: Warnung, wenn Raids an sind, RICS sie aber ausgeschaltet hat (Issue #30).</summary>
         public static void CheckSettingsOnLoad()
         {
-            if (!Settings.twitchRaids || RicsRaidsEnabled) return;
-            Log.Warning(LogPrefix + "In RICS sind Twitch-Raids ausgeschaltet: Eingehende Raids kommen nicht im Spiel an. In RICS einschalten und das RICS-Fenster schließen, damit RICS die Einstellung speichert.");
-            Messages.Message("Twitch Companion: In RICS sind Twitch-Raids aus – Raids kommen nicht im Spiel an.", MessageTypeDefOf.CautionInput, false);
+            if (!Settings.twitchRaids) return;
+            if (!RicsRaidsEnabled)
+            {
+                Log.Warning(LogPrefix + "In RICS sind Twitch-Raids ausgeschaltet: Eingehende Raids kommen nicht im Spiel an. In RICS einschalten und das RICS-Fenster schließen, damit RICS die Einstellung speichert.");
+                Messages.Message("Twitch Companion: In RICS sind Twitch-Raids aus – Raids kommen nicht im Spiel an.", MessageTypeDefOf.CautionInput, false);
+                return;
+            }
+            // Mindestzahl der Mitmacher (Stream vom 16.12.2026): nur Log und Einstellungen, keine Einblendung bei jedem Laden.
+            string minimum = RaidMinimum.LoadWarning(RicsMinRaiders);
+            if (minimum != null) Log.Warning(LogPrefix + minimum);
+        }
+
+        /// <summary>RICS-Einstellung „Minimum raiders to trigger raid“ (<c>GlobalSettings.TwitchRaidMinRaiders</c>); 0, wenn unbekannt.</summary>
+        public static int RicsMinRaiders
+        {
+            get
+            {
+                object settings = Rics.RicsApi.GetGlobalSettings();
+                object v = settings == null ? null : AccessTools.Field(settings.GetType(), "TwitchRaidMinRaiders")?.GetValue(settings);
+                return v is int i ? i : 0;
+            }
         }
 
         private static object TwitchService

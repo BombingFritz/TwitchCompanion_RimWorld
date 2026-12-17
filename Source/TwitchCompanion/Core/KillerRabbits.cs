@@ -18,11 +18,23 @@ namespace TwitchCompanion.RimWorld.Core
 
         public const string DisplayName = "Killerkaninchen";
 
+        /// <summary>
+        /// Anteil am Preis eines neuen Kolonisten. Nach dem Stream vom 16.12.2026 etwas billiger (vorher 50 %), damit der Abstand
+        /// zum Dulli-Trupp größer wird (Nutzer); die genaue Zahl ist ein Vorschlag von Claude.
+        /// </summary>
+        public const float DefaultPriceShare = 0.4f;
+
+        /// <summary>
+        /// Beitrittsfenster für Kaninchen und Dulli-Trupp in Sekunden: 45 statt 90, danach geht es sofort los, damit die Kolonie
+        /// nicht lange Zeit zur Vorbereitung hat (Nutzer, 17.12.2026).
+        /// </summary>
+        public const int DefaultWindowSeconds = 45;
+
         /// <summary>Ist <paramref name="text"/> ein Kauf des Killer-Kaninchens (<c>$Killer-Kaninchen</c>, auch <c>!buy kaninchen</c>)?</summary>
         public static bool IsPurchase(string text, string prefix = "!", string buyPrefix = "$") =>
             SpecialPurchase.Item(text, out _, prefix, buyPrefix) is string item && Names.Contains(item);
 
-        /// <summary>Preis: ein Anteil des Preises für einen neuen Kolonisten (Vorgabe die Hälfte), mindestens 1.</summary>
+        /// <summary>Preis: ein Anteil des Preises für einen neuen Kolonisten (Vorgabe <see cref="DefaultPriceShare"/>), mindestens 1.</summary>
         public static int Price(int pawnPrice, float share) => Math.Max(1, (int)Math.Round(Math.Max(0, pawnPrice) * Math.Max(0f, share)));
 
         /// <summary>

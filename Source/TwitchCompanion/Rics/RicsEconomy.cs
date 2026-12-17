@@ -172,8 +172,26 @@ namespace TwitchCompanion.RimWorld.Rics
             return BalanceOf(getViewer?.Invoke(null, new[] { messageWrapper }), withLootboxes: true);
         }
 
-        /// <summary>Kurzes Guthaben eines Zuschauers („Guthaben: 175 Pfennig · Karma 🙂“), ohne Lootbox-Zahl.</summary>
-        public static string BalanceFor(ChatLine line) => BalanceOf(RicsApi.GetOrCreateViewer(line.UserId, line.Login), withLootboxes: false);
+        /// <summary>
+        /// Kurzes Guthaben eines Zuschauers („Guthaben: 175 Pfennig · Karma 🙂“), ohne Lootbox-Zahl; <c>null</c>, wenn nicht ermittelbar.
+        /// Wirft nie: Ein Fehler hier verschluckte im Stream vom 16.12.2026 jede Kaufmeldung (RICS 1.58).
+        /// </summary>
+        public static string BalanceFor(ChatLine line)
+        {
+            try { return BalanceOf(RicsApi.GetOrCreateViewer(line.UserId, line.Login), withLootboxes: false); }
+            catch (Exception ex)
+            {
+                Log.WarningOnce("[Twitch Companion] Guthaben nicht ermittelbar: " + (ex.InnerException ?? ex).Message, 0x7C0B41);
+                return null;
+            }
+        }
+
+        /// <summary>Antwort mit angehängtem Guthaben („… · Guthaben: 175 Pfennig“); ohne Guthaben nur die Antwort.</summary>
+        public static string WithBalance(string answer, ChatLine line)
+        {
+            string balance = BalanceFor(line);
+            return string.IsNullOrEmpty(balance) ? answer : answer + " · " + balance;
+        }
 
         public static int? CoinsOf(ChatLine line)
         {
@@ -187,10 +205,21 @@ namespace TwitchCompanion.RimWorld.Rics
             int coins = Get(viewer, "Coins", 0);
             float karma = Get(viewer, "Karma", 100f);
             string username = Get<string>(viewer, "Username", null);
-            MethodInfo emoji = AccessTools.Method(AccessTools.TypeByName(Ns + "Commands.ViewerCommands.Bal"), "GetKarmaEmoji");
-            string karmaEmoji = emoji?.Invoke(null, new object[] { karma }) as string;
+            string karmaEmoji = KarmaEmoji(karma);
             int lootboxes = withLootboxes && username != null ? LootboxCount(username) : 0;
             return ChatTranslator.Balance(coins, CurrencyName, karmaEmoji, lootboxes);
+        }
+
+        /// <summary>
+        /// Karma-Gesicht wie bei RICS-<c>!bal</c>. RICS bis 1.57: <c>GetKarmaEmoji(karma)</c>; ab 1.58: <c>GetKarmaEmoji(karma, maxKarma)</c>
+        /// mit <c>GlobalSettings.MaxKarma</c>. Ohne passende Methode kein Gesicht.
+        /// </summary>
+        private static string KarmaEmoji(float karma)
+        {
+            MethodInfo emoji = AccessTools.Method(AccessTools.TypeByName(Ns + "Commands.ViewerCommands.Bal"), "GetKarmaEmoji");
+            if (emoji == null) return null;
+            object[] args = RicsCompat.KarmaEmojiArgs(emoji.GetParameters().Length, karma, Get<object>(GlobalSettings, "MaxKarma", null));
+            return args == null ? null : emoji.Invoke(null, args) as string;
         }
 
         private static GameComponent LootboxComponent =>

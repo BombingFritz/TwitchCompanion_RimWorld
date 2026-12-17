@@ -65,8 +65,8 @@ namespace TwitchCompanion.RimWorld
 
         // Killer-Kaninchen (Nutzer, 22.11.2026); Fenster, Abstand und Stärke Vorschlag von Claude.
         public bool rabbitsEnabled = true;
-        public float rabbitPriceShare = 0.5f;
-        public int rabbitWindowSeconds = 90;
+        public float rabbitPriceShare = KillerRabbits.DefaultPriceShare;
+        public int rabbitWindowSeconds = KillerRabbits.DefaultWindowSeconds;
         public int rabbitCooldownMinutes = 20;
         public float rabbitStrengthFactor = 1f;
         public long lastRabbitTicks;
@@ -76,7 +76,7 @@ namespace TwitchCompanion.RimWorld
         /// <summary>Dulli-Trupp (Nutzer, 12.12.2026).</summary>
         public bool dullisEnabled = true;
         public float dulliPriceShare = DulliTroop.DefaultPriceShare;
-        public int dulliWindowSeconds = 90;
+        public int dulliWindowSeconds = KillerRabbits.DefaultWindowSeconds;
         public int dulliCooldownMinutes = 20;
         public float dulliStrengthFactor = 1f;
         public long lastDulliTicks;
@@ -196,16 +196,18 @@ namespace TwitchCompanion.RimWorld
             Scribe_Values.Look(ref twitchRaids, "twitchRaids", true);
             Scribe_Values.Look(ref raidStrengthFactor, "raidStrengthFactor", 1f);
             Scribe_Values.Look(ref rabbitsEnabled, "rabbitsEnabled", true);
-            Scribe_Values.Look(ref rabbitPriceShare, "rabbitPriceShare", 0.5f);
-            Scribe_Values.Look(ref rabbitWindowSeconds, "rabbitWindowSeconds", 90);
+            // Neue Schlüssel nach dem Stream vom 16.12.2026 (Kaninchen 50 → 40 %, Fenster 90 → 45 s), damit die neuen Vorgaben greifen.
+            Scribe_Values.Look(ref rabbitPriceShare, "rabbitPriceShare2", KillerRabbits.DefaultPriceShare);
+            Scribe_Values.Look(ref rabbitWindowSeconds, "rabbitWindowSeconds2", KillerRabbits.DefaultWindowSeconds);
             Scribe_Values.Look(ref rabbitCooldownMinutes, "rabbitCooldownMinutes", 20);
             Scribe_Values.Look(ref rabbitStrengthFactor, "rabbitStrengthFactor", 1f);
             Scribe_Values.Look(ref lastRabbitTicks, "lastRabbitTicks", 0L);
             Scribe_Values.Look(ref greetEnabled, "greetEnabled", true);
             Scribe_Values.Look(ref greetPrice, "greetPrice", Greetings.DefaultPrice);
             Scribe_Values.Look(ref dullisEnabled, "dullisEnabled", true);
-            Scribe_Values.Look(ref dulliPriceShare, "dulliPriceShare", DulliTroop.DefaultPriceShare);
-            Scribe_Values.Look(ref dulliWindowSeconds, "dulliWindowSeconds", 90);
+            // Neue Schlüssel nach dem Stream vom 16.12.2026 (Dulli-Trupp 60 → 75 %, Fenster 90 → 45 s).
+            Scribe_Values.Look(ref dulliPriceShare, "dulliPriceShare2", DulliTroop.DefaultPriceShare);
+            Scribe_Values.Look(ref dulliWindowSeconds, "dulliWindowSeconds2", KillerRabbits.DefaultWindowSeconds);
             Scribe_Values.Look(ref dulliCooldownMinutes, "dulliCooldownMinutes", 20);
             Scribe_Values.Look(ref dulliStrengthFactor, "dulliStrengthFactor", 1f);
             Scribe_Values.Look(ref lastDulliTicks, "lastDulliTicks", 0L);
@@ -386,6 +388,7 @@ namespace TwitchCompanion.RimWorld
             list.Label("  Stärke: so viele Kämpfer, wie ein normaler Raid gleicher Bedrohung hätte, mal " + Settings.raidStrengthFactor.ToString("0.0#")
                 + " (mindestens einer; der raidende Kanal ist immer dabei, die übrigen werden ausgelost)");
             Settings.raidStrengthFactor = (float)Math.Round(list.Slider(Settings.raidStrengthFactor, 0.5f, 3f) * 4f) / 4f;
+            if (RicsApi.Available && RaidMinimum.LoadWarning(Raids.RicsMinRaiders) is string minRaiders) list.Label("  ⚠ " + minRaiders);
             list.GapLine();
             list.Label("Karma");
             list.CheckboxLabeled("  Karma der Zuschauer und der Kolonie", ref Settings.karmaEnabled,

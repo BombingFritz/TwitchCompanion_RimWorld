@@ -53,10 +53,11 @@ namespace TwitchCompanion.RimWorld
             string ownId = "twitch:" + (line.UserId ?? string.Empty);
             var candidates = new List<KeyValuePair<Pawn, IEnumerable<string>>>();
             Dictionary<string, string> links = KarteiExport.ViewerLinks(); // thingId → Plattform-ID
+            Pawn own = null; // eigene Figur über die Twitch-ID, nicht über den Namen (Stream vom 16.12.2026)
             foreach (Pawn p in PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_FreeColonists)
             {
                 if (p?.needs?.mood == null || !links.TryGetValue(p.ThingID, out string platformId)) continue; // nur Kolonisten von Zuschauern
-                if (string.Equals(platformId, ownId, StringComparison.OrdinalIgnoreCase)) continue;             // nicht den eigenen
+                if (string.Equals(platformId, ownId, StringComparison.OrdinalIgnoreCase)) { own = p; continue; } // nicht den eigenen
                 var names = new List<string> { p.Name?.ToStringShort };
                 string user = RicsQueue.UsernameOf(platformId);
                 if (!string.IsNullOrEmpty(user)) names.Add(user);
@@ -76,27 +77,28 @@ namespace TwitchCompanion.RimWorld
             Pawn target = match.Value;
             float days = Apply(target, def, line.NameForRics);
             KarmaKeeper.Record(KarmaAction.Greeting, line);
-            bool social = AddSocial(target, KarmaKeeper.AssignedPawn(line.NameForRics));
+            GreetingSocial social = AddSocial(target, own ?? KarmaKeeper.AssignedPawn(line.NameForRics));
             string name = target.Name?.ToStringShort ?? "?";
-            Messages.Message("💌 " + line.NameForRics + " grüßt " + name + " (+" + (int)Greetings.MoodEffect + " Stimmung, noch " + days.ToString("0.#") + " Tage).",
+            Messages.Message("💌 " + line.NameForRics + " grüßt " + name + " (+" + (int)Greetings.MoodEffect + " Stimmung, noch " + days.ToString("0.#") + " Tage)."
+                + (social == GreetingSocial.Added ? " Ihre Figuren mögen sich jetzt ein bisschen mehr." : string.Empty),
                 target, MessageTypeDefOf.PositiveEvent, false);
-            Log.Message(LogPrefix + "Gruß verschickt (" + price + " Pfennig), noch " + days.ToString("0.#") + " Tage."); // ohne Namen (LIZENZ.md)
-            return "Gruß an " + name + " verschickt (" + price + " Pfennig)." + (social ? " Ihr mögt euch jetzt ein bisschen mehr." : string.Empty);
+            Log.Message(LogPrefix + "Gruß verschickt (" + price + " Pfennig), noch " + days.ToString("0.#") + " Tage, Meinung: " + social + "."); // ohne Namen (LIZENZ.md)
+            return "Gruß an " + name + " verschickt (" + price + " Pfennig)." + Greetings.SocialNote(social);
         }
 
         /// <summary>
         /// Haben beide Zuschauer eine Figur im Spiel, steigt die Meinung zueinander ein wenig (Nutzer, 13.12.2026):
         /// gegenseitig +1 für 7 Tage, höchstens einmal je Spieltag und Paar; so stapelt es sich bei täglichen Grüßen (höchstens 7).
         /// </summary>
-        private static bool AddSocial(Pawn target, Pawn sender)
+        private static GreetingSocial AddSocial(Pawn target, Pawn sender)
         {
             ThoughtDef def = DefDatabase<ThoughtDef>.GetNamedSilentFail("TC_GreetingSocial");
-            if (def == null || sender == null || sender == target || sender.Dead || sender.needs?.mood == null || target.needs?.mood == null) return false;
+            if (def == null || sender == null || sender == target || sender.Dead || sender.needs?.mood == null || target.needs?.mood == null) return GreetingSocial.NoOwnPawn;
             bool today = target.needs.mood.thoughts.memories.Memories.Any(m => m.def == def && m.otherPawn == sender && m.age < GenDate.TicksPerDay);
-            if (today) return false;
+            if (today) return GreetingSocial.AlreadyToday;
             target.needs.mood.thoughts.memories.TryGainMemory(def, sender);
             sender.needs.mood.thoughts.memories.TryGainMemory(def, target);
-            return true;
+            return GreetingSocial.Added;
         }
 
         /// <summary>Gedanke anlegen oder um einen Tag verlängern; liefert die neue Restdauer in Tagen.</summary>

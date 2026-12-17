@@ -3,6 +3,15 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Behoben (Stream vom 16.12.2026, RimWorld 1.7, RICS 1.58)
+- Nach Käufen fehlten die Meldung im Spiel und der Kontostand, auch der Hinweis „zu wenig Pfennig“; ebenso bei Gruß, Dulli-Trupp, Killerkaninchen und Lösegeld. Ursache: RICS 1.58 hat die Methode für das Karma-Gesicht geändert. Die Mod passt sich jetzt an die RICS-Version an. Fehlt das Guthaben einmal, kommt die Meldung trotzdem.
+- Ein Twitch-Raid fiel ohne Hinweis aus, weil RICS mindestens 7 Mitmacher verlangt („Minimum raiders to trigger raid“) und nur 5 dabei waren. Die Mod nennt die Mindestzahl jetzt beim Öffnen des Beitrittsfensters, meldet einen verworfenen Raid im Spiel (neuer Patch P17) und warnt im Log und in den Einstellungen. Empfehlung: in RICS auf 1 stellen; die Stärke begrenzt die Mod ohnehin.
+- Weihnachtswichtel: zählen jetzt mit 30 statt 55 Kampfkraft (sie sind seit dem 12.12. bewusst schwach), damit mehr der Gemeldeten kommen. Keine Schoki mehr in der Tasche: Damit hielten sie ihr Diebesgut schon für erbeutet und zogen sofort ab.
+- Gruß: Die eigene Figur des Absenders wird über die Twitch-ID gefunden statt über den Namen. Die Antwort sagt, ob sich die Figuren jetzt mehr mögen oder erst am nächsten Spieltag wieder.
+### Geändert (Nutzer, 17.12.2026)
+- Killerkaninchen billiger (40 % statt 50 % eines neuen Kolonisten), Dulli-Trupp teurer (75 % statt 60 %); die genauen Zahlen sind ein Vorschlag.
+- Beitrittsfenster für Killerkaninchen und Dulli-Trupp 45 s statt 90 s; danach geht der Angriff sofort los.
+- Die vier Werte haben neue Schlüssel in den Mod-Einstellungen, damit die neuen Vorgaben auch bei bestehenden Einstellungen greifen.
 ### Doku und Werkzeuge
 - `docs/uebersicht/`: Übersicht zum Teilen als PDF (zwei Seiten, alle Mitspielmöglichkeiten und Dulli-Trupps) samt HTML-Quelle und Skript zum Neuerzeugen.
 - `tools/sigdump/`: Entwicklerwerkzeug zum Prüfen von RimWorld-Schnittstellen in der Referenz-DLL.

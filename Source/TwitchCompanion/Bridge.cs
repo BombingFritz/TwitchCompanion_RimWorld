@@ -351,7 +351,7 @@ namespace TwitchCompanion.RimWorld
             // Lösegeld (Nutzer, 12.12.2026): immer erlaubt, an RICS vorbei.
             if (Kidnapping.Commands.Contains(CommandFilter.CommandWord(line.Text)))
             {
-                Reply(line, RaidGoals.Pay(line) + (Settings.repliesInGame ? " · " + RicsEconomy.BalanceFor(line) : string.Empty));
+                Reply(line, WithBalance(RaidGoals.Pay(line), line));
                 return;
             }
             if (!CommandFilter.IsAllowed(line.Text, CommandFilter.ParseList(Settings.allowedCommands), privileged)) { NotAllowed++; return; }
@@ -362,7 +362,7 @@ namespace TwitchCompanion.RimWorld
             if (word == "buy" && KillerRabbits.IsPurchase(line.Text))
             {
                 string answer = Rabbits.Buy(line);
-                Reply(line, answer + (Settings.repliesInGame ? " · " + RicsEconomy.BalanceFor(line) : string.Empty));
+                Reply(line, WithBalance(answer, line));
                 return;
             }
             if (word == "joinraid" && Rabbits.WindowOpen)
@@ -373,12 +373,12 @@ namespace TwitchCompanion.RimWorld
             // Dulli-Trupp und Gruß aus dem Chat: ebenfalls an RICS vorbei (Nutzer, 12.12.2026).
             if (word == "buy" && SpecialPurchase.Is(line.Text, DulliTroop.Names))
             {
-                Reply(line, Dullis.Buy(line) + (Settings.repliesInGame ? " · " + RicsEconomy.BalanceFor(line) : string.Empty));
+                Reply(line, WithBalance(Dullis.Buy(line), line));
                 return;
             }
             if (word == "buy" && SpecialPurchase.Item(line.Text, out string greetRest) is string greetItem && Greetings.Names.Contains(greetItem))
             {
-                Reply(line, Greeting.Buy(line, greetRest) + (Settings.repliesInGame ? " · " + RicsEconomy.BalanceFor(line) : string.Empty));
+                Reply(line, WithBalance(Greeting.Buy(line, greetRest), line));
                 return;
             }
             if (word == "joinraid" && Dullis.WindowOpen)
@@ -450,6 +450,10 @@ namespace TwitchCompanion.RimWorld
                 Captured.Clear();
             }
         }
+
+        /// <summary>Im Spiel hängt das Guthaben an der Antwort; im Chat nicht (kurz halten).</summary>
+        private static string WithBalance(string answer, ChatLine line) =>
+            Settings.repliesInGame ? RicsEconomy.WithBalance(answer, line) : answer;
 
         private static void Send(string message)
         {

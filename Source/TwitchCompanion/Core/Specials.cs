@@ -36,6 +36,17 @@ namespace TwitchCompanion.RimWorld.Core
         public static bool Is(string text, IEnumerable<string> names) => Item(text, out _) is string i && names.Contains(i);
     }
 
+    /// <summary>Ergebnis der Meinung zwischen zwei Figuren beim Gruß.</summary>
+    public enum GreetingSocial
+    {
+        /// <summary>Beide mögen sich jetzt ein wenig mehr.</summary>
+        Added,
+        /// <summary>Das Paar hat sich an diesem Spieltag schon gegrüßt (höchstens einmal je Spieltag).</summary>
+        AlreadyToday,
+        /// <summary>Der Absender hat keine lebende Figur in der Kolonie.</summary>
+        NoOwnPawn,
+    }
+
     /// <summary>
     /// Gruß aus dem Chat (Nutzer, 12.12.2026): <c>$Gruß @Name</c> grüßt den Kolonisten eines anderen Zuschauers, +3 Stimmung für
     /// einen Tag; jeder weitere Gruß verlängert um einen Tag, ohne Grenze. Preis 150 Pfennig. Karma kaum.
@@ -46,6 +57,20 @@ namespace TwitchCompanion.RimWorld.Core
         public const int DefaultPrice = 150;
         public const float MoodEffect = 3f;
         public const float DaysPerGreeting = 1f;
+
+        /// <summary>
+        /// Zusatz zur Antwort, damit sichtbar ist, warum die Meinung steigt oder nicht (Stream vom 16.12.2026: „hat einmal
+        /// geklappt, einmal nicht“). Ohne eigene Figur kein Zusatz: Das ist der Normalfall.
+        /// </summary>
+        public static string SocialNote(GreetingSocial social)
+        {
+            switch (social)
+            {
+                case GreetingSocial.Added: return " Eure Figuren mögen sich jetzt ein bisschen mehr.";
+                case GreetingSocial.AlreadyToday: return " Mehr Sympathie gibt es erst am nächsten Spieltag wieder.";
+                default: return string.Empty;
+            }
+        }
 
         /// <summary>Vergleichsform: klein, ohne @, Umlaute ausgeschrieben, nur Buchstaben und Ziffern.</summary>
         public static string Normalize(string name)
@@ -144,7 +169,10 @@ namespace TwitchCompanion.RimWorld.Core
         Kegelclub,
         /// <summary>Genies (Biotech) in Hemd und Hose mit Nahkampfwaffen; einer hat ein Buch dabei.</summary>
         Genies,
-        /// <summary>Im Dezember (echte Zeit): Weihnachtswichtel mit roter Strickmütze, unbewaffnet; jeder hat eine Schoki dabei.</summary>
+        /// <summary>
+        /// Im Dezember (echte Zeit): Weihnachtswichtel mit roter Strickmütze, unbewaffnet. Ohne Schoki in der Tasche: Damit hielten
+        /// sie ihr Diebesgut schon für erbeutet und zogen sofort wieder ab (Stream vom 16.12.2026).
+        /// </summary>
         Wichtel,
         /// <summary>Tierschutz-Aktivisten: groß, schnell, unbewaffnet, Nahkampf 0; wollen ein Tier „befreien“ (Nutzer, 12.12.2026). Nur mit Tieren in der Kolonie.</summary>
         Tierschutz,
@@ -154,8 +182,11 @@ namespace TwitchCompanion.RimWorld.Core
     {
         public static readonly string[] Names = { "dullitrupp" };
         public const string DisplayName = "Dulli-Trupp";
-        /// <summary>Etwas teurer als das Killerkaninchen (Vorgabe 50 %; Nutzer, 12.12.2026).</summary>
-        public const float DefaultPriceShare = 0.6f;
+        /// <summary>
+        /// Teurer als das Killerkaninchen (Nutzer, 12.12.2026). Nach dem Stream vom 16.12.2026 mit mehr Abstand: 75 % statt 60 %
+        /// (Kaninchen 40 % statt 50 %); die genaue Zahl ist ein Vorschlag von Claude.
+        /// </summary>
+        public const float DefaultPriceShare = 0.75f;
         /// <summary>
         /// Angenommene Kampfkraft je Dulli für die Begrenzung nach Bedrohung. Bewusst höher als ein einfacher Dorfbewohner (35):
         /// Viele Angreifer im Nahkampf sind auch unbewaffnet gefährlich (Nutzer, 12.12.2026). Vorschlag von Claude, im Spiel zu prüfen.
@@ -169,7 +200,10 @@ namespace TwitchCompanion.RimWorld.Core
                 case DulliVariant.Kegelclub: return 65f;          // Bier als Waffe
                 case DulliVariant.Genies: return 85f;             // Messer oder Keule
                 case DulliVariant.Tierschutz: return 30f;         // Nahkampf 0, viele (Nutzer: „recht groß“)
-                default: return 55f;                              // Nackidei, Wichtel: Fäuste
+                // Wichtel sind seit dem 12.12.2026 schmal, zart und schwach im Nahkampf; mit 55 kamen bei Bedrohung 118 nur 2 statt
+                // der 4 Gemeldeten (Stream vom 16.12.2026). Jetzt wie die Tierschutz-Aktivisten.
+                case DulliVariant.Wichtel: return 30f;
+                default: return 55f;                              // Nackidei: Fäuste
             }
         }
 
@@ -256,7 +290,7 @@ namespace TwitchCompanion.RimWorld.Core
                         + "Sie sind schnell, unbewaffnet und haben vom Kämpfen keine Ahnung – aber sie sind viele. Schnappen sie sich ein Tier, rennen sie damit davon.\n\nZiel: ein Tier stehlen.";
                 default:
                     return "Weihnachtswichtel-Angriff, bestellt von " + by + "! Rote Mützen, flinke Füße, null Kampfkraft. Sie sammeln „Geschenke“ ein – also alles, was bei euch herumliegt. "
-                        + "Als Entschuldigung hat jeder eine Schoki in der Tasche.\n\nZiel: Vorräte stehlen.";
+                        + "\n\nZiel: Vorräte stehlen.";
             }
         }
     }
