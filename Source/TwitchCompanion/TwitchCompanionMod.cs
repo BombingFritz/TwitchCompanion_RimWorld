@@ -97,6 +97,8 @@ namespace TwitchCompanion.RimWorld
         // Stream-Kartei (Vorarbeit, docs/specs/kartei.md): Vorschau-Datei, Takt.
         public bool karteiPreview;
         public int karteiIntervalMinutes = 10;
+        /// <summary>Größte Sendung an den Server in KB; Vorgabe wie der Server (Spec kartei.md, „Größe“).</summary>
+        public int karteiMaxKb = KarteiValidation.DefaultMaxKb;
         /// <summary>Stand an den Server senden, der ihn auf der Website Stream-Kartei veröffentlicht (Server-Spec <c>stream-kartei.md</c>, Stufe 2).</summary>
         public bool karteiSend;
 
@@ -222,6 +224,7 @@ namespace TwitchCompanion.RimWorld
             Scribe_Values.Look(ref karteiPreview, "karteiPreview", false);
             Scribe_Values.Look(ref karteiIntervalMinutes, "karteiIntervalMinutes", 10);
             Scribe_Values.Look(ref karteiSend, "karteiSend", false);
+            Scribe_Values.Look(ref karteiMaxKb, "karteiMaxKb", KarteiValidation.DefaultMaxKb);
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 queueJoinedThisStream ??= new List<string>();
@@ -345,7 +348,7 @@ namespace TwitchCompanion.RimWorld
 
         private string _intervalBuffer, _voteSecondsBuffer, _optionsBuffer, _graceBuffer, _quietBuffer;
         private bool _showCatalog;
-        private string _rabbitWindowBuffer, _rabbitCooldownBuffer, _halfLifeBuffer, _karteiBuffer, _dulliWindowBuffer, _dulliCooldownBuffer, _greetPriceBuffer, _dulliTestJoinersBuffer;
+        private string _rabbitWindowBuffer, _rabbitCooldownBuffer, _halfLifeBuffer, _karteiBuffer, _dulliWindowBuffer, _dulliCooldownBuffer, _greetPriceBuffer, _dulliTestJoinersBuffer, _karteiMaxKbBuffer;
 
         /// <summary>Ereignis-Abstimmung: Der Erzähler schlägt vor, der Chat wählt (Stufe 3, Feature-Issue #4).</summary>
         private void DrawEvents(Listing_Standard list)
@@ -418,6 +421,10 @@ namespace TwitchCompanion.RimWorld
                 "Schickt den Stand höchstens alle … min und nur bei Änderung an den Server (" + ServerLink.KarteiPath + ", nur lokal), "
                 + "nach einem Neustart des Servers sofort erneut. Der Server veröffentlicht ihn auf der Website Stream-Kartei ohne Twitch-IDs und blendet !privat-Zuschauer aus. "
                 + "Braucht den Server ab main d3a4ccc mit eingerichteter Stream-Kartei. Nicht im Testmodus.");
+            list.TextFieldNumericLabeled("  Größte Sendung (KB)", ref Settings.karteiMaxKb, ref _karteiMaxKbBuffer, KarteiValidation.MinMaxKb, KarteiValidation.MaxMaxKb);
+            list.Label("  So groß darf ein Stand höchstens sein, Vorgabe " + KarteiValidation.DefaultMaxKb + " KB wie beim Server. Der Server schützt damit seinen Endpunkt vor "
+                + "versehentlich riesigen Anfragen. Nur erhöhen, wenn der Server mehr annimmt, sonst lehnt er ab."
+                + (KarteiExport.LastSizeKb > 0 ? " Zuletzt: " + KarteiExport.LastSizeKb + " KB." : ""));
             if (!sendBefore && Settings.karteiSend) KarteiExport.OnSendEnabled();
             if (KarteiExport.LastSend != null) list.Label("  Senden: " + KarteiExport.LastSend);
 

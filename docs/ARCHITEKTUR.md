@@ -47,6 +47,7 @@ Führender Ort für den Stand der Anbindung an den Server `BombingFritz/Twitch-C
 | Liste aktiver Chatter und aktuelle Kategorie | SA-2 | [#79](https://github.com/BombingFritz/Twitch-Companion-JS-server/issues/79) | Stufe 1 (#2): angebunden, Vertrag gemergt; Raid-Beitritt (#3) |
 | Eingehende Raids melden | SA-3 | [#80](https://github.com/BombingFritz/Twitch-Companion-JS-server/issues/80) | Stufe 2 (#3): angebunden (Rolle „Angriff“), Vertrag gemergt (`cc6da34`) |
 | Stand der Kolonie für die Stream-Kartei annehmen und veröffentlichen | SA-5 | [#98](https://github.com/BombingFritz/Twitch-Companion-JS-server/issues/98), Feature-Issue #36 | Stream-Kartei RimWorld: angebunden, Vertrag gemergt (`d3a4ccc`); reale Abnahme offen |
+| Höhere, einstellbare Größengrenze für den Stand der Kolonie | SA-7 | [#217](https://github.com/BombingFritz/Twitch-Companion-JS-server/issues/217), Feature-Issue #66 | nur Stände über 256 KB; die Mod-Einstellung „Größte Sendung (KB)“ bleibt bis dahin auf 256 |
 | Einem einzelnen Zuschauer einen Hinweis flüstern | SA-6 | [#137](https://github.com/BombingFritz/Twitch-Companion-JS-server/issues/137), Feature-Issue #39 | nur der `!privat`-Hinweis per Flüstern; bis dahin bleibt der Hinweis einmal je Stream im Chat |
 | Twitch-Abstimmung starten und Ergebnis melden | SA-4 | [#81](https://github.com/BombingFritz/Twitch-Companion-JS-server/issues/81) | Stufe 3 (#4): angebunden, Vertrag gemergt (`cc6da34`); „Chat entscheidet“ beim Raid und weitere Abstimmungen folgen |
 

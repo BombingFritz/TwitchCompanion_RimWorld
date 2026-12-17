@@ -24,6 +24,8 @@ namespace TwitchCompanion.RimWorld
 
         public static string LastResult { get; private set; }
         public static string LastSend { get; private set; }
+        /// <summary>Größe der letzten Sendung an den Server in KB (0: noch keine).</summary>
+        public static int LastSizeKb { get; private set; }
 
         /// <summary>Antwort des Servers (Hauptthread). Lag es am Weg, geht derselbe Stand beim nächsten Takt erneut raus.</summary>
         public static void OnSent(KarteiSendEvent ev)
@@ -86,7 +88,8 @@ namespace TwitchCompanion.RimWorld
                 if (!s.IsEmpty && Settings.karteiSend && !Settings.testMode && Bridge.Link != null)
                 {
                     string body = KarteiJson.ServerBody(s);
-                    string problem = KarteiValidation.Check(body);
+                    LastSizeKb = KarteiValidation.SizeKb(body);
+                    string problem = KarteiValidation.Check(body, Settings.karteiMaxKb);
                     if (problem != null)
                     {
                         LastSend = DateTime.Now.ToString("HH:mm") + ": nicht gesendet, " + problem;

@@ -79,8 +79,15 @@ Alle Zeitpunkte ISO, Zahlen ohne Einheit. Texte kommen aus dem Spiel (in der Spi
 ### Beispieldaten (Dummys)
 Erfundene Daten im Format liegen unter `docs/kartei-beispiel/` (Personalakten, Statistik, Körper an den Server). Die Mod erzeugt sie selbst, ein Test hält sie aktuell.
 
-### Größe
-Bei 10 bis 20 Kolonisten etwa 30 bis 60 KB für `pawns.json`, unter 2 KB für `colony.json`.
+### Größe und Grenze
+Bei 10 bis 20 Kolonisten etwa 30 bis 60 KB für `pawns.json`, unter 2 KB für `colony.json` (vor der Erweiterung unten). Gemessen am 17.12.2026: 11 Kolonisten und 3 Verstorbene, kompakt etwa 2,3 KB je Figur, Körper an den Server rund 33 KB. Mit Geflecht, Wiki-Wörterbuch und Tieren grob 3,5 KB je Figur, dazu bis etwa 60 KB für die Tierliste (höchstens 300 Tiere).
+
+**Grenze: 256 KB je Sendung** (Server-Spec, Endpunkt `POST /api/kartei/rimworld`, „Größe“).
+- **Grund:** Der Server schützt damit seinen lokalen Endpunkt vor versehentlich riesigen Anfragen. GitHub selbst wäre nicht die Grenze. Ein größerer Körper bekäme `413`.
+- **Was passiert:** Die Mod prüft vorher selbst (`KarteiValidation.Check`). Ist der Stand zu groß, sendet sie nichts; die Einstellungen zeigen „nicht gesendet, größer als … KB (… KB)“, und die Website bleibt auf dem letzten Stand. Die Größe der letzten Sendung steht in den Einstellungen unter „Größte Sendung (KB)“.
+- **Wann es eng wird:** rechnerisch ab etwa 60 bis 70 Figuren (Kolonisten und Verstorbene zusammen). Verstorbene fallen nie aus der Liste, eine lange Kolonie kann also dorthin wachsen.
+- **Einstellbar** (Nutzer, 17.12.2026): Mod-Einstellung „Größte Sendung (KB)“ (`karteiMaxKb`, Vorgabe 256, 64 bis 8192). Nur erhöhen, wenn der Server mehr annimmt, sonst lehnt er mit 413 ab. Höhere, auf dem Server einstellbare Grenze angefragt: BombingFritz/Twitch-Companion-JS-server#217 (Vorschlag 1 MB), Feature-Issue #66.
+- Später denkbar [nicht umgesetzt]: statt nichts zu senden stufenweise kürzen (zuerst Lebensläufe und Geflecht der Verstorbenen, dann Details der Tiere).
 
 ## In der Mod
 - `Core/Kartei.cs`: Datenmodell, JSON (`KarteiJson.Pawns`, `KarteiJson.Colony`, `KarteiJson.ServerBody`), Fingerabdruck, Takt, Prüfung vor dem Senden (`KarteiValidation`), Antwort (`KarteiReply`), wann gesendet wird (`KarteiSendGate`). Unit-Tests `KarteiTests`.
@@ -180,7 +187,7 @@ Die Website verlinkt Begriffe ins englische RimWorld-Wiki (`rimworldwiki.com`). 
 - Website-Issue: `BombingFritz/StreamKartei#19`.
 
 ### Größe
-Grobe Schätzung bei 20 Kolonisten: `social` etwa 20 × 15 × 80 Byte = 24 KB, `wiki` etwa 8 KB. `pawns.json` dann etwa 60 bis 100 KB. `colony.json` mit 100 Tieren etwa 25 KB. Beides bleibt unter der Grenze von 256 KB für den ganzen Körper; die Prüfung vor dem Senden (`KarteiValidation`) gilt weiter.
+Grobe Schätzung bei 20 Kolonisten: `social` etwa 20 × 15 × 80 Byte = 24 KB, `wiki` etwa 8 KB. `pawns.json` dann etwa 60 bis 100 KB. `colony.json` mit 100 Tieren etwa 25 KB. Beides bleibt unter der Grenze von 256 KB für den ganzen Körper; die Prüfung vor dem Senden (`KarteiValidation`) gilt weiter. Grenze, Grund und Einstellung: Abschnitt „Größe und Grenze“ oben.
 
 ### Reihenfolge der Umsetzung
 1. Mod: `id`, `otherId`, Beziehungen zu bekannten `!privat`-Figuren weglassen (#57). Website: `otherId` lesen. **Umgesetzt** (Mod: Branch `kartei-kennungen`; Website: `StreamKartei`, Branch `claude/kind-euler-exkfx7`). Die Website muss vor der Mod live sein.

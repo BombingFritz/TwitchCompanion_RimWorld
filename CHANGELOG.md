@@ -5,6 +5,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ## [Unveröffentlicht]
 ### Doku und Werkzeuge (Mod-Paket)
 - Workflow `.github/workflows/mod-paket.yml`: baut die Mod bei jedem Push auf `main` (mit Unit-Tests) und legt den fertigen Mod-Ordner als Zip zum Herunterladen ab; bei einem veröffentlichten Release hängt er das Zip dort an. Kein Zusammenkopieren einzelner Ordner mehr (Nutzer, 17.12.2026). README: Abschnitt „Installieren“.
+### Geändert (Stream-Kartei, Größe)
+- Die Grenze für eine Sendung an den Server (Vorgabe 256 KB wie beim Server) ist in den Einstellungen änderbar („Größte Sendung (KB)“); dort steht auch die Größe der letzten Sendung. Grund und Verhalten erklärt die Spec `kartei.md`, Abschnitt „Größe und Grenze“. Höhere Grenze beim Server angefragt (Server-Issue #217).
 ### Neu (Stream-Kartei, Wiki-Links)
 - `pawns.json` und `colony.json` haben `wiki`: angezeigter Begriff → englischer Name, damit die Website Waffen, Kleidung, Merkmale, Krankheiten, Xenotypen, Fertigkeiten, Tierarten, Training, Biom, Erzähler und Schwierigkeit ins englische RimWorld-Wiki verlinken kann. Der englische Name kommt aus den Übersetzungsdaten des Spiels; ob er im deutschen Spiel überall gefüllt ist, ist im Spiel noch zu prüfen.
 ### Neu (Stream-Kartei, Tiere)
