@@ -3,6 +3,10 @@
   "game": "rimworld",
   "gameVersion": "1.6.4871 rev591",
   "generatedAt": "2026-11-24T20:30:00.000Z",
+  "socialThresholds": {
+    "friend": 20,
+    "rival": -20
+  },
   "colonists": [
     {
       "id": "p101",
@@ -119,6 +123,54 @@
         {
           "label": "Ehefrau",
           "otherId": "p102"
+        }
+      ],
+      "social": [
+        {
+          "otherId": "p102",
+          "opinion": 78,
+          "relations": [
+            {
+              "def": "Spouse",
+              "label": "Ehefrau"
+            }
+          ]
+        },
+        {
+          "otherId": "p103",
+          "opinion": -25,
+          "relations": []
+        },
+        {
+          "otherId": "p104",
+          "opinion": 14,
+          "relations": []
+        },
+        {
+          "otherId": "p105",
+          "opinion": null,
+          "relations": [
+            {
+              "def": "Cousin",
+              "label": "Cousin"
+            }
+          ]
+        }
+      ],
+      "familyOutside": [
+        {
+          "ref": "x900",
+          "name": "Hilde",
+          "def": "Parent",
+          "label": "Mutter",
+          "dead": true
+        },
+        {
+          "ref": "x901",
+          "name": "Lotte",
+          "def": "Child",
+          "label": "Tochter",
+          "dead": false
         }
       ],
       "killsHumanlike": 3,
@@ -238,6 +290,32 @@
           "otherId": "p101"
         }
       ],
+      "social": [
+        {
+          "otherId": "p101",
+          "opinion": 85,
+          "relations": [
+            {
+              "def": "Spouse",
+              "label": "Ehemann"
+            }
+          ]
+        },
+        {
+          "otherId": "p104",
+          "opinion": 32,
+          "relations": []
+        }
+      ],
+      "familyOutside": [
+        {
+          "ref": "x901",
+          "name": "Lotte",
+          "def": "Child",
+          "label": "Tochter",
+          "dead": false
+        }
+      ],
       "killsHumanlike": 0,
       "killsAnimals": 1,
       "daysAsColonist": 37.2,
@@ -350,6 +428,19 @@
         "Parka"
       ],
       "relations": [],
+      "social": [
+        {
+          "otherId": "p101",
+          "opinion": -18,
+          "relations": []
+        },
+        {
+          "otherId": "p104",
+          "opinion": 12,
+          "relations": []
+        }
+      ],
+      "familyOutside": [],
       "killsHumanlike": 1,
       "killsAnimals": 0,
       "daysAsColonist": 9.8,
@@ -461,6 +552,19 @@
         "Hose aus Leder"
       ],
       "relations": [],
+      "social": [
+        {
+          "otherId": "p102",
+          "opinion": 40,
+          "relations": []
+        },
+        {
+          "otherId": "p101",
+          "opinion": 10,
+          "relations": []
+        }
+      ],
+      "familyOutside": [],
       "killsHumanlike": 0,
       "killsAnimals": 2,
       "daysAsColonist": 21.5,
@@ -571,6 +675,27 @@
       "weapon": null,
       "apparel": [],
       "relations": [],
+      "social": [
+        {
+          "otherId": "p101",
+          "opinion": null,
+          "relations": [
+            {
+              "def": "Cousin",
+              "label": "Cousin"
+            }
+          ]
+        }
+      ],
+      "familyOutside": [
+        {
+          "ref": "x900",
+          "name": "Hilde",
+          "def": "UncleOrAunt",
+          "label": "Tante",
+          "dead": true
+        }
+      ],
       "killsHumanlike": 6,
       "killsAnimals": 24,
       "daysAsColonist": 30.1,

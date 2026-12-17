@@ -96,6 +96,51 @@ namespace TwitchCompanion.RimWorld.Tests
             Assert.Equal(new[] { "p3" }, s.Colonists[0].Relations.Select(r => r.OtherId).ToArray());
         }
 
+        [Theory]
+        [InlineData(1, null, true)]
+        [InlineData(0, null, false)]
+        [InlineData(0, 10, true)]
+        [InlineData(0, 9, false)]
+        [InlineData(0, -10, true)]
+        [InlineData(0, -9, false)]
+        public void GeflechtNimmtBeziehungenUndDeutlicheMeinungen(int relations, int? opinion, bool expected) =>
+            Assert.Equal(expected, KarteiSocialRules.Include(relations, opinion, 20, -20));
+
+        [Fact]
+        public void GeflechtImJson()
+        {
+            var s = Sample(T0);
+            s.Colonists[0].Social.Add(new KarteiSocial { OtherId = "p2", Opinion = null, Relations = new List<KarteiSocialRelation> { new KarteiSocialRelation { Def = "Sibling", Label = "Bruder" } } });
+            s.Colonists[0].FamilyOutside.Add(new KarteiFamilyOutside { Ref = "x7", Name = "Hilde", Def = "Parent", Label = "Mutter", Dead = true });
+            var o = Json.TryParseObject(KarteiJson.Pawns(s, forServer: false));
+            var th = Json.GetObject(o, "socialThresholds");
+            Assert.Equal(20, Json.GetNumber(th, "friend"));
+            Assert.Equal(-20, Json.GetNumber(th, "rival"));
+            var kiwi = (Dictionary<string, object>)Json.GetArray(o, "colonists")[0];
+            var x = (Dictionary<string, object>)Json.GetArray(kiwi, "social")[0];
+            Assert.Equal("p2", Json.GetString(x, "otherId"));
+            Assert.True(x.ContainsKey("opinion") && x["opinion"] == null);
+            Assert.Equal("Sibling", Json.GetString((Dictionary<string, object>)Json.GetArray(x, "relations")[0], "def"));
+            var f = (Dictionary<string, object>)Json.GetArray(kiwi, "familyOutside")[0];
+            Assert.Equal("Hilde", Json.GetString(f, "name"));
+            Assert.True(Json.GetBool(f, "dead"));
+        }
+
+        [Fact]
+        public void GeflechtNurZwischenFigurenDesStands()
+        {
+            var s = new KarteiSnapshot { GameVersion = "1.6", GeneratedAtUtc = T0 };
+            s.Colonists.Add(new KarteiPawn { Id = "p1", Name = "Anna", Social = new List<KarteiSocial>
+            {
+                new KarteiSocial { OtherId = "p2", Opinion = 50 }, new KarteiSocial { OtherId = "p3", Opinion = -40 }, null, new KarteiSocial { OtherId = "p1", Opinion = 99 },
+            } });
+            s.Colonists.Add(new KarteiPawn { Id = "p2", Name = "Geheimer Bert", LinkedUserId = "777" });
+            s.Deceased.Add(new KarteiPawn { Id = "p3", Name = "Lena" });
+            s.ApplyPrivacy(new HashSet<string> { "777" });
+            Assert.Equal(new[] { "p3" }, s.Colonists[0].Social.Select(x => x.OtherId).ToArray());
+            Assert.DoesNotContain("p2", KarteiJson.ServerBody(s));
+        }
+
         [Fact]
         public void TwitchIdNurFuerDenServer()
         {

@@ -16,6 +16,16 @@ namespace TwitchCompanion.RimWorld.Core
 
         private static List<KarteiSkill> Skills(params KarteiSkill[] skills) => new List<KarteiSkill>(skills);
 
+        private static KarteiSocial So(string otherId, int? opinion, params string[] defLabel)
+        {
+            var x = new KarteiSocial { OtherId = otherId, Opinion = opinion };
+            for (int i = 0; i + 1 < defLabel.Length; i += 2) x.Relations.Add(new KarteiSocialRelation { Def = defLabel[i], Label = defLabel[i + 1] });
+            return x;
+        }
+
+        private static KarteiFamilyOutside Fo(string r, string name, string def, string label, bool dead) =>
+            new KarteiFamilyOutside { Ref = r, Name = name, Def = def, Label = label, Dead = dead };
+
         public static KarteiSnapshot Snapshot()
         {
             var s = new KarteiSnapshot { GameVersion = "1.6.4871 rev591", GeneratedAtUtc = GeneratedAtUtc };
@@ -32,6 +42,8 @@ namespace TwitchCompanion.RimWorld.Core
                 Health = new List<KarteiCondition> { new KarteiCondition { Label = "Narbe (Schnitt)", Part = "Linke Hand" } },
                 Weapon = "Ikwa (gut)", Apparel = new List<string> { "Hemd aus Baumwolle", "Hose aus Baumwolle", "Cowboyhut" },
                 Relations = new List<KarteiRelation> { new KarteiRelation { Label = "Ehefrau", OtherId = "p102" } },
+                Social = new List<KarteiSocial> { So("p102", 78, "Spouse", "Ehefrau"), So("p103", -25), So("p104", 14), So("p105", null, "Cousin", "Cousin") },
+                FamilyOutside = new List<KarteiFamilyOutside> { Fo("x900", "Hilde", "Parent", "Mutter", true), Fo("x901", "Lotte", "Child", "Tochter", false) },
                 KillsHumanlike = 3, KillsAnimals = 11, DaysAsColonist = 37.2, ViewerLinked = true, LinkedUserId = "1000001",
             });
             s.Colonists.Add(new KarteiPawn
@@ -46,6 +58,8 @@ namespace TwitchCompanion.RimWorld.Core
                     S("Tiere", 3), S("Handwerk", 4), S("Kunst", 2), S("Medizin", 12, "Leidenschaft"), S("Sozial", 8, "Interesse"), S("Intellektuell", 9, "Interesse")),
                 Weapon = null, Apparel = new List<string> { "Kittel", "Hose aus Baumwolle" },
                 Relations = new List<KarteiRelation> { new KarteiRelation { Label = "Ehemann", OtherId = "p101" } },
+                Social = new List<KarteiSocial> { So("p101", 85, "Spouse", "Ehemann"), So("p104", 32) },
+                FamilyOutside = new List<KarteiFamilyOutside> { Fo("x901", "Lotte", "Child", "Tochter", false) },
                 KillsHumanlike = 0, KillsAnimals = 1, DaysAsColonist = 37.2, ViewerLinked = true, LinkedUserId = "1000002",
             });
             s.Colonists.Add(new KarteiPawn
@@ -60,6 +74,7 @@ namespace TwitchCompanion.RimWorld.Core
                     S("Pflanzen", 3), S("Tiere", 1), S("Handwerk", 5), S("Kunst", 0, disabled: true), S("Medizin", 0), S("Sozial", 1), S("Intellektuell", 0)),
                 Health = new List<KarteiCondition> { new KarteiCondition { Label = "Grippe", Part = null } },
                 Weapon = "Revolver (normal)", Apparel = new List<string> { "Parka" },
+                Social = new List<KarteiSocial> { So("p101", -18), So("p104", 12) },
                 KillsHumanlike = 1, KillsAnimals = 0, DaysAsColonist = 9.8, ViewerLinked = false,
             });
             s.Colonists.Add(new KarteiPawn
@@ -73,6 +88,7 @@ namespace TwitchCompanion.RimWorld.Core
                 Skills = Skills(S("Schießen", 3), S("Nahkampf", 2), S("Bauen", 1), S("Bergbau", 0), S("Kochen", 2), S("Pflanzen", 1),
                     S("Tiere", 4), S("Handwerk", 1), S("Kunst", 6, "Interesse"), S("Medizin", 2), S("Sozial", 15, "Leidenschaft"), S("Intellektuell", 7)),
                 Weapon = "Messer (gut)", Apparel = new List<string> { "Staubmantel", "Hose aus Leder" },
+                Social = new List<KarteiSocial> { So("p102", 40), So("p101", 10) },
                 KillsHumanlike = 0, KillsAnimals = 2, DaysAsColonist = 21.5, ViewerLinked = true, LinkedUserId = "1000003",
             });
             s.Deceased.Add(new KarteiPawn
@@ -86,6 +102,8 @@ namespace TwitchCompanion.RimWorld.Core
                 Skills = Skills(S("Schießen", 10, "Leidenschaft"), S("Nahkampf", 4), S("Bauen", 2), S("Bergbau", 1), S("Kochen", 3), S("Pflanzen", 2),
                     S("Tiere", 8, "Interesse"), S("Handwerk", 1), S("Kunst", 0), S("Medizin", 1), S("Sozial", 2), S("Intellektuell", 0)),
                 Weapon = null,
+                Social = new List<KarteiSocial> { So("p101", null, "Cousin", "Cousin") },
+                FamilyOutside = new List<KarteiFamilyOutside> { Fo("x900", "Hilde", "UncleOrAunt", "Tante", true) },
                 KillsHumanlike = 6, KillsAnimals = 24, DaysAsColonist = 30.1, ViewerLinked = true, LinkedUserId = "1000004", DiedLabel = null,
             });
             s.Colony = new KarteiColony

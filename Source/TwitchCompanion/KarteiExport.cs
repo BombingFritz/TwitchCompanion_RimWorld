@@ -121,19 +121,71 @@ namespace TwitchCompanion.RimWorld
             Dictionary<string, string> links = ViewerLinks();
             HashSet<string> privateIds = Bridge.PrivateUserIds;
 
+            var pawnsById = new Dictionary<string, Pawn>();
             foreach (Pawn p in PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_FreeColonists.OrderBy(x => x.Name?.ToStringShort))
             {
                 KarteiPawn kp = FromPawn(p, links);
-                if (kp != null) s.Colonists.Add(kp);
+                if (kp != null) { s.Colonists.Add(kp); pawnsById[kp.Id] = p; }
             }
             foreach (Pawn p in DeadColonists().OrderBy(x => x.Name?.ToStringShort))
             {
                 KarteiPawn kp = FromPawn(p, links);
-                if (kp != null) s.Deceased.Add(kp);
+                if (kp != null) { s.Deceased.Add(kp); pawnsById[kp.Id] = p; }
             }
             s.ApplyPrivacy(privateIds); // !privat: nie auf die Seite, auch nicht in Beziehungen anderer (#57)
+            AddSocial(s, pawnsById, links, privateIds);
+            s.ApplyPrivacy(privateIds); // auch das Geflecht nur zwischen Figuren des Stands
             s.Colony = ColonyStats(s);
             return s;
+        }
+
+        /// <summary>
+        /// Soziales Geflecht (Spec kartei.md, „Soziales Geflecht“): je Figur alle Beziehungen und Meinungen zu den anderen
+        /// Figuren des Stands, dazu Verwandte außerhalb der Kolonie. Nach <see cref="KarteiSnapshot.ApplyPrivacy"/>, damit
+        /// nur Figuren vorkommen, die der Stand auch zeigt.
+        /// </summary>
+        private static void AddSocial(KarteiSnapshot s, Dictionary<string, Pawn> pawnsById, Dictionary<string, string> links, HashSet<string> privateIds)
+        {
+            s.FriendThreshold = Pawn_RelationsTracker.FriendOpinionThreshold;
+            s.RivalThreshold = Pawn_RelationsTracker.RivalOpinionThreshold;
+            List<KarteiPawn> all = s.Colonists.Concat(s.Deceased).Where(k => k.Id != null && pawnsById.ContainsKey(k.Id)).ToList();
+            var shown = new HashSet<Pawn>(all.Select(k => pawnsById[k.Id]));
+            foreach (KarteiPawn kp in all)
+            {
+                Pawn p = pawnsById[kp.Id];
+                if (p.relations == null) continue;
+                try
+                {
+                    foreach (KarteiPawn other in all)
+                    {
+                        if (other == kp) continue;
+                        Pawn o = pawnsById[other.Id];
+                        var rels = p.GetRelations(o).Where(r => r != null).Distinct()
+                            .Select(r => new KarteiSocialRelation { Def = r.defName, Label = r.GetGenderSpecificLabelCap(o) }).ToList();
+                        int? opinion = !p.Dead && !o.Dead ? p.relations.OpinionOf(o) : (int?)null;
+                        if (KarteiSocialRules.Include(rels.Count, opinion, s.FriendThreshold, s.RivalThreshold))
+                            kp.Social.Add(new KarteiSocial { OtherId = other.Id, Opinion = opinion, Relations = rels });
+                    }
+                    foreach (Pawn o in p.relations.RelatedPawns.Where(o => o != null && !shown.Contains(o) && o.RaceProps?.Humanlike == true).Distinct())
+                    {
+                        // !privat: Name nur, wenn die Figur keinem der Mod bekannten !privat-Zuschauer gehört.
+                        bool hidden = links.TryGetValue(o.ThingID, out string pid) && privateIds.Contains(KarteiValidation.UserIdFromPlatformId(pid) ?? "");
+                        foreach (PawnRelationDef r in p.GetRelations(o).Where(r => r != null && r.familyByBloodRelation).Distinct())
+                            kp.FamilyOutside.Add(new KarteiFamilyOutside
+                            {
+                                Ref = "x" + o.thingIDNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                                Name = hidden ? null : o.Name?.ToStringShort,
+                                Def = r.defName, Label = r.GetGenderSpecificLabelCap(o), Dead = o.Dead,
+                            });
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning(LogPrefix + "Stream-Kartei: Geflecht einer Figur übersprungen: " + ex.Message);
+                    kp.Social.Clear();
+                    kp.FamilyOutside.Clear();
+                }
+            }
         }
 
         /// <summary>Neutrale Kennung einer Figur für die Kartei (#57), gleichbleibend im Spielstand.</summary>

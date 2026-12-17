@@ -127,6 +127,7 @@ Je Figur eine Liste `social` mit allen anderen Figuren aus `colonists` und `dece
 - `relations`: alle direkten und abgeleiteten Beziehungen zur anderen Figur, nicht nur die wichtigste. `def` ist der Name im Spiel (`PawnRelationDef.defName`: `Spouse`, `Fiance`, `Lover`, `ExLover`, `ExSpouse`, `Parent`, `Child`, `Sibling`, `HalfSibling`, `Grandparent`, `Cousin`, …), `label` die deutsche Bezeichnung aus Sicht dieser Figur.
 - **Befreundet und verfeindet** sind im Spiel keine Beziehungen, sondern Meinungen über einer Grenze. Die Mod schickt die Grenzen mit: `"socialThresholds": { "friend": 20, "rival": -20 }` oben in `pawns.json` (`Pawn_RelationsTracker.FriendOpinionThreshold`/`RivalOpinionThreshold`). Die Website leitet daraus „Freund“ und „Rivale“ ab wie der Reiter „Sozial“ im Spiel.
 - Aufgenommen wird eine andere Figur, wenn es eine Beziehung gibt oder die Meinung mindestens so weit von 0 entfernt ist wie die halbe Grenze (also ab ±10). Sonst würde die Liste bei 20 Kolonisten unnötig lang.
+- Die Mod rechnet das Geflecht erst, nachdem sie die Figuren bekannter `!privat`-Zuschauer entfernt hat, und filtert danach noch einmal (`KarteiSnapshot.ApplyPrivacy`). Relativ zu den Grenzen: `KarteiSocialRules.Include`.
 - `familyOutside`: Verwandte außerhalb der Kolonie (Eltern, Geschwister, Kinder, …) **mit Namen** (Nutzer, 17.12.2026). `ref` ist eine Kennung, die in diesem Stand dieselbe Person bezeichnet. So kann die Website im Stammbaum zeigen, dass zwei Kolonisten dieselbe Mutter haben. `dead`: verstorben oder nicht. `name` ist `null`, wenn die Figur einem Zuschauer zugeordnet ist, den die Mod als `!privat` kennt (wie bei den Einträgen selbst).
 
 ### Vorräte (`colony.json`, Unterseite)
@@ -183,7 +184,7 @@ Grobe Schätzung bei 20 Kolonisten: `social` etwa 20 × 15 × 80 Byte = 24 KB, `
 
 ### Reihenfolge der Umsetzung
 1. Mod: `id`, `otherId`, Beziehungen zu bekannten `!privat`-Figuren weglassen (#57). Website: `otherId` lesen. **Umgesetzt** (Mod: Branch `kartei-kennungen`; Website: `StreamKartei`, Branch `claude/kind-euler-exkfx7`). Die Website muss vor der Mod live sein.
-2. Mod: `social`, `socialThresholds`, `familyOutside`. Website: Unterseite Geflecht.
+2. Mod: `social`, `socialThresholds`, `familyOutside`. Website: Unterseite Geflecht. **Umgesetzt** (Mod: Branch `kartei-geflecht`; Website: `StreamKartei`, Unterseite `rimworld/geflecht/`). Alte Website ignoriert die neuen Felder.
 3. Mod: `supplies`. Website: Unterseite Vorräte.
 4. Mod: `colonyAnimals`. Website: Unterseite Tiere.
 5. Mod: `wiki`, nach Prüfung im Spiel. Website: Links.

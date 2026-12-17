@@ -3,6 +3,8 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Neu (Stream-Kartei, soziales Geflecht)
+- `pawns.json` hat je Figur `social` (Beziehungen und Meinungen zu den anderen Figuren des Stands, über Kennungen) und `familyOutside` (Verwandte außerhalb der Kolonie mit Namen, Nutzer 17.12.2026), oben `socialThresholds` (Grenzen für Freund und Rivale aus dem Spiel). Für die neue Unterseite „Soziales Geflecht“ der Website. Spec `kartei.md`, Abschnitt „Soziales Geflecht“.
 ### Geändert (Stream-Kartei, #57)
 - Jede Figur hat in der Kartei eine neutrale Kennung `id`; Beziehungen verweisen mit `otherId` darauf statt mit dem Namen (`other` entfällt). So steht der Name einer Figur, die wegen `!privat` ausgeblendet ist, nicht mehr in den Beziehungen anderer Kolonisten. Beziehungen zu den der Mod bekannten `!privat`-Figuren und zu Figuren außerhalb des Stands fallen weg. **Erst nach dem Website-Update einspielen**, sonst fehlen dort die Beziehungen.
 ### Behoben (Stream vom 16.12.2026, RimWorld 1.7, RICS 1.58)
