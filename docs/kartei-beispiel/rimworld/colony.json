@@ -29,5 +29,58 @@
     "Harmony",
     "[CAP] RimWorld Interactive Chat Services",
     "Twitch Companion for RimWorld"
-  ]
+  ],
+  "supplies": {
+    "nutrition": 312.5,
+    "groups": [
+      {
+        "key": "food",
+        "label": "Nahrung",
+        "count": 523,
+        "value": 1640
+      },
+      {
+        "key": "meals",
+        "label": "Mahlzeiten",
+        "count": 41,
+        "value": 820
+      },
+      {
+        "key": "medicine",
+        "label": "Medizin",
+        "count": 34,
+        "value": 1020
+      },
+      {
+        "key": "drugs",
+        "label": "Drogen",
+        "count": 12,
+        "value": 300
+      },
+      {
+        "key": "weapons",
+        "label": "Waffen",
+        "count": 9,
+        "value": 2100
+      },
+      {
+        "key": "apparel",
+        "label": "Kleidung",
+        "count": 27,
+        "value": 1450
+      },
+      {
+        "key": "resources",
+        "label": "Rohstoffe",
+        "count": 4120,
+        "value": 5300
+      },
+      {
+        "key": "silver",
+        "label": "Silber",
+        "count": 830,
+        "value": 830
+      }
+    ]
+  }
 }

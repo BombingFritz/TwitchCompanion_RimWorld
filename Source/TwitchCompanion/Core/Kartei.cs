@@ -108,8 +108,38 @@ namespace TwitchCompanion.RimWorld.Core
         public string DiedLabel;
     }
 
+    /// <summary>Summe einer Sorte von Vorräten (Spec kartei.md, „Vorräte“): Stückzahl und Marktwert in Silber.</summary>
+    public sealed class KarteiSupplyGroup
+    {
+        public string Key, Label;
+        public int Count;
+        public float Value;
+    }
+
+    /// <summary>Sorten der Vorräte in fester Reihenfolge; <c>Add</c> zählt zusammen (Summen je Sorte, Nutzer 17.12.2026).</summary>
+    public sealed class KarteiSupplies
+    {
+        public static readonly string[] Keys = { "food", "meals", "medicine", "drugs", "weapons", "apparel", "resources", "silver" };
+        public float? Nutrition;
+        private readonly Dictionary<string, KarteiSupplyGroup> _groups = new Dictionary<string, KarteiSupplyGroup>();
+
+        public void Add(string key, string label, int count, float value)
+        {
+            if (key == null || Array.IndexOf(Keys, key) < 0 || count <= 0) return;
+            if (!_groups.TryGetValue(key, out KarteiSupplyGroup g)) _groups[key] = g = new KarteiSupplyGroup { Key = key, Label = label };
+            if (g.Label == null) g.Label = label;
+            g.Count += count;
+            g.Value += Math.Max(0f, value);
+        }
+
+        /// <summary>Sorten mit Bestand, in der Reihenfolge von <see cref="Keys"/>.</summary>
+        public List<KarteiSupplyGroup> Groups => Keys.Where(_groups.ContainsKey).Select(k => _groups[k]).ToList();
+    }
+
     public sealed class KarteiColony
     {
+        /// <summary>Vorräte der Heimatkarte, <c>null</c> ohne Heimatkarte.</summary>
+        public KarteiSupplies Supplies;
         public string ColonyName, FactionName;
         public string DateLabel;
         public int DaysPassed;
@@ -197,6 +227,16 @@ namespace TwitchCompanion.RimWorld.Core
             if (c.ColonyKarma.HasValue) { w.Open(); w.Num("value", Round(c.ColonyKarma.Value)).Str("label", c.ColonyKarmaLabel); w.CloseInner(); }
             else w.Raw("null");
             w.StrArr("mods", c.Mods);
+            w.Key("supplies");
+            if (c.Supplies == null) w.Raw("null");
+            else
+            {
+                w.Open();
+                w.Key("nutrition");
+                if (c.Supplies.Nutrition.HasValue) w.Raw(Math.Round(c.Supplies.Nutrition.Value, 1).ToString("0.#", CultureInfo.InvariantCulture)); else w.Raw("null");
+                w.Arr("groups", c.Supplies.Groups, g => { w.Open(); w.Str("key", g.Key).Str("label", g.Label).Num("count", g.Count).Num("value", Round(g.Value)); w.CloseInner(); });
+                w.CloseInner();
+            }
             return w.Close();
         }
 

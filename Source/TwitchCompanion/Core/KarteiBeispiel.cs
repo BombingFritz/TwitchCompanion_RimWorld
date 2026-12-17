@@ -115,6 +115,16 @@ namespace TwitchCompanion.RimWorld.Core
                 ColonyKarma = 18f, ColonyKarmaLabel = "ausgeglichen",
                 Mods = new List<string> { "Harmony", "[CAP] RimWorld Interactive Chat Services", "Twitch Companion for RimWorld" },
             };
+            var sup = new KarteiSupplies { Nutrition = 312.5f };
+            sup.Add("food", "Nahrung", 523, 1640f);
+            sup.Add("meals", "Mahlzeiten", 41, 820f);
+            sup.Add("medicine", "Medizin", 34, 1020f);
+            sup.Add("drugs", "Drogen", 12, 300f);
+            sup.Add("weapons", "Waffen", 9, 2100f);
+            sup.Add("apparel", "Kleidung", 27, 1450f);
+            sup.Add("resources", "Rohstoffe", 4120, 5300f);
+            sup.Add("silver", "Silber", 830, 830f);
+            s.Colony.Supplies = sup;
             return s;
         }
     }

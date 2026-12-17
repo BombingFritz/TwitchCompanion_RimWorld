@@ -142,6 +142,36 @@ namespace TwitchCompanion.RimWorld.Tests
         }
 
         [Fact]
+        public void VorraeteSummenJeSorteInFesterReihenfolge()
+        {
+            var sup = new KarteiSupplies { Nutrition = 12.345f };
+            sup.Add("silver", "Silber", 100, 100f);
+            sup.Add("food", "Nahrung", 10, 20f);
+            sup.Add("food", "Nahrung", 5, 7.5f);
+            sup.Add("unbekannt", "X", 3, 1f);
+            sup.Add("weapons", "Waffen", 0, 50f);
+            Assert.Equal(new[] { "food", "silver" }, sup.Groups.Select(g => g.Key).ToArray());
+            Assert.Equal(15, sup.Groups[0].Count);
+            Assert.Equal(27.5f, sup.Groups[0].Value);
+
+            var s = Sample(T0);
+            s.Colony.Supplies = sup;
+            var o = Json.TryParseObject(KarteiJson.Colony(s));
+            var j = Json.GetObject(o, "supplies");
+            Assert.Equal(12.3, Json.GetNumber(j, "nutrition"));
+            var food = (Dictionary<string, object>)Json.GetArray(j, "groups")[0];
+            Assert.Equal("Nahrung", Json.GetString(food, "label"));
+            Assert.Equal(28, Json.GetNumber(food, "value"));
+        }
+
+        [Fact]
+        public void VorraeteOhneHeimatkarteSindNull()
+        {
+            var o = Json.TryParseObject(KarteiJson.Colony(Sample(T0)));
+            Assert.True(o.ContainsKey("supplies") && o["supplies"] == null);
+        }
+
+        [Fact]
         public void TwitchIdNurFuerDenServer()
         {
             KarteiSnapshot s = Sample(T0);

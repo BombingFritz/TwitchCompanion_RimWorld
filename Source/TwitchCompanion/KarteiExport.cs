@@ -286,6 +286,7 @@ namespace TwitchCompanion.RimWorld
                 c.WealthPawns = home.wealthWatcher.WealthPawns;
                 c.Prisoners = home.mapPawns.PrisonersOfColonyCount;
                 c.Animals = home.mapPawns.SpawnedColonyAnimals.Count;
+                c.Supplies = Supplies(home);
             }
             List<int> moods = s.Colonists.Where(p => p.Mood.HasValue).Select(p => p.Mood.Value).ToList();
             c.AverageMood = moods.Count > 0 ? (int?)Math.Round(moods.Average()) : null;
@@ -295,6 +296,41 @@ namespace TwitchCompanion.RimWorld
                 c.ColonyKarmaLabel = ColonyKarma.Word(c.ColonyKarma.Value);
             }
             return c;
+        }
+
+        /// <summary>
+        /// Vorräte der Heimatkarte (Spec kartei.md, „Vorräte“): was in Lagerzonen und Regalen liegt, als Summe je Sorte.
+        /// Reihenfolge der Prüfung: Silber, Mahlzeiten, Medizin, Drogen, Waffen, Kleidung, Nahrung, Rohstoffe.
+        /// </summary>
+        private static KarteiSupplies Supplies(Map home)
+        {
+            var sup = new KarteiSupplies();
+            try
+            {
+                sup.Nutrition = home.resourceCounter?.TotalHumanEdibleNutrition;
+                foreach (Thing t in home.listerThings.ThingsInGroup(ThingRequestGroup.HaulableEver))
+                {
+                    if (t?.def == null || t is Pawn || t is Corpse || !t.IsInAnyStorage()) continue;
+                    ThingDef d = t.def;
+                    string key; string label;
+                    if (d == ThingDefOf.Silver) { key = "silver"; label = d.LabelCap; }
+                    else if (d.ingestible != null && d.ingestible.IsMeal) { key = "meals"; label = "Mahlzeiten"; }
+                    else if (d.IsWithinCategory(ThingCategoryDefOf.Medicine)) { key = "medicine"; label = ThingCategoryDefOf.Medicine.LabelCap; }
+                    else if (d.IsWithinCategory(ThingCategoryDefOf.Drugs)) { key = "drugs"; label = ThingCategoryDefOf.Drugs.LabelCap; }
+                    else if (d.IsWithinCategory(ThingCategoryDefOf.Weapons)) { key = "weapons"; label = ThingCategoryDefOf.Weapons.LabelCap; }
+                    else if (d.IsWithinCategory(ThingCategoryDefOf.Apparel)) { key = "apparel"; label = ThingCategoryDefOf.Apparel.LabelCap; }
+                    else if (d.IsWithinCategory(ThingCategoryDefOf.Foods)) { key = "food"; label = ThingCategoryDefOf.Foods.LabelCap; }
+                    else if (d.IsWithinCategory(ThingCategoryDefOf.ResourcesRaw) || d.IsWithinCategory(ThingCategoryDefOf.Manufactured)) { key = "resources"; label = "Rohstoffe"; }
+                    else continue;
+                    sup.Add(key, label, t.stackCount, t.MarketValue * t.stackCount);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(LogPrefix + "Stream-Kartei: Vorräte nicht gezählt: " + ex.Message);
+                return null;
+            }
+            return sup;
         }
 
         /// <summary>Thing-ID des Pawns → Plattform-ID des Zuschauers („twitch:123“), aus der RICS-Zuordnung.</summary>
