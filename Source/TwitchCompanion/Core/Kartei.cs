@@ -40,6 +40,40 @@ namespace TwitchCompanion.RimWorld.Core
         public string OtherId;
     }
 
+    /// <summary>Beziehung im sozialen Geflecht: <c>def</c> aus dem Spiel (z. B. <c>Spouse</c>), <c>label</c> deutsch aus Sicht der Figur.</summary>
+    public sealed class KarteiSocialRelation
+    {
+        public string Def, Label;
+    }
+
+    /// <summary>Verbindung zu einer anderen Figur des Stands (Spec kartei.md, „Soziales Geflecht“).</summary>
+    public sealed class KarteiSocial
+    {
+        public string OtherId;
+        /// <summary>Meinung dieser Figur über die andere (−100 bis 100), <c>null</c>, wenn eine der beiden verstorben ist.</summary>
+        public int? Opinion;
+        public List<KarteiSocialRelation> Relations = new List<KarteiSocialRelation>();
+    }
+
+    /// <summary>Verwandte Person außerhalb der Kolonie. <c>Ref</c> bezeichnet im ganzen Stand dieselbe Person.</summary>
+    public sealed class KarteiFamilyOutside
+    {
+        public string Ref, Name, Def, Label;
+        public bool Dead;
+    }
+
+    /// <summary>Wann eine Verbindung ins Geflecht kommt.</summary>
+    public static class KarteiSocialRules
+    {
+        /// <summary>Mit Beziehung immer; sonst, wenn die Meinung mindestens die halbe Grenze für Freund bzw. Rivale erreicht (Spec: ab ±10).</summary>
+        public static bool Include(int relationCount, int? opinion, int friendThreshold, int rivalThreshold)
+        {
+            if (relationCount > 0) return true;
+            if (!opinion.HasValue) return false;
+            return opinion.Value * 2 >= friendThreshold || opinion.Value * 2 <= rivalThreshold;
+        }
+    }
+
     /// <summary>Personalakte einer Figur. Nur Spieldaten, keine Twitch-Daten (Server-Spec stream-kartei.md).</summary>
     public sealed class KarteiPawn
     {
@@ -60,6 +94,10 @@ namespace TwitchCompanion.RimWorld.Core
         public string Weapon;
         public List<string> Apparel = new List<string>();
         public List<KarteiRelation> Relations = new List<KarteiRelation>();
+        /// <summary>Soziales Geflecht: Verbindungen zu anderen Figuren des Stands, nur über Kennungen.</summary>
+        public List<KarteiSocial> Social = new List<KarteiSocial>();
+        /// <summary>Verwandte außerhalb der Kolonie, mit Namen (Nutzer, 17.12.2026), bei bekannten <c>!privat</c>-Zuschauern ohne.</summary>
+        public List<KarteiFamilyOutside> FamilyOutside = new List<KarteiFamilyOutside>();
         public int KillsHumanlike, KillsAnimals;
         public double DaysAsColonist;
         /// <summary>Gehört zu einem Zuschauer (ohne zu sagen, zu welchem).</summary>
@@ -93,6 +131,8 @@ namespace TwitchCompanion.RimWorld.Core
         /// <summary>Verstorbene (Nutzer, 24.11.2026: „Verstorbene“, auf der Seite „Wir gedenken: …“).</summary>
         public List<KarteiPawn> Deceased = new List<KarteiPawn>();
         public KarteiColony Colony = new KarteiColony();
+        /// <summary>Grenzen des Spiels für „Freund“ und „Rivale“ (<c>Pawn_RelationsTracker</c>).</summary>
+        public int FriendThreshold = 20, RivalThreshold = -20;
 
         /// <summary>
         /// Weder Kolonisten noch Verstorbene, etwa während eine neue Kolonie angelegt wird. So ein Stand geht nicht an den Server,
@@ -111,7 +151,11 @@ namespace TwitchCompanion.RimWorld.Core
             Deceased.RemoveAll(hidden);
             var shown = new HashSet<string>(Colonists.Concat(Deceased).Where(p => p.Id != null).Select(p => p.Id));
             foreach (KarteiPawn p in Colonists.Concat(Deceased))
+            {
                 p.Relations.RemoveAll(r => r == null || r.OtherId == null || r.OtherId == p.Id || !shown.Contains(r.OtherId));
+                p.Social.RemoveAll(x => x == null || x.OtherId == null || x.OtherId == p.Id || !shown.Contains(x.OtherId));
+                p.FamilyOutside.RemoveAll(f => f == null || f.Ref == null || f.Label == null);
+            }
         }
     }
 
@@ -128,6 +172,7 @@ namespace TwitchCompanion.RimWorld.Core
             w.Open();
             w.Num("schemaVersion", KarteiSnapshot.SchemaVersion).Str("game", "rimworld").Str("gameVersion", s.GameVersion);
             if (withTimestamp) w.Str("generatedAt", Iso(s.GeneratedAtUtc));
+            w.Key("socialThresholds"); w.Open(); w.Num("friend", s.FriendThreshold).Num("rival", s.RivalThreshold); w.CloseInner();
             w.Arr("colonists", s.Colonists, p => PawnObject(w, p, forServer));
             w.Arr("deceased", s.Deceased, p => PawnObject(w, p, forServer));
             return w.Close();
@@ -168,6 +213,13 @@ namespace TwitchCompanion.RimWorld.Core
             w.Arr("health", p.Health, h => { w.Open(); w.Str("label", h.Label).Str("part", h.Part); w.CloseInner(); });
             w.Str("weapon", p.Weapon).StrArr("apparel", p.Apparel);
             w.Arr("relations", p.Relations, r => { w.Open(); w.Str("label", r.Label).Str("otherId", r.OtherId); w.CloseInner(); });
+            w.Arr("social", p.Social, x =>
+            {
+                w.Open(); w.Str("otherId", x.OtherId).NumOrNull("opinion", x.Opinion);
+                w.Arr("relations", x.Relations, r => { w.Open(); w.Str("def", r.Def).Str("label", r.Label); w.CloseInner(); });
+                w.CloseInner();
+            });
+            w.Arr("familyOutside", p.FamilyOutside, f => { w.Open(); w.Str("ref", f.Ref).Str("name", f.Name).Str("def", f.Def).Str("label", f.Label).Bool("dead", f.Dead); w.CloseInner(); });
             w.Num("killsHumanlike", p.KillsHumanlike).Num("killsAnimals", p.KillsAnimals).Num("daysAsColonist", Math.Round(p.DaysAsColonist, 1))
              .Bool("viewerLinked", p.ViewerLinked).Str("diedLabel", p.DiedLabel);
             // Ohne Zuschauer kein Feld (nicht null): Der Server nimmt linkedUserId nur fehlend oder als Text aus Ziffern an.
