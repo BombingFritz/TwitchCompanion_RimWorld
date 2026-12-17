@@ -24,6 +24,7 @@ Diese Seite beschreibt, unter welcher Lizenz die Mod steht, worauf sie aufbaut u
 | RimWorld-Referenzen | NuGet `Krafs.Rimworld.Ref` | nur zum Bauen, nicht mitgeliefert |
 | .NET-Framework-Referenzen | NuGet `Microsoft.NETFramework.ReferenceAssemblies` | MIT; nur zum Bauen |
 | Testwerkzeuge | NuGet `xunit`, `xunit.runner.visualstudio`, `Microsoft.NET.Test.Sdk` | Apache-2.0 bzw. MIT; nur für Tests, nicht mitgeliefert |
+| Grundschreie für den Kriegsschrei (`Sounds/Kriegsschrei/*.wav`, Entwurf für #68) | selbst erzeugt per Formant-Synthese mit `tools/kriegsschrei/erzeugen.py`, ohne fremde Tondateien | AGPL-3.0 wie die Mod; Skript braucht numpy und scipy (BSD), nur zum Erzeugen |
 
 Fremder Code: keiner bisher. Die deutsche Sprachdatei übersetzt Texte aus RICS (AGPL-3.0) und steht wie die Mod unter AGPL-3.0.
 
