@@ -52,6 +52,9 @@ Integriert wird in einem eigenen PR. Nur das eigene Integrations-Issue nach erf�
 ## Arbeitsweise
 - Vor jeder Aufgabe den Stand auf GitHub prüfen: Basis-Branch, eigener Branch, Working Tree, offene PRs und Issues. Ist der vorige PR gemergt, den Branch neu auf `main` aufsetzen. Keine fremde Arbeit überschreiben, kein Reset oder Force-Push fremder Stände.
 - Fertige Arbeit auf einem eigenen Branch pushen und den Pull Request ohne Rückfrage selbst anlegen (wie im Server-Repository); Vorlage `.github/pull_request_template.md`. Kann die Session nicht pushen, veröffentlicht der Nutzer den Branch. Gemergt wird nur vom Nutzer. Kein Release, kein Tag ohne ausdrücklichen Auftrag.
+- Nie auf `main` pushen, auch nicht indirekt. Einen neuen Branch immer ohne Tracking anlegen: `git switch --no-track -c <branch> origin/main`. `git switch -c <branch> origin/main` trägt `origin/main` als Upstream ein; dann pusht der Branch beim Veröffentlichen direkt in `main` (passiert am 17.12.2026 mit GitHub Desktop: Commit ohne PR auf `main`).
+- Vor jedem Push und bevor der Nutzer einen Branch veröffentlicht, das Upstream prüfen: `git rev-parse --abbrev-ref --symbolic-full-name "@{u}"` muss `origin/<derselbe Branch>` liefern oder fehlen (noch nicht veröffentlicht). Steht dort `origin/main`: nicht pushen, Upstream mit `git branch --unset-upstream` entfernen. Selbst pushen mit `git push -u origin <branch>`. Muss der Nutzer veröffentlichen, sagt die Übergabe: In GitHub Desktop muss „Publish branch“ erscheinen; zeigt Desktop „Fetch origin/main“ oder „already published“, nicht pushen.
+- Ist trotzdem etwas ungewollt auf `main` gelandet: kein Force-Push, kein Reset und kein Revert auf eigene Faust; dem Nutzer den Stand nennen und ihn entscheiden lassen.
 - Kleine Änderungen, Diff kontrollieren, funktionierende Dateien nicht ungefragt neu generieren. Code, Tests und betroffene Doku im selben PR. ADR nur bei echter Architekturentscheidung.
 
 ## Lizenz (ADR 0001, `docs/LIZENZ.md`)
