@@ -3,6 +3,8 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Doku und Werkzeuge (Mod-Paket)
+- Workflow `.github/workflows/mod-paket.yml`: baut die Mod bei jedem Push auf `main` (mit Unit-Tests) und legt den fertigen Mod-Ordner als Zip zum Herunterladen ab; bei einem veröffentlichten Release hängt er das Zip dort an. Kein Zusammenkopieren einzelner Ordner mehr (Nutzer, 17.12.2026). README: Abschnitt „Installieren“.
 ### Geändert (Stream-Kartei, Größe)
 - Die Grenze für eine Sendung an den Server (Vorgabe 256 KB wie beim Server) ist in den Einstellungen änderbar („Größte Sendung (KB)“); dort steht auch die Größe der letzten Sendung. Grund und Verhalten erklärt die Spec `kartei.md`, Abschnitt „Größe und Grenze“. Höhere Grenze beim Server angefragt (Server-Issue #217).
 ### Neu (Stream-Kartei, Wiki-Links)
