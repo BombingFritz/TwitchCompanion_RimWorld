@@ -3,6 +3,8 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Doku (Serverstand 1.4.0)
+- `docs/ARCHITEKTUR.md`, „Serverstand und Integration“: Server-Release 1.4.0 (`ebcf506`) gelesen, kein Breaking Change für die Mod; Installation auf dem Streaming-PC nicht nachgewiesen. Dazu der Stand der Kartei-Erweiterung: am 17.12.2026 mit allen neuen Feldern veröffentlicht, Anzeige der Website ungeprüft.
 ### Doku und Werkzeuge (Mod-Paket)
 - Workflow `.github/workflows/mod-paket.yml`: baut die Mod bei jedem Push auf `main` (mit Unit-Tests) und legt den fertigen Mod-Ordner als Zip zum Herunterladen ab; bei einem veröffentlichten Release hängt er das Zip dort an. Kein Zusammenkopieren einzelner Ordner mehr (Nutzer, 17.12.2026). README: Abschnitt „Installieren“.
 ### Geändert (Stream-Kartei, Größe)
