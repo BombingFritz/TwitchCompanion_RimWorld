@@ -32,6 +32,8 @@ namespace TwitchCompanion.RimWorld
         private static Dictionary<string, string> _evil = new Dictionary<string, string>();
         private static HashSet<int> _before;
         private static string _raider;
+        /// <summary>Zuletzt gemeldeter verworfener Raid (P17), gegen die doppelte Meldung.</summary>
+        private static DateTime? _lastDropUtc;
 
         private static CompanionSettings Settings => TwitchCompanionMod.Settings;
 
@@ -138,6 +140,9 @@ namespace TwitchCompanion.RimWorld
                 if (!RaidMinimum.Drops(viewerCount, min) || Current.Game == null || Find.AnyPlayerHomeMap == null) return;
                 object last = AccessTools.Field(__instance.GetType(), "_lastRaidTriggerTime")?.GetValue(__instance);
                 if (last is DateTime t && (DateTime.Now - t).TotalSeconds < 5) return;
+                DateTime now = DateTime.UtcNow;
+                if (RaidMinimum.IsRepeat(_lastDropUtc, now)) return;
+                _lastDropUtc = now;
                 PendingMode = null;
                 _voteRoundId = _votePollId = null;
                 string text = RaidMinimum.Dropped(raiderName, viewerCount, min);

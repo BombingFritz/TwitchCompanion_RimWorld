@@ -55,6 +55,10 @@ namespace TwitchCompanion.RimWorld.Core
             return standingAttackers * 2 <= Math.Max(1, initialAttackers);
         }
 
+        /// <summary>Wie viele Entführer jetzt noch ein Opfer holen sollen: was der Trupp will, ohne die schon Verschleppten und die, die gerade einen holen.</summary>
+        public static int GrabbersNeeded(int target, int taken, int active, int downedColonists) =>
+            Math.Max(0, Math.Min(Math.Max(1, target) - taken - active, downedColonists));
+
         /// <summary>Lösegeld in Pfennig nach dem Marktwert des Kolonisten: 40 %, auf 50 gerundet, zwischen 300 und 1200 (Nutzer: nach Wert).</summary>
         public static int RansomFor(float marketValue)
         {
@@ -105,6 +109,16 @@ namespace TwitchCompanion.RimWorld.Core
             }
         }
 
+        /// <summary>Wie gut die Entführer die Wunden versorgen (0 bis 1): mäßig, aber die Blutung steht.</summary>
+        public const float TendQuality = 0.5f;
+
+        /// <summary>Brief, wenn das Lösegeld nicht zusammenkam. <paramref name="gone"/>: nicht mehr bei den Entführern, aus welchem Grund auch immer.</summary>
+        public static string FailedLetter(string name, bool dead, bool gone) =>
+            (dead ? name + " hat die Entführung nicht überlebt."
+                : gone ? name + " ist nicht mehr bei den Entführern."
+                : "Die Frist ist um: " + name + " bleibt bei den Entführern.")
+            + " Wer etwas gegeben hat, bekommt es zurück.";
+
         /// <summary>Nackideis geben einen nicht ausgelösten Kolonisten mit 50 % nach 2 bis 4 Spieltagen doch zurück (Nutzer, 13.12.2026).</summary>
         public const double LateReturnChance = 0.5;
         public const int LateReturnMinDays = 2, LateReturnMaxDays = 4;
@@ -127,6 +141,22 @@ namespace TwitchCompanion.RimWorld.Core
                 default: return ("Nerves", -1, false);
             }
         }
+    }
+
+    /// <summary>Beute der stehlenden Trupps. Das Spiel selbst sucht nur wenige Felder um den Dieb herum (Spieltest vom 19.12.2026).</summary>
+    public static class Loot
+    {
+        /// <summary>Wie viele Stück eines Stapels ein Dieb tragen kann, mindestens eins.</summary>
+        public static int Count(int stackCount, float carryingCapacity, float volumePerUnit)
+        {
+            if (stackCount <= 1) return 1;
+            if (volumePerUnit <= 0f) return stackCount;
+            return Math.Max(1, Math.Min(stackCount, (int)(Math.Max(0f, carryingCapacity) / volumePerUnit)));
+        }
+
+        /// <summary>Beute nach Wert, das Wertvollste zuerst; Wertloses fällt weg.</summary>
+        public static List<T> Order<T>(IEnumerable<T> items, Func<T, float> value) =>
+            items.Select(i => new KeyValuePair<T, float>(i, value(i))).Where(p => p.Value > 0f).OrderByDescending(p => p.Value).Select(p => p.Key).ToList();
     }
 
     /// <summary>Eine laufende Lösegeld-Sammlung im Chat.</summary>

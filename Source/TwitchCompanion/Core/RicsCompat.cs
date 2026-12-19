@@ -48,6 +48,13 @@ namespace TwitchCompanion.RimWorld.Core
         /// <summary>Wahr, wenn RICS den Raid mit so vielen Mitmachern verwirft.</summary>
         public static bool Drops(int joined, int minRaiders) => minRaiders > 1 && joined < minRaiders;
 
+        /// <summary>
+        /// RICS versucht einen verworfenen Raid sofort noch einmal, dann nur mit dem raidenden Kanal („nur 1 Mitmacher“); diese zweite
+        /// Meldung wäre falsch (Spieltest vom 19.12.2026).
+        /// </summary>
+        public static bool IsRepeat(System.DateTime? lastDropUtc, System.DateTime nowUtc) =>
+            lastDropUtc.HasValue && nowUtc >= lastDropUtc.Value && (nowUtc - lastDropUtc.Value).TotalSeconds < 5;
+
         /// <summary>Hinweis beim Öffnen des Fensters; <c>null</c>, wenn RICS keine Mindestzahl verlangt.</summary>
         public static string WindowHint(int minRaiders) =>
             minRaiders > 1 ? "Mindestens " + minRaiders + " Mitmacher nötig (mit dem raidenden Kanal), sonst fällt der Raid aus." : null;

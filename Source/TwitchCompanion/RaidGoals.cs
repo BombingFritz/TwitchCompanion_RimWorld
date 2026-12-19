@@ -35,6 +35,9 @@ namespace TwitchCompanion.RimWorld
             public bool Done;
             public Pawn TargetAnimal;
             public IntVec3 GuardedAt;
+            /// <summary>Der Trupp holt gerade Opfer; schon verschleppt sind <see cref="Taken"/>.</summary>
+            public bool Grabbing;
+            public int Taken;
         }
 
         /// <summary>Laufende Lösegeld-Sammlung.</summary>
@@ -52,6 +55,8 @@ namespace TwitchCompanion.RimWorld
         private static readonly List<Ransom> Ransoms = new List<Ransom>();
         private static readonly System.Random Rng = new System.Random();
         private static DateTime _nextCheckUtc;
+        /// <summary>Spiel, zu dem Trupps und Sammlungen gehören.</summary>
+        private static Game _game;
 
         public static string LastEvent { get; private set; }
         public static bool RansomOpen => Ransoms.Count > 0;
@@ -70,18 +75,23 @@ namespace TwitchCompanion.RimWorld
             if (motive == RaidMotive.StealAnimal)
             {
                 g.TargetAnimal = PickAnimal(map);
-                if (g.TargetAnimal == null) { g.Motive = RaidMotive.Steal; ReplaceLord(g, new LordJob_Steal()); }
+                if (g.TargetAnimal == null) { g.Motive = RaidMotive.Steal; ReplaceLord(g, StealUntilFound(faction)); }
                 else GuardAnimal(g);
             }
             Groups.Add(g);
             foreach (Pawn p in g.Pawns) ByPawn[p.thingIDNumber] = g;
         }
 
+        /// <summary>Auftrag eines stehlenden Trupps, solange er keine Beute erreicht (z. B. hinter Türen): angreifen, sonst nichts mitnehmen.</summary>
+        public static LordJob StealUntilFound(Faction faction) =>
+            new LordJob_AssaultColony(faction, canKidnap: false, canTimeoutOrFlee: true, canSteal: false);
+
         // ── Takt ───────────────────────────────────────────────────────
 
         /// <summary>Aus <see cref="Bridge.MainThreadTick"/>; prüft höchstens einmal je Sekunde.</summary>
         public static void Tick()
         {
+            ForgetOldGame();
             DateTime now = DateTime.UtcNow;
             if (now < _nextCheckUtc) return;
             _nextCheckUtc = now.AddSeconds(1);
@@ -91,12 +101,30 @@ namespace TwitchCompanion.RimWorld
             {
                 try { Check(g); }
                 catch (Exception ex) { g.Done = true; Log.Warning(LogPrefix + "Ziel eines Trupps: " + ex.Message); }
-                if (g.Done || g.Pawns.All(p => p.Dead || !p.Spawned)) Groups.Remove(g);
+                // Auch fertige Trupps bleiben angemeldet, bis alle weg sind: P16 erkennt die Entführer erst, wenn sie die Karte verlassen.
+                if (g.Pawns.All(p => p.Dead || !p.Spawned || p.Downed)) Groups.Remove(g);
             }
             if (Groups.Count == 0 && ByPawn.Count > 0) ByPawn.Clear();
 
             foreach (Ransom r in Ransoms.ToList()) CheckRansom(r, now);
             CheckLateReturns();
+        }
+
+        /// <summary>
+        /// Nach dem Laden eines Spielstands: Trupps und Sammlungen des vorigen Spiels vergessen, Beiträge zurückzahlen (die Pfennig liegen bei
+        /// RICS, nicht im Spielstand). Sonst käme beim Bezahlen eine Figur aus dem alten Spiel in den geladenen Stand (Spieltest vom 19.12.2026).
+        /// </summary>
+        private static void ForgetOldGame()
+        {
+            if (ReferenceEquals(_game, Current.Game)) return;
+            _game = Current.Game;
+            Groups.Clear();
+            ByPawn.Clear();
+            if (Ransoms.Count == 0) return;
+            int contributors = Ransoms.Sum(r => r.Collection.Contributors);
+            foreach (Ransom r in Ransoms) Refund(r);
+            Ransoms.Clear();
+            Note("Spielstand geladen: Lösegeld-Sammlung entfällt, " + contributors + " Beiträge zurückgezahlt.");
         }
 
         private static void Check(Group g)
@@ -107,13 +135,16 @@ namespace TwitchCompanion.RimWorld
             switch (g.Motive)
             {
                 case RaidMotive.Kidnap:
-                    int downed = g.Map.mapPawns.FreeColonistsSpawned.Count(p => p.Downed && !p.Dead);
-                    if (Kidnapping.ShouldGrab(downed, g.VictimTarget, standing.Count, g.Initial))
-                    {
-                        ReplaceLord(g, new LordJob_Kidnap(), standing);
-                        g.Done = true;
-                        Note("Trupp wechselt zum Entführen (" + downed + " am Boden).");
-                    }
+                    List<Pawn> downed = g.Map.mapPawns.FreeColonistsSpawned.Where(p => p.Downed && !p.Dead).ToList();
+                    if (g.Grabbing) { SendKidnappers(g, standing, downed); break; }
+                    if (!Kidnapping.ShouldGrab(downed.Count, g.VictimTarget, standing.Count, g.Initial)) break;
+                    if (SendKidnappers(g, standing, downed) == 0) break; // Opfer nicht erreichbar (z. B. hinter Türen): weiter kämpfen
+                    g.Grabbing = true;
+                    ReplaceLord(g, new LordJob_Kidnap(), standing.Where(p => p.CurJobDef != JobDefOf.Kidnap).ToList()); // die übrigen decken den Abzug
+                    Note("Trupp wechselt zum Entführen (" + downed.Count + " am Boden).");
+                    break;
+                case RaidMotive.Steal:
+                    SendThieves(g, standing);
                     break;
                 case RaidMotive.StealAnimal:
                     Pawn animal = g.TargetAnimal;
@@ -139,9 +170,89 @@ namespace TwitchCompanion.RimWorld
         {
             pawns = (pawns ?? g.Pawns.Where(p => p.Spawned && !p.Dead).ToList()).ToList();
             if (pawns.Count == 0) return;
-            foreach (Pawn p in pawns) p.GetLord()?.RemovePawn(p);
-            if (g.Lord != null && g.Lord.ownedPawns.Count == 0) g.Lord.lordManager?.RemoveLord(g.Lord);
+            foreach (Pawn p in pawns) LeaveLord(p);
             g.Lord = LordMaker.MakeNewLord(g.Faction, job, g.Map, pawns);
+        }
+
+        private static void LeaveLord(Pawn pawn)
+        {
+            Lord old = pawn.GetLord();
+            if (old == null) return;
+            old.RemovePawn(pawn);
+            if (old.ownedPawns.Count == 0) old.lordManager?.RemoveLord(old);
+        }
+
+        /// <summary>Einen Angreifer mit eigenem Auftrag losschicken; danach verlässt er die Karte, auch wenn der Auftrag scheitert.</summary>
+        private static void Send(Group g, Pawn pawn, Job job)
+        {
+            LeaveLord(pawn);
+            LordMaker.MakeNewLord(g.Faction, new LordJob_ExitMapBest(LocomotionUrgency.Jog, false, true), g.Map, new List<Pawn> { pawn });
+            pawn.jobs.StartJob(job, JobCondition.InterruptForced);
+        }
+
+        /// <summary>So viele Stücke prüft ein Dieb je Sekunde höchstens auf Erreichbarkeit.</summary>
+        private const int MaxLootChecked = 40;
+
+        private static bool CanCarry(Pawn p) => !p.InMentalState && p.health.capacities.CapableOf(PawnCapacityDefOf.Manipulation);
+
+        // ── Vorräte stehlen ────────────────────────────────────────────
+
+        /// <summary>
+        /// Jedem Dieb ohne Beute das Wertvollste geben, das er erreicht. <c>LordJob_Steal</c> des Spiels sucht nur 7 bzw. 12 Felder um den
+        /// Dieb herum und nur ab 320 Silber; am Kartenrand liegt nichts, und alle zogen leer ab (Spieltest vom 19.12.2026).
+        /// </summary>
+        private static void SendThieves(Group g, List<Pawn> standing)
+        {
+            List<Pawn> idle = standing.Where(p => p.CurJobDef != JobDefOf.Steal && p.carryTracker?.CarriedThing == null && CanCarry(p)).ToList();
+            if (idle.Count == 0) return;
+            List<Thing> loot = FindLoot(g.Map, g.Faction);
+            foreach (Pawn thief in idle)
+            {
+                Thing item = loot.Take(MaxLootChecked).FirstOrDefault(t => thief.CanReserve(t) && thief.CanReach(t, PathEndMode.ClosestTouch, Danger.Deadly));
+                if (item == null || !RCellFinder.TryFindBestExitSpot(thief, out IntVec3 exit)) continue;
+                loot.Remove(item);
+                Job job = JobMaker.MakeJob(JobDefOf.Steal, item, exit);
+                job.count = Loot.Count(item.stackCount, thief.GetStatValue(StatDefOf.CarryingCapacity), item.def.VolumePerUnit);
+                Send(g, thief, job);
+            }
+            if (loot.Count > 0) return; // noch etwas da, nur nicht erreichbar: weiter angreifen, nächste Sekunde wieder versuchen
+            List<Pawn> rest = idle.Where(p => p.CurJobDef != JobDefOf.Steal).ToList();
+            if (rest.Count > 0) ReplaceLord(g, new LordJob_ExitMapBest(LocomotionUrgency.Jog, false, true), rest); // nichts (mehr) da
+            g.Done = true;
+        }
+
+        /// <summary>Was auf der Karte der Kolonie gehört: im Lager oder im Heimatbereich; gibt es dort nichts, alles Sichtbare.</summary>
+        private static List<Thing> FindLoot(Map map, Faction thieves)
+        {
+            List<Thing> all = map.listerThings.ThingsInGroup(ThingRequestGroup.HaulableEverOrMinifiable)
+                .Where(t => t.Spawned && t.def.stealable && !(t is Corpse) && !t.IsBurning() && !t.Position.Fogged(map)
+                    && !map.reservationManager.IsReservedByAnyoneOf(t, thieves)).ToList();
+            List<Thing> own = Loot.Order(all.Where(t => t.IsInAnyStorage() || map.areaManager.Home[t.Position]), StealAIUtility.GetValue);
+            return own.Count > 0 ? own : Loot.Order(all, StealAIUtility.GetValue);
+        }
+
+        // ── Kolonisten verschleppen ────────────────────────────────────
+
+        /// <summary>
+        /// Die nächsten freien Angreifer zu den Opfern schicken; liefert, wie viele losgehen. <c>LordJob_Kidnap</c> des Spiels sucht nur 8 bzw.
+        /// 18 Felder um den Angreifer herum; lag das Opfer weiter weg, zogen alle leer ab (Spieltest vom 19.12.2026).
+        /// </summary>
+        private static int SendKidnappers(Group g, List<Pawn> standing, List<Pawn> downed)
+        {
+            int needed = Kidnapping.GrabbersNeeded(g.VictimTarget, g.Taken, standing.Count(p => p.CurJobDef == JobDefOf.Kidnap), downed.Count);
+            int sent = 0;
+            foreach (Pawn victim in downed)
+            {
+                if (sent >= needed) break;
+                Pawn grabber = standing.Where(p => p.CurJobDef != JobDefOf.Kidnap && CanCarry(p) && p.CanReserve(victim) && p.CanReach(victim, PathEndMode.ClosestTouch, Danger.Deadly))
+                    .OrderBy(p => p.Position.DistanceToSquared(victim.Position)).FirstOrDefault();
+                if (grabber == null || !RCellFinder.TryFindBestExitSpot(grabber, out IntVec3 exit)) continue;
+                Job job = JobMaker.MakeJob(JobDefOf.Kidnap, victim, exit);
+                job.count = 1;
+                Send(g, grabber, job);
+                sent++;
+            }
+            return sent;
         }
 
         // ── Tier stehlen ───────────────────────────────────────────────
@@ -182,12 +293,15 @@ namespace TwitchCompanion.RimWorld
         {
             try
             {
-                if (pawn == null || kidnapper == null || !Settings.ransomEnabled || !ByPawn.TryGetValue(kidnapper.thingIDNumber, out Group g)) return;
+                if (pawn == null || kidnapper == null || !ByPawn.TryGetValue(kidnapper.thingIDNumber, out Group g)) return;
+                g.Taken++;
+                if (!Settings.ransomEnabled) return;
                 string nick = (pawn.Name as NameTriple)?.Nick ?? pawn.Name?.ToStringShort ?? "?";
                 bool female = pawn.gender == Gender.Female;
                 if (pawn.Name is NameTriple t) pawn.Name = new NameTriple(t.First, Kidnapping.KidnappedName(t.Nick, female), t.Last);
                 else pawn.Name = new NameSingle(Kidnapping.KidnappedName(nick, female));
                 int amount = Kidnapping.RansomFor(pawn.MarketValue);
+                TendWounds(pawn);
                 var r = new Ransom
                 {
                     Victim = pawn, Faction = kidnapper.Faction, Source = g.Source, OriginalNick = nick,
@@ -202,9 +316,20 @@ namespace TwitchCompanion.RimWorld
             catch (Exception ex) { Log.Warning(LogPrefix + "P16: " + ex.Message); }
         }
 
+        /// <summary>
+        /// Die Entführer verbinden ihr Opfer. Sonst verblutet es oft in der Gefangenschaft, bevor der Chat zahlen kann: Verschleppt wird nur,
+        /// wer verletzt am Boden liegt (Spieltest vom 19.12.2026).
+        /// </summary>
+        private static void TendWounds(Pawn pawn)
+        {
+            foreach (Hediff h in pawn.health.hediffSet.hediffs.Where(x => x.TendableNow(ignoreTimer: true)).ToList())
+                h.Tended(Kidnapping.TendQuality, Kidnapping.TendQuality);
+        }
+
         /// <summary><c>!lösegeld 50</c> (Hauptthread). Antwort für die Einblendung.</summary>
         public static string Pay(ChatLine line)
         {
+            ForgetOldGame();
             Ransom r = Ransoms.FirstOrDefault();
             if (r == null) return "Gerade wird kein Lösegeld gesammelt.";
             int? offered = Kidnapping.ParseAmount(line.Text);
@@ -234,8 +359,7 @@ namespace TwitchCompanion.RimWorld
                 });
             }
             Find.LetterStack.ReceiveLetter("Lösegeld nicht zusammengekommen",
-                (gone ? r.OriginalNick + " ist nicht mehr bei den Entführern." : "Die Frist ist um: " + r.OriginalNick + " bleibt bei den Entführern.")
-                + " Wer etwas gegeben hat, bekommt es zurück.", LetterDefOf.NegativeEvent);
+                Kidnapping.FailedLetter(r.OriginalNick, r.Victim == null || r.Victim.Dead, gone), LetterDefOf.NegativeEvent);
             Note("Lösegeld nicht zusammengekommen, " + r.Collection.Contributors + " Beiträge zurückgezahlt.");
         }
 

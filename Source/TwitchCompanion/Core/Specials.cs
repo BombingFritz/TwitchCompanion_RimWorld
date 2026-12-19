@@ -207,6 +207,12 @@ namespace TwitchCompanion.RimWorld.Core
             }
         }
 
+        /// <summary>Kleinste und größte Kampfkraft aller Varianten, für die Anzeige in den Einstellungen.</summary>
+        public static float MinPower => ((DulliVariant[])Enum.GetValues(typeof(DulliVariant))).Min(CombatPower);
+        public static float MaxPower => ((DulliVariant[])Enum.GetValues(typeof(DulliVariant))).Max(CombatPower);
+
+        public static string NoRoom(int count) => count == 1 ? "1 Gemeldeter hatte keinen Platz." : count + " Gemeldete hatten keinen Platz.";
+
         public static string ShortName(DulliVariant v)
         {
             switch (v)
