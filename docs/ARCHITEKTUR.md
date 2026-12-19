@@ -15,6 +15,7 @@ Version 0.1 (Feature-Issue #2): Anbindung an den Server-Vertrag „Chat-Brücke�
 | `Source/TwitchCompanion/RaidGoals.cs`, `MapTroops.cs` | Ziele der Angreifer: Entführen, Stehlen, Tiere, Lösegeld; in `MapTroops.cs` Wilderer und Raubzwerge (#73), reine Logik dazu in `Core/MapTroops.cs` |
 | `Source/TwitchCompanion.Tests/` | Unit-Tests für `Core/`, `ServerLink` gegen eine Attrappe (`FakeServer`, `HttpListener` auf localhost) |
 | `tools/attrappe-server.mjs` | Attrappe des Servers für Spieltests (Node, Port 3999, nur lokal) |
+| `tools/spieltest/` | automatischer Spieltest eines Dulli-Trupps (`trupp-test.ps1`) und Bausteine dafür (`spieltest.ps1`); Anleitung und häufige Fehler in `SPIELTEST.md` |
 
 Ablauf:
 - Eingang: `ServerLink` (Thread „SSE“) liest `GET /api/chat/stream`, verwirft doppelte `messageId`, legt Ereignisse in `ServerLink.Events` → `Bridge.MainThreadTick` (je Bild bis zu 50 Ereignisse) → Kategorie prüfen → RICS (E1).
@@ -65,6 +66,7 @@ Unterstützt 1.6 und 1.7 (`About.xml`, `LoadFolders.xml`) mit derselben DLL. **1
   Mit den Fixes geprüft: Wichtel tragen Silber, Medizin, Komponenten und einen Helm weg; Nackideis (Testknopf) und ein gekaufter Genie-Trupp (im normalen Kampf) verschleppen Kolonisten; Umbenennung, Brief, `!lösegeld` (Stand, Teilbetrag, zu hoher Betrag), Rückkehr mit altem Namen und Folge „Nudist“; Rückzahlung nach 10 min; der Entführte überlebt; Laden beendet eine laufende Sammlung; gekaufte Kaninchen und Dullis kommen genau 45 s nach dem Kauf; Start ohne Harmony mit einer Meldung. Späte Rückgabe durch die Nackideis: Eintrag von Hand in den Teststand geschrieben, dann geladen, erneut gespeichert und pünktlich zurückgekehrt; das Auslosen (50 %) selbst kam nicht vor.
   Nachtrag am selben Tag: Auch mit Schoki in der Tasche stehlen die Wichtel (3 von 3, Bestand auf der Karte verglichen).
   Nachtrag am selben Tag, Wilderer und Raubzwerge (#73; per `$Dullitrupp` gekauft und per Testknopf): Wilderer erlegen Wild und tragen es von der Karte, schießen auf eine Kolonistin in rund 9 Feldern Entfernung und jagen weiter, sobald sie am Boden liegt. Raubzwerge (Endstand) bauen zu dritt gemeinsam vier Felder Gold ab und verlassen die Karte innerhalb von rund 100 Ticks, alle mit Erz, Rest gesperrt; Merkmale, Gene und Bart im Speicherstand; sie schlagen eine Angreiferin nieder und schürfen weiter, lassen Friedliche in Ruhe und fliehen, sobald einer fällt. Gegenwehr und Flucht der Zwerge wurden vor dem Umbau auf ein gemeinsames Vorkommen geprüft. Nicht im Spiel gesehen: erschöpftes Vorkommen, Aufhören beim Rückzug über 18 Felder, Schusswechsel auf größere Entfernung, Abzug der Wilderer nach Verlusten (nur Unit-Tests), Laden eines Spielstands mit so einem Trupp.
+  Automatischer Spieltest (`tools/spieltest/trupp-test.ps1`, 19.12.2026, Code von `ffdd95c`): Wilderer und Raubzwerge ohne Fehler. Gegentest mit der ersten Fassung der Raubzwerge (`548eeec`): Der einzelne Abzug wird gemeldet; die 81 abgebauten Felder erkannte erst die danach korrigierte Zählung am selben Speicherstand.
   Offen: alles im Stream und mit dem echten Server, Twitch-Raid als Entführer, Beute hinter Türen, RimWorld 1.6.
 
 ## RICS-Stand

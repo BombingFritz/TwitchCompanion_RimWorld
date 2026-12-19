@@ -69,6 +69,7 @@ Integriert wird in einem eigenen PR. Nur das eigene Integrations-Issue nach erf�
 - Build ohne Warnungen aus eigenem Code; Unit-Tests der reinen Logik grün.
 - Diff prüfen; keine echten IDs, Tokens oder lokalen Pfade.
 - Bei Änderungen an der Server-Anbindung, soweit mit dem Attrappen-Server ausführbar: Server nicht erreichbar, Wiederverbindung nach Neustart, fehlende Fähigkeit (älterer Server), doppelte Ereignisse. Nicht ausführbare Fälle als offen nennen.
+- Spieltest nach `docs/SPIELTEST.md`; für Wilderer und Raubzwerge automatisch mit `tools/spieltest/trupp-test.ps1`. Neue Fehlermuster dort eintragen. Die KI prüft die technische Machbarkeit; Balancing und Spielgefühl beurteilt der Nutzer. Ihm nur Tests vorschlagen, die sie nicht selbst ausführen kann.
 - Spieltest getrennt ausweisen: Spiel startet ohne Fehler im Log, Spielstand lädt, betroffene Funktion im Spiel geprüft.
 - `CHANGELOG.md` und betroffene Docs im selben Commit.
 - Statische Prüfung, Unit-Test, Attrappen-Test, Spieltest und Abnahme im Stream sind verschiedene Nachweise; „behoben“ nur mit Nachweis.
