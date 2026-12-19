@@ -15,7 +15,7 @@ using Verse.AI.Group;
 
 namespace TwitchCompanion.RimWorld
 {
-    internal static class RaidGoals
+    internal static partial class RaidGoals
     {
         private const string LogPrefix = "[Twitch Companion] ";
         private static CompanionSettings Settings => TwitchCompanionMod.Settings;
@@ -38,6 +38,16 @@ namespace TwitchCompanion.RimWorld
             /// <summary>Der Trupp holt gerade Opfer; schon verschleppt sind <see cref="Taken"/>.</summary>
             public bool Grabbing;
             public int Taken;
+            // Wilderer und Raubzwerge (MapTroops.cs)
+            public int StartTick, NextTick;
+            public readonly Dictionary<Pawn, Pawn> Prey = new Dictionary<Pawn, Pawn>();
+            public readonly Dictionary<Pawn, int> Tries = new Dictionary<Pawn, int>();
+            /// <summary>Raubzwerge: das gemeinsame Vorkommen und ab wann sie einpacken (0 = noch nicht).</summary>
+            public OreVein Vein;
+            public int PackTick;
+            /// <summary>Raubzwerge: das Feld, an dem jeder gerade arbeitet, und wie viele er noch abbaut.</summary>
+            public readonly Dictionary<Pawn, Thing> RockOf = new Dictionary<Pawn, Thing>();
+            public readonly Dictionary<Pawn, int> FieldsLeft = new Dictionary<Pawn, int>();
         }
 
         /// <summary>Laufende Lösegeld-Sammlung.</summary>
@@ -80,6 +90,7 @@ namespace TwitchCompanion.RimWorld
             }
             Groups.Add(g);
             foreach (Pawn p in g.Pawns) ByPawn[p.thingIDNumber] = g;
+            if (IsMapTroop(g)) StartMapTroop(g);
         }
 
         /// <summary>Auftrag eines stehlenden Trupps, solange er keine Beute erreicht (z. B. hinter Türen): angreifen, sonst nichts mitnehmen.</summary>
@@ -92,6 +103,7 @@ namespace TwitchCompanion.RimWorld
         public static void Tick()
         {
             ForgetOldGame();
+            TickMapTroops();
             DateTime now = DateTime.UtcNow;
             if (now < _nextCheckUtc) return;
             _nextCheckUtc = now.AddSeconds(1);
@@ -129,7 +141,7 @@ namespace TwitchCompanion.RimWorld
 
         private static void Check(Group g)
         {
-            if (g.Done) return;
+            if (g.Done || IsMapTroop(g)) return;
             List<Pawn> standing = g.Pawns.Where(p => p.Spawned && !p.Dead && !p.Downed && p.Map == g.Map).ToList();
             if (standing.Count == 0) { g.Done = true; return; }
             switch (g.Motive)
@@ -172,6 +184,17 @@ namespace TwitchCompanion.RimWorld
             if (pawns.Count == 0) return;
             foreach (Pawn p in pawns) LeaveLord(p);
             g.Lord = LordMaker.MakeNewLord(g.Faction, job, g.Map, pawns);
+            foreach (Pawn p in pawns) MoveJobToLord(p);
+        }
+
+        /// <summary>
+        /// Eine laufende Tätigkeit verweist noch auf die alte, gelöschte Gruppe. Wird dann gespeichert, warnt das Spiel und meldet beim Laden
+        /// einen fehlenden Verweis (Spieltest vom 19.12.2026).
+        /// </summary>
+        private static void MoveJobToLord(Pawn pawn)
+        {
+            Job job = pawn.CurJob;
+            if (job?.lord != null) job.lord = pawn.GetLord();
         }
 
         private static void LeaveLord(Pawn pawn)

@@ -3,6 +3,12 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Neu (Dulli-Trupps Wilderer und Raubzwerge, Nutzer 19.12.2026, #73)
+- **Wilderer:** zwei bis drei mit guten Gewehren jagen Wildtiere und nehmen sie mit. Kolonisten lassen sie in Ruhe, solange ihnen niemand näher als 15 Felder kommt oder auf sie schießt. Kommen nur, wenn es Wildtiere auf der Karte gibt.
+- **Raubzwerge:** drei bis fünf bärtige Bergleute, besonders zäh und gut im Nahkampf, bauen gemeinsam am wertvollsten erreichbaren Vorkommen je ein bis zwei Felder ab und ziehen dann zusammen mit Erz ab; was sie nicht tragen, bleibt gesperrt liegen. Sie wehren sich, packen aber nach dem ersten Drittel Verlust ein. Kommen nur, wenn Erz erreichbar ist.
+- Beide kommen zufällig beim Kauf von `$Dullitrupp` und haben Testknöpfe in den Einstellungen; der Brief ist gelb statt rot.
+### Behoben (Spieltest zu #73)
+- Wechselte ein Trupp sein Ziel, während das Spiel speicherte, warnte es vor einem fehlenden Verweis („Lord … is not deep-saved“).
 ### Geändert (Nutzer, 19.12.2026)
 - Weihnachtswichtel haben wieder eine Schoki in der Tasche; sie war nicht der Grund, warum sie nichts stahlen. Das Übersichts-PDF stimmt damit wieder mit seiner Quelle überein.
 ### Behoben (Spieltest vom 19.12.2026, RimWorld 1.7.5041)

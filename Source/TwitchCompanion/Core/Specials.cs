@@ -176,6 +176,10 @@ namespace TwitchCompanion.RimWorld.Core
         Wichtel,
         /// <summary>Tierschutz-Aktivisten: groß, schnell, unbewaffnet, Nahkampf 0; wollen ein Tier „befreien“ (Nutzer, 12.12.2026). Nur mit Tieren in der Kolonie.</summary>
         Tierschutz,
+        /// <summary>Wilderer: zwei bis drei mit guten Gewehren, jagen Wildtiere (Nutzer, 19.12.2026, #73). Nur mit Wildtieren auf der Karte.</summary>
+        Wilderer,
+        /// <summary>Raubzwerge: besonders zäh und gut im Nahkampf, bauen Erzadern ab (Nutzer, 19.12.2026, #73). Nur mit erreichbarem Erz.</summary>
+        Raubzwerge,
     }
 
     public static class DulliTroop
@@ -203,6 +207,8 @@ namespace TwitchCompanion.RimWorld.Core
                 // Wichtel sind seit dem 12.12.2026 schmal, zart und schwach im Nahkampf; mit 55 kamen bei Bedrohung 118 nur 2 statt
                 // der 4 Gemeldeten (Stream vom 16.12.2026). Jetzt wie die Tierschutz-Aktivisten.
                 case DulliVariant.Wichtel: return 30f;
+                case DulliVariant.Wilderer: return 75f;           // Gewehre, aber nicht auf die Kolonie aus; Größe siehe Size
+                case DulliVariant.Raubzwerge: return 100f;        // zäh und stark im Nahkampf; Größe siehe Size
                 default: return 55f;                              // Nackidei: Fäuste
             }
         }
@@ -223,28 +229,36 @@ namespace TwitchCompanion.RimWorld.Core
                 case DulliVariant.Kegelclub: return "Kegelclub";
                 case DulliVariant.Genies: return "Genies";
                 case DulliVariant.Tierschutz: return "Tierschutz";
+                case DulliVariant.Wilderer: return "Wilderer";
+                case DulliVariant.Raubzwerge: return "Raubzwerge";
                 default: return "Wichtel";
             }
         }
         /// <summary>Ein Trupp hat mindestens so viele, wenn die Bedrohung es trägt; fehlende Namen vergibt das Spiel.</summary>
         public const int MinTroop = 3;
+        /// <summary>Wilderer sind immer zu zweit oder zu dritt (Nutzer, 19.12.2026).</summary>
+        public const int MinPoachers = 2, MaxPoachers = 3;
+        /// <summary>Raubzwerge kommen als Bande, auch bei kleiner Bedrohung: Sie wollen nur schürfen (Nutzer, 19.12.2026).</summary>
+        public const int MinDwarves = 3, MaxDwarves = 5;
 
         /// <summary>
         /// Mögliche Varianten: Weihnachtsmarkt nur im Spiel-Winter, sonst Kegelclub; Genies nur mit Biotech; Wichtel nur im Dezember;
-        /// Tierschutz nur, wenn die Kolonie Tiere hat.
+        /// Tierschutz nur, wenn die Kolonie Tiere hat; Wilderer nur mit Wildtieren, Raubzwerge nur mit erreichbarem Erz auf der Karte.
         /// </summary>
-        public static List<DulliVariant> Possible(bool gameWinter, bool december, bool biotech, bool hasAnimals = false)
+        public static List<DulliVariant> Possible(bool gameWinter, bool december, bool biotech, bool hasAnimals = false, bool hasWildlife = false, bool hasOre = false)
         {
             var v = new List<DulliVariant> { DulliVariant.Nackidei, DulliVariant.Tattergreise, gameWinter ? DulliVariant.Weihnachtsmarkt : DulliVariant.Kegelclub };
             if (biotech) v.Add(DulliVariant.Genies);
             if (december) v.Add(DulliVariant.Wichtel);
             if (hasAnimals) v.Add(DulliVariant.Tierschutz);
+            if (hasWildlife) v.Add(DulliVariant.Wilderer);
+            if (hasOre) v.Add(DulliVariant.Raubzwerge);
             return v;
         }
 
-        public static DulliVariant Pick(bool gameWinter, bool december, bool biotech, bool hasAnimals, Random rng)
+        public static DulliVariant Pick(bool gameWinter, bool december, bool biotech, bool hasAnimals, Random rng, bool hasWildlife = false, bool hasOre = false)
         {
-            List<DulliVariant> v = Possible(gameWinter, december, biotech, hasAnimals);
+            List<DulliVariant> v = Possible(gameWinter, december, biotech, hasAnimals, hasWildlife, hasOre);
             return v[rng.Next(v.Count)];
         }
 
@@ -252,6 +266,8 @@ namespace TwitchCompanion.RimWorld.Core
         public static int Size(float threatPoints, float strengthFactor, int names, DulliVariant variant)
         {
             int byPoints = (int)Math.Floor(Math.Max(0f, threatPoints) * Math.Max(0f, strengthFactor) / CombatPower(variant));
+            if (variant == DulliVariant.Wilderer) return Math.Max(MinPoachers, Math.Min(MaxPoachers, byPoints));
+            if (variant == DulliVariant.Raubzwerge) return Math.Max(MinDwarves, Math.Min(MaxDwarves, byPoints));
             int wanted = Math.Max(Math.Max(1, names), MinTroop);
             return Math.Max(1, Math.Min(wanted, byPoints));
         }
@@ -266,6 +282,8 @@ namespace TwitchCompanion.RimWorld.Core
                 case DulliVariant.Kegelclub: return "Der Kegelclub kommt!";
                 case DulliVariant.Genies: return "Angriff der Genies!";
                 case DulliVariant.Tierschutz: return "Tierschutz-Aktivisten!";
+                case DulliVariant.Wilderer: return "Wilderer!";
+                case DulliVariant.Raubzwerge: return "Raubzwerge!";
                 default: return "Weihnachtswichtel-Angriff!";
             }
         }
@@ -294,6 +312,12 @@ namespace TwitchCompanion.RimWorld.Core
                 case DulliVariant.Tierschutz:
                     return "Tierschutz-Aktivisten, alarmiert von " + by + "! Eine große, entschlossene Gruppe will eines eurer Tiere „befreien“. "
                         + "Sie sind schnell, unbewaffnet und haben vom Kämpfen keine Ahnung – aber sie sind viele. Schnappen sie sich ein Tier, rennen sie damit davon.\n\nZiel: ein Tier stehlen.";
+                case DulliVariant.Wilderer:
+                    return "Wilderer streifen durch eure Gegend, den Tipp haben sie von " + by + "! Sie sind schwer bewaffnet und interessieren sich nur für das Wild. "
+                        + "Eure Kolonisten lassen sie in Ruhe, solange ihnen niemand zu nahe kommt oder auf sie schießt.\n\nZiel: ein paar Wildtiere erlegen und mitnehmen.";
+                case DulliVariant.Raubzwerge:
+                    return "Raubzwerge, auf die Spur gebracht von " + by + "! Eine Bande bärtiger Bergleute hat das Erz in euren Bergen gerochen. Sie sind zäh wie Granit und schlagen hart zu, "
+                        + "wollen aber nur schürfen. Wird es ihnen zu ungemütlich, packen sie schnell ein.\n\nZiel: ein paar Brocken vom besten Erz herausschlagen und damit verschwinden.";
                 default:
                     return "Weihnachtswichtel-Angriff, bestellt von " + by + "! Rote Mützen, flinke Füße, null Kampfkraft. Sie sammeln „Geschenke“ ein – also alles, was bei euch herumliegt. "
                         + "Als Entschuldigung hat jeder eine Schoki in der Tasche.\n\nZiel: Vorräte stehlen.";

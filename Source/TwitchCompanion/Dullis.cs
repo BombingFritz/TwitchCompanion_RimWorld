@@ -115,7 +115,7 @@ namespace TwitchCompanion.RimWorld
             bool december = DateTime.Now.Month == 12;
             XenotypeDef genie = ModsConfig.BiotechActive ? DefDatabase<XenotypeDef>.GetNamedSilentFail("Genie") : null;
             bool hasAnimals = map.mapPawns.SpawnedColonyAnimals.Any(a => !a.Dead && a.RaceProps.Animal);
-            DulliVariant variant = forced ?? DulliTroop.Pick(winter, december, genie != null, hasAnimals, Rng);
+            DulliVariant variant = forced ?? DulliTroop.Pick(winter, december, genie != null, hasAnimals, Rng, RaidGoals.HasWildlife(map), RaidGoals.HasOre(map));
 
             float points = StorytellerUtility.DefaultThreatPointsNow(map);
             int size = DulliTroop.Size(points, Settings.dulliStrengthFactor, attack.Count, variant);
@@ -137,7 +137,8 @@ namespace TwitchCompanion.RimWorld
             if (!test) EventVotes.NoteExternalEvent(); // Abstimmungen halten danach die Ruhezeit ein
             // Ziel je Trupp (Nutzer, 12.12.2026): RaidGoals sucht Opfer, Tiere und Beute und schickt die Angreifer dorthin.
             RaidMotive motive = Kidnapping.MotiveOf(variant);
-            LordJob job = motive == RaidMotive.Steal ? RaidGoals.StealUntilFound(faction)
+            bool mapTroop = motive == RaidMotive.Poach || motive == RaidMotive.MineOre;
+            LordJob job = mapTroop ? RaidGoals.LeaveMap() : motive == RaidMotive.Steal ? RaidGoals.StealUntilFound(faction)
                 : new LordJob_AssaultColony(faction, canKidnap: motive == RaidMotive.Kidnap, canTimeoutOrFlee: true, canSteal: false);
             Lord lord = LordMaker.MakeNewLord(faction, job, map, pawns);
             RaidGoals.Track(map, faction, lord, pawns, motive, Kidnapping.SourceOf(variant), attack.BuyerName);
@@ -147,7 +148,7 @@ namespace TwitchCompanion.RimWorld
             Find.LetterStack.ReceiveLetter(DulliTroop.Title(variant),
                 DulliTroop.Text(variant, attack.BuyerName) + "\n\nDabei: " + string.Join(", ", names) + (pawns.Count > names.Count ? " und " + (pawns.Count - names.Count) + " weitere" : string.Empty) + "."
                 + (attack.Count > names.Count ? " (" + DulliTroop.NoRoom(attack.Count - names.Count) + ")" : string.Empty),
-                LetterDefOf.ThreatBig, new LookTargets(pawns), faction);
+                mapTroop ? LetterDefOf.ThreatSmall : LetterDefOf.ThreatBig, new LookTargets(pawns), faction);
             LastAttack = DateTime.Now.ToString("HH:mm") + ": " + (test ? "TEST " : string.Empty) + DulliTroop.Title(variant).TrimEnd('!') + ", " + pawns.Count + " Dullis (Bedrohung " + (int)points + ").";
             Log.Message(LogPrefix + "Dulli-Trupp: " + LastAttack);
         }
@@ -155,15 +156,27 @@ namespace TwitchCompanion.RimWorld
         private static Pawn Generate(DulliVariant variant, Faction faction, XenotypeDef genie, Map map)
         {
             PawnKindDef kind = PawnKindDefOf.Villager;
-            float? age = variant == DulliVariant.Tattergreise ? Rng.Next(70, 90) : (float?)null;
+            // Wilderer und Zwerge im besten Alter: Sonst kommt auch einmal ein dementer Greis mit Gewehr, der nur herumirrt (Spieltest, 19.12.2026).
+            bool mapTroop = variant == DulliVariant.Wilderer || variant == DulliVariant.Raubzwerge;
+            float? age = variant == DulliVariant.Tattergreise ? Rng.Next(70, 90) : mapTroop ? Rng.Next(22, 46) : (float?)null;
             // Xenotyp fest: sonst würfelt das Spiel z. B. Impids (Feueratem) oder Neandertaler aus (Test des Nutzers, 12.12.2026).
             XenotypeDef xenotype = variant == DulliVariant.Genies && genie != null ? genie : Baseliner;
             var request = new PawnGenerationRequest(kind, faction, PawnGenerationContext.NonPlayer, forceGenerateNewPawn: true,
                 fixedBiologicalAge: age, forcedXenotype: xenotype);
             request.AllowedDevelopmentalStages = DevelopmentalStage.Adult; // keine Kinder
+            // Manche Vorgeschichten schließen Gewalt oder Bergbau aus; dann meldet das Spiel beim Schießen bzw. Schürfen einen Fehler.
+            if (mapTroop) request.MustBeCapableOfViolence = true;
+            if (variant == DulliVariant.Wilderer) request.ValidatorPreGear = x => !x.WorkTagIsDisabled(WorkTags.Shooting);
+            if (variant == DulliVariant.Raubzwerge)
+            {
+                request.FixedGender = Gender.Male; // Bart
+                request.ValidatorPreGear = x => !x.WorkTagIsDisabled(WorkTags.Mining);
+            }
             Pawn p = PawnGenerator.GeneratePawn(request);
             if (variant == DulliVariant.Wichtel) MakeElf(p);
             if (variant == DulliVariant.Tierschutz) MakeActivist(p);
+            if (variant == DulliVariant.Wilderer) SetSkill(p, SkillDefOf.Shooting, Rng.Next(14, 19));
+            if (variant == DulliVariant.Raubzwerge) MakeDwarf(p);
             if (variant == DulliVariant.Tattergreise)
             {
                 HediffDef badBack = DefDatabase<HediffDef>.GetNamedSilentFail("BadBack");
@@ -183,6 +196,43 @@ namespace TwitchCompanion.RimWorld
             if (melee != null) { melee.Level = Rng.Next(0, 3); melee.passion = Passion.None; }
             if (p.genes == null) return;
             foreach (string gene in new[] { "MoveSpeed_Quick", "Delicate", "MeleeDamage_Weak" })
+            {
+                GeneDef def = DefDatabase<GeneDef>.GetNamedSilentFail(gene);
+                if (def != null && !p.genes.HasActiveGene(def)) p.genes.AddGene(def, xenogene: true);
+            }
+        }
+
+        private static void SetSkill(Pawn p, SkillDef def, int level)
+        {
+            SkillRecord skill = p.skills?.GetSkill(def);
+            if (skill != null) skill.Level = level;
+        }
+
+        /// <summary>
+        /// Raubzwerge: besonders zäh und gut im Nahkampf (Nutzer, 19.12.2026), dazu geübte Bergleute. Zähigkeit über die Eigenschaft „Zäh“ und
+        /// mit Biotech über Gene (robust, starker Nahkampf, weniger Schmerz).
+        /// </summary>
+        private static void MakeDwarf(Pawn p)
+        {
+            if (p.story != null)
+            {
+                p.story.bodyType = Rng.Next(2) == 0 ? BodyTypeDefOf.Fat : BodyTypeDefOf.Hulk;
+                if (p.story.traits != null)
+                {
+                    foreach (Trait t in p.story.traits.allTraits.ToList()) p.story.traits.RemoveTrait(t); // z. B. „Weichei“ passt nicht
+                    foreach (string name in new[] { "Tough", "Brawler" })
+                    {
+                        TraitDef def = DefDatabase<TraitDef>.GetNamedSilentFail(name);
+                        if (def != null) p.story.traits.GainTrait(new Trait(def));
+                    }
+                }
+            }
+            SetSkill(p, SkillDefOf.Melee, Rng.Next(14, 19));
+            SetSkill(p, SkillDefOf.Mining, Rng.Next(14, 20));
+            BeardDef beard = DefDatabase<BeardDef>.AllDefsListForReading.Where(b => b != BeardDefOf.NoBeard && !b.defName.StartsWith("BeardFurskin")).RandomElementWithFallback();
+            if (p.style != null && beard != null) p.style.beardDef = beard;
+            if (p.genes == null) return;
+            foreach (string gene in new[] { "Robust", "MeleeDamage_Strong", "Pain_Reduced" })
             {
                 GeneDef def = DefDatabase<GeneDef>.GetNamedSilentFail(gene);
                 if (def != null && !p.genes.HasActiveGene(def)) p.genes.AddGene(def, xenogene: true);
@@ -226,6 +276,16 @@ namespace TwitchCompanion.RimWorld
                     break;
                 case DulliVariant.Tierschutz:
                     Wear(p, "Apparel_BasicShirt", new Color(0.3f, 0.65f, 0.3f)); Wear(p, "Apparel_Pants");
+                    break;
+                case DulliVariant.Wilderer:
+                    Wear(p, "Apparel_CollarShirt"); Wear(p, "Apparel_Pants"); Wear(p, "Apparel_FlakVest");
+                    Wear(p, "Apparel_Duster", new Color(0.33f, 0.38f, 0.22f)); Wear(p, "Apparel_CowboyHat", new Color(0.3f, 0.25f, 0.18f));
+                    Equip(p, new[] { "Gun_SniperRifle", "Gun_AssaultRifle", "Gun_BoltActionRifle" }[Rng.Next(3)]);
+                    break;
+                case DulliVariant.Raubzwerge:
+                    Wear(p, "Apparel_BasicShirt", new Color(0.45f, 0.2f, 0.12f)); Wear(p, "Apparel_Pants", new Color(0.3f, 0.24f, 0.18f));
+                    Wear(p, "Apparel_FlakVest"); Wear(p, "Apparel_SimpleHelmet");
+                    Equip(p, "MeleeWeapon_Mace"); // eine Spitzhacke als Waffe gibt es im Spiel nicht
                     break;
                 case DulliVariant.Wichtel:
                     Wear(p, "Apparel_BasicShirt", new Color(0.15f, 0.55f, 0.2f)); Wear(p, "Apparel_Pants", new Color(0.75f, 0.1f, 0.1f));
