@@ -24,9 +24,12 @@ namespace TwitchCompanion.RimWorld
         private const float MaxPreyPower = 150f;
         /// <summary>Wild so nahe an Kolonisten (Felder) nur, wenn es anderes nicht gibt.</summary>
         private const float PreyAwayFromColony = 25f;
-        private const float OreNearVein = 12f;
-        /// <summary>Zusätzlicher Schaden am Fels je <see cref="MapTroopCheckTicks"/>; ein guter Bergmann schafft darin rund 20.</summary>
-        private const int ExtraDigDamage = 80;
+        private const float OreNearVein = 6f;
+        /// <summary>So nahe bei den anderen warten fertige Zwerge (Felder).</summary>
+        private const int WaitNear = 4;
+        /// <summary>So lange packen sie höchstens ein; dann gehen alle, auch wenn einer nichts bekommt.</summary>
+        private const int PackTicks = 1500;
+        private const int MaxPackTries = 3;
 
         private static bool IsMapTroop(Group g) => g.Motive == RaidMotive.Poach || g.Motive == RaidMotive.MineOre;
 
@@ -36,7 +39,11 @@ namespace TwitchCompanion.RimWorld
         private static void StartMapTroop(Group g)
         {
             g.StartTick = Find.TickManager.TicksGame;
-            if (g.Motive == RaidMotive.MineOre) g.Veins = FindVeins(g.Map, Rng.Next(OreVeins.MinVeins, OreVeins.MaxVeins + 1));
+            if (g.Motive == RaidMotive.MineOre)
+            {
+                foreach (Pawn p in g.Pawns) g.FieldsLeft[p] = OreVeins.Fields(Rng);
+                g.Vein = BestVein(g.Map, g.FieldsLeft.Values.Sum());
+            }
             CheckMapTroop(g, g.StartTick); // sofort: Sie stehen am Kartenrand und gingen sonst gleich wieder
         }
 
@@ -61,15 +68,13 @@ namespace TwitchCompanion.RimWorld
             int fallen = g.Pawns.Count(p => p.Dead || p.Downed);
             if (standing.Count == 0) { g.Done = true; return; }
             if (TroopTemper.ShouldFlee(g.Initial, g.Initial - fallen, dwarves)) { PackUp(g, standing, dwarves); return; }
-            bool late = now - g.StartTick > (dwarves ? MineTicks : PoachTicks);
-
             List<Pawn> colonists = g.Map.mapPawns.FreeColonistsSpawned.Where(c => !c.Dead && !c.Downed).ToList();
+            if (dwarves) { CheckDwarves(g, standing, colonists, now); return; }
+            bool late = now - g.StartTick > PoachTicks;
             foreach (Pawn p in standing)
             {
                 if (p.InMentalState || p.CurJobDef == JobDefOf.Steal || p.carryTracker?.CarriedThing != null) continue;
-                if (Defend(g, p, colonists, now, dwarves)) continue;
-                if (dwarves) Dig(g, p, late);
-                else Hunt(g, p, late);
+                if (!Defend(g, p, colonists, now, false)) Hunt(g, p, late);
             }
         }
 
@@ -187,13 +192,16 @@ namespace TwitchCompanion.RimWorld
 
         // ── Raubzwerge ─────────────────────────────────────────────────
 
-        public static bool HasOre(Map map) => map != null && FindVeins(map, 1).Count > 0;
+        public static bool HasOre(Map map) => map != null && BestVein(map, 1) != null;
 
         private static float OreValue(ThingDef rock) =>
             rock?.building?.mineableThing == null ? 0f : rock.building.mineableThing.BaseMarketValue * Math.Max(1, rock.building.EffectiveMineableYield);
 
-        /// <summary>Die wertvollsten Adern, an die man von außen herankommt. Verdeckte Felder zählen nur mit, wenn ein sichtbares dazugehört.</summary>
-        private static List<OreVein> FindVeins(Map map, int count)
+        /// <summary>
+        /// Das wertvollste Vorkommen, an das man von außen herankommt; <paramref name="fields"/>: so viele Felder will die Bande abbauen.
+        /// Verdeckte Felder zählen nur mit, wenn ein sichtbares dazugehört.
+        /// </summary>
+        private static OreVein BestVein(Map map, int fields)
         {
             var defs = new Dictionary<string, ThingDef>();
             var cells = new List<OreCell>();
@@ -210,67 +218,109 @@ namespace TwitchCompanion.RimWorld
                 return !cell.Fogged(map) && GenAdj.CardinalDirections.Select(d => cell + d)
                     .Any(n => n.InBounds(map) && n.Standable(map) && !n.Fogged(map) && map.reachability.CanReachMapEdge(n, outside));
             })).ToList();
-            return OreVeins.Best(open, ore => OreValue(defs[ore]), count);
+            return OreVeins.Best(open, ore => OreValue(defs[ore]), fields);
         }
 
-        private static void Dig(Group g, Pawn p, bool late)
+        /// <summary>
+        /// Die Bande arbeitet gemeinsam an einem Vorkommen und zieht gemeinsam ab (Nutzer, 19.12.2026): Wer fertig ist oder gerade kein Feld
+        /// findet, wartet bei den anderen. Schürft keiner mehr – jeder hat sein Soll oder das Vorkommen ist erschöpft –, steckt jeder Erz ein,
+        /// und alle gehen los.
+        /// </summary>
+        private static void CheckDwarves(Group g, List<Pawn> standing, List<Pawn> colonists, int now)
         {
-            if (!late)
+            bool late = now - g.StartTick > MineTicks;
+            bool busy = false;
+            var idle = new List<Pawn>();
+            foreach (Pawn p in standing)
             {
-                if (p.CurJobDef == JobDefOf.Mine) { DigFaster(p); return; }
-                Thing rock = NextRock(g, p);
-                if (rock != null)
+                if (p.InMentalState) continue;
+                if (g.RockOf.TryGetValue(p, out Thing rock) && !rock.Spawned) // abgebaut
                 {
-                    Job job = JobMaker.MakeJob(JobDefOf.Mine, rock);
-                    job.ignoreDesignations = true;
-                    Order(p, job);
+                    g.RockOf.Remove(p);
+                    g.FieldsLeft[p]--;
+                }
+                if (Defend(g, p, colonists, now, true) || (g.PackTick == 0 && !late && Dig(g, p))) busy = true;
+                else idle.Add(p);
+            }
+            if (g.PackTick == 0)
+            {
+                if (busy && !late)
+                {
+                    foreach (Pawn p in idle) WaitForOthers(p, standing);
                     return;
                 }
+                g.PackTick = now;
             }
-            TakeOre(g, p);
-        }
-
-        /// <summary>
-        /// Zwerge schürfen rund fünfmal so schnell wie gute Bergleute. Sonst schaffen sie in ihrer Zeit nur ein paar Felder statt ganzer Adern
-        /// (Uran hat 4000 Trefferpunkte). Das letzte Stück lässt die Mod dem Spiel, damit die Ausbeute wie üblich anfällt.
-        /// </summary>
-        private static void DigFaster(Pawn p)
-        {
-            if (!(p.CurJob?.targetA.Thing is Mineable rock) || !rock.Spawned || p.pather.Moving || !p.Position.AdjacentTo8WayOrInside(rock.Position)) return;
-            rock.HitPoints = Math.Max(Math.Min(rock.HitPoints, 40), rock.HitPoints - ExtraDigDamage);
-        }
-
-        /// <summary>Nächstes Feld: zuerst die eigene Ader, dann die mit den wenigsten Zwergen.</summary>
-        private static Thing NextRock(Group g, Pawn p)
-        {
-            g.VeinOf.TryGetValue(p, out OreVein own);
-            foreach (OreVein vein in g.Veins.OrderBy(v => v == own ? -1 : g.VeinOf.Count(x => x.Key != p && x.Value == v && x.Key.Spawned)))
+            if (now - g.PackTick <= PackTicks)
             {
-                Thing rock = vein.Cells.Select(c => new IntVec3(c.X, 0, c.Z)).Where(c => !c.Fogged(g.Map))
-                    .Select(c => (Thing)c.GetFirstMineable(g.Map)).Where(t => t != null && t.def.defName == vein.Ore && p.CanReserve(t))
-                    .OrderBy(t => t.Position.DistanceToSquared(p.Position)).FirstOrDefault(t => p.CanReach(t, PathEndMode.Touch, Danger.Deadly));
-                if (rock == null) continue;
-                g.VeinOf[p] = vein;
-                return rock;
+                foreach (Pawn p in idle)
+                    if (PackOre(g, p)) busy = true;
+                    else WaitForOthers(p, standing);
+                if (busy) return;
             }
-            return null;
+            g.Done = true; // ab hier gilt der Grundauftrag: Karte verlassen und sich dabei wehren
+            foreach (Pawn p in idle) p.jobs.EndCurrentJob(JobCondition.InterruptForced);
+            Note("Raubzwerge ziehen gemeinsam ab, " + idle.Count(p => CarriesOre(g, p)) + " von " + standing.Count + " mit Erz.");
         }
 
-        /// <summary>
-        /// Zum Schluss nimmt jeder mit, was er tragen kann; der Rest bleibt für die Kolonie liegen. Nur frisch Geschürftes: Das Spiel sperrt
-        /// es für die Kolonie, solange es nicht ihre Leute abgebaut haben.
-        /// </summary>
-        private static void TakeOre(Group g, Pawn p)
+        /// <summary>Wahr, solange <paramref name="p"/> schürft. Nach einer Störung geht es am selben Feld weiter.</summary>
+        private static bool Dig(Group g, Pawn p)
         {
-            var ores = new HashSet<ThingDef>(g.Veins.Select(v => DefDatabase<ThingDef>.GetNamedSilentFail(v.Ore)?.building?.mineableThing).Where(d => d != null));
+            if (g.Vein == null || !g.FieldsLeft.TryGetValue(p, out int left) || left <= 0) return false;
+            if (p.CurJobDef == JobDefOf.Mine) return true;
+            if (!g.RockOf.TryGetValue(p, out Thing rock) || !CanMine(p, rock))
+                rock = g.Vein.Cells.Select(c => new IntVec3(c.X, 0, c.Z)).Where(c => !c.Fogged(g.Map))
+                    .Select(c => (Thing)c.GetFirstMineable(g.Map)).Where(t => t != null && t.def.defName == g.Vein.Ore)
+                    .OrderBy(t => t.Position.DistanceToSquared(p.Position)).FirstOrDefault(t => CanMine(p, t));
+            if (rock == null) { g.RockOf.Remove(p); return false; }
+            g.RockOf[p] = rock;
+            Job job = JobMaker.MakeJob(JobDefOf.Mine, rock);
+            job.ignoreDesignations = true;
+            Order(p, job);
+            return true;
+        }
+
+        private static bool CanMine(Pawn p, Thing rock) => rock.Spawned && p.CanReserve(rock) && p.CanReach(rock, PathEndMode.Touch, Danger.Deadly);
+
+        /// <summary>Ohne eigenen Auftrag ginge er gleich allein vom Feld („Karte verlassen“).</summary>
+        private static void WaitForOthers(Pawn p, List<Pawn> standing)
+        {
+            Pawn other = standing.Where(x => x != p && !x.InMentalState).OrderBy(x => x.CurJobDef == JobDefOf.Mine ? 0 : 1)
+                .ThenBy(x => x.Position.DistanceToSquared(p.Position)).FirstOrDefault();
+            bool far = other != null && !p.Position.InHorDistOf(other.Position, WaitNear + 4f);
+            // Zwischen zwei Prüfungen schickt ihn der Grundauftrag schon zum Kartenrand; dieser Weg zählt nicht (Spieltest, 19.12.2026).
+            if ((p.CurJobDef == JobDefOf.Goto && !p.CurJob.exitMapOnArrival) || (p.CurJobDef == JobDefOf.Wait && !far)) return;
+            Job job = far && CellFinder.TryFindRandomReachableNearbyCell(other.Position, p.Map, WaitNear, TraverseParms.For(p, Danger.Deadly), c => c.Standable(p.Map), null, out IntVec3 cell)
+                ? JobMaker.MakeJob(JobDefOf.Goto, cell) : JobMaker.MakeJob(JobDefOf.Wait);
+            job.expiryInterval = 2000;
+            Order(p, job);
+        }
+
+        private static ThingDef OreOf(Group g) => g.Vein == null ? null : DefDatabase<ThingDef>.GetNamedSilentFail(g.Vein.Ore)?.building?.mineableThing;
+
+        private static bool CarriesOre(Group g, Pawn p) => p.inventory.innerContainer.Any(t => t.def == OreOf(g));
+
+        /// <summary>
+        /// Wahr, solange <paramref name="p"/> noch Erz einsteckt: einen Stapel, so viel er tragen kann; der Rest bleibt für die Kolonie liegen.
+        /// Nur frisch Geschürftes: Das Spiel sperrt es für die Kolonie, solange es nicht ihre Leute abgebaut haben.
+        /// </summary>
+        private static bool PackOre(Group g, Pawn p)
+        {
+            if (p.CurJobDef == JobDefOf.TakeInventory) return true;
+            ThingDef def = OreOf(g);
+            if (def == null || CarriesOre(g, p) || Tries(g, p) >= MaxPackTries) return false;
             float capacity = p.GetStatValue(StatDefOf.CarryingCapacity);
-            Thing ore = ores.SelectMany(d => g.Map.listerThings.ThingsOfDef(d))
+            Thing ore = g.Map.listerThings.ThingsOfDef(def)
                 .Where(t => t.Spawned && t.IsForbidden(Faction.OfPlayer) && !t.IsInAnyStorage() && p.CanReserve(t)
-                    && g.Veins.Any(v => v.Cells.Any(c => t.Position.InHorDistOf(new IntVec3(c.X, 0, c.Z), OreNearVein))))
-                .OrderByDescending(t => t.MarketValue * Loot.Count(t.stackCount, capacity, t.def.VolumePerUnit))
+                    && g.Vein.Cells.Any(c => t.Position.InHorDistOf(new IntVec3(c.X, 0, c.Z), OreNearVein)))
+                .OrderByDescending(t => Loot.Count(t.stackCount, capacity, t.def.VolumePerUnit)).ThenBy(t => t.Position.DistanceToSquared(p.Position))
                 .FirstOrDefault(t => p.CanReach(t, PathEndMode.ClosestTouch, Danger.Deadly));
-            if (ore != null && Carry(p, ore, Loot.Count(ore.stackCount, capacity, ore.def.VolumePerUnit))) Note("Raubzwerg zieht mit Erz ab.");
-            else if (p.CurJobDef == JobDefOf.Mine) p.jobs.EndCurrentJob(JobCondition.InterruptForced); // Feierabend ohne Beute
+            if (ore == null) return false;
+            g.Tries[p] = Tries(g, p) + 1;
+            Job job = JobMaker.MakeJob(JobDefOf.TakeInventory, ore);
+            job.count = Loot.Count(ore.stackCount, capacity, ore.def.VolumePerUnit);
+            Order(p, job);
+            return true;
         }
     }
 }

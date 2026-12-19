@@ -5,7 +5,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ## [Unveröffentlicht]
 ### Neu (Dulli-Trupps Wilderer und Raubzwerge, Nutzer 19.12.2026, #73)
 - **Wilderer:** zwei bis drei mit guten Gewehren jagen Wildtiere und nehmen sie mit. Kolonisten lassen sie in Ruhe, solange ihnen niemand näher als 15 Felder kommt oder auf sie schießt. Kommen nur, wenn es Wildtiere auf der Karte gibt.
-- **Raubzwerge:** drei bis fünf bärtige Bergleute, besonders zäh und gut im Nahkampf, bauen die drei bis vier wertvollsten erreichbaren Erzadern ab und nehmen mit, was sie tragen können; der Rest bleibt gesperrt liegen. Sie wehren sich, packen aber nach dem ersten Drittel Verlust ein. Kommen nur, wenn Erz erreichbar ist.
+- **Raubzwerge:** drei bis fünf bärtige Bergleute, besonders zäh und gut im Nahkampf, bauen gemeinsam am wertvollsten erreichbaren Vorkommen je ein bis zwei Felder ab und ziehen dann zusammen mit Erz ab; was sie nicht tragen, bleibt gesperrt liegen. Sie wehren sich, packen aber nach dem ersten Drittel Verlust ein. Kommen nur, wenn Erz erreichbar ist.
 - Beide kommen zufällig beim Kauf von `$Dullitrupp` und haben Testknöpfe in den Einstellungen; der Brief ist gelb statt rot.
 ### Behoben (Spieltest zu #73)
 - Wechselte ein Trupp sein Ziel, während das Spiel speicherte, warnte es vor einem fehlenden Verweis („Lord … is not deep-saved“).

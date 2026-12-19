@@ -317,7 +317,7 @@ namespace TwitchCompanion.RimWorld.Core
                         + "Eure Kolonisten lassen sie in Ruhe, solange ihnen niemand zu nahe kommt oder auf sie schießt.\n\nZiel: ein paar Wildtiere erlegen und mitnehmen.";
                 case DulliVariant.Raubzwerge:
                     return "Raubzwerge, auf die Spur gebracht von " + by + "! Eine Bande bärtiger Bergleute hat das Erz in euren Bergen gerochen. Sie sind zäh wie Granit und schlagen hart zu, "
-                        + "wollen aber nur schürfen. Wird es ihnen zu ungemütlich, packen sie schnell ein.\n\nZiel: drei bis vier Erzadern abbauen und mitnehmen, was sie tragen können.";
+                        + "wollen aber nur schürfen. Wird es ihnen zu ungemütlich, packen sie schnell ein.\n\nZiel: ein paar Brocken vom besten Erz herausschlagen und damit verschwinden.";
                 default:
                     return "Weihnachtswichtel-Angriff, bestellt von " + by + "! Rote Mützen, flinke Füße, null Kampfkraft. Sie sammeln „Geschenke“ ein – also alles, was bei euch herumliegt. "
                         + "Als Entschuldigung hat jeder eine Schoki in der Tasche.\n\nZiel: Vorräte stehlen.";

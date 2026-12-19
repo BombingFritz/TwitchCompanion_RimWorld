@@ -30,15 +30,21 @@ namespace TwitchCompanion.RimWorld.Tests
         }
 
         [Fact]
-        public void WertvollsteAdernZuerstAberStahlZaehltAuch()
+        public void WertvollstesVorkommenFuerDieBande()
         {
             OreVein Vein(string ore, int cells) => new OreVein { Ore = ore, Cells = Enumerable.Range(0, cells).Select(i => new OreCell(i, 0, ore)).ToList() };
             float Value(string ore) => ore == "Gold" ? 400f : ore == "Steel" ? 76f : 0f;
             var veins = new[] { Vein("Steel", 60), Vein("Gold", 3), Vein("Steel", 5), Vein("Wertlos", 50) };
-            List<OreVein> best = OreVeins.Best(veins, Value, OreVeins.MaxVeins);
-            Assert.Equal(new[] { "Gold", "Steel", "Steel" }, best.Select(v => v.Ore)); // die riesige Stahlader schlägt das Gold nicht
-            Assert.Equal(60, best[1].Cells.Count);
-            Assert.Single(OreVeins.Best(veins, Value, 1));
+            Assert.Equal("Gold", OreVeins.Best(veins, Value, 5).Ore); // die riesige Stahlader schlägt das Gold nicht
+            Assert.Equal(60, OreVeins.Best(new[] { veins[2], veins[0] }, Value, 10).Cells.Count); // sonst das, an dem alle genug finden
+            Assert.Null(OreVeins.Best(new[] { veins[3] }, Value, 5));
+        }
+
+        [Fact]
+        public void JederZwergBautEinBisZweiFelderAb()
+        {
+            var rng = new Random(1);
+            Assert.Equal(new[] { 1, 2 }, Enumerable.Range(0, 200).Select(_ => OreVeins.Fields(rng)).Distinct().OrderBy(n => n));
         }
 
         // ── Verhalten gegenüber Kolonisten ──

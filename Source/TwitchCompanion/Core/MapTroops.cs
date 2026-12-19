@@ -56,10 +56,10 @@ namespace TwitchCompanion.RimWorld.Core
 
     public static class OreVeins
     {
-        /// <summary>So viele Adern nimmt sich ein Trupp vor (Nutzer: „3-4 Erzadern“).</summary>
-        public const int MinVeins = 3, MaxVeins = 4;
-        /// <summary>So viele Felder einer Ader zählen beim Wert; sonst schlüge eine riesige Stahlader jedes Gold.</summary>
-        public const int CellsForValue = 8;
+        /// <summary>So viele Felder baut jeder Zwerg ab, dann zieht er ab (Nutzer, 19.12.2026: „etwa 1-2 Felder“).</summary>
+        public const int MinFields = 1, MaxFields = 2;
+        /// <summary>Wie viele Felder sich ein Zwerg vornimmt.</summary>
+        public static int Fields(Random rng) => rng.Next(MinFields, MaxFields + 1);
 
         /// <summary>Fasst Felder derselben Sorte zusammen, die sich berühren, auch über Eck.</summary>
         public static List<OreVein> Group(IEnumerable<OreCell> cells)
@@ -91,9 +91,12 @@ namespace TwitchCompanion.RimWorld.Core
             return veins;
         }
 
-        /// <summary>Die wertvollsten Adern zuerst; <paramref name="valuePerCell"/>: Marktwert der Ausbeute eines Feldes.</summary>
-        public static List<OreVein> Best(IEnumerable<OreVein> veins, Func<string, float> valuePerCell, int count) =>
-            veins.Select(v => new KeyValuePair<OreVein, float>(v, valuePerCell(v.Ore) * Math.Min(v.Cells.Count, CellsForValue)))
-                .Where(p => p.Value > 0f).OrderByDescending(p => p.Value).Take(Math.Max(0, count)).Select(p => p.Key).ToList();
+        /// <summary>
+        /// Das wertvollste Vorkommen für eine Bande, die <paramref name="fields"/> Felder abbauen will; mehr Felder zählen nicht, sonst schlüge
+        /// eine riesige Stahlader jedes Gold. <paramref name="valuePerCell"/>: Marktwert der Ausbeute eines Feldes.
+        /// </summary>
+        public static OreVein Best(IEnumerable<OreVein> veins, Func<string, float> valuePerCell, int fields) =>
+            veins.Select(v => new KeyValuePair<OreVein, float>(v, valuePerCell(v.Ore) * Math.Min(v.Cells.Count, Math.Max(1, fields))))
+                .Where(p => p.Value > 0f).OrderByDescending(p => p.Value).Select(p => p.Key).FirstOrDefault();
     }
 }

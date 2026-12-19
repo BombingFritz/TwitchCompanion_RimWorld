@@ -42,8 +42,12 @@ namespace TwitchCompanion.RimWorld
             public int StartTick, NextTick;
             public readonly Dictionary<Pawn, Pawn> Prey = new Dictionary<Pawn, Pawn>();
             public readonly Dictionary<Pawn, int> Tries = new Dictionary<Pawn, int>();
-            public List<OreVein> Veins = new List<OreVein>();
-            public readonly Dictionary<Pawn, OreVein> VeinOf = new Dictionary<Pawn, OreVein>();
+            /// <summary>Raubzwerge: das gemeinsame Vorkommen und ab wann sie einpacken (0 = noch nicht).</summary>
+            public OreVein Vein;
+            public int PackTick;
+            /// <summary>Raubzwerge: das Feld, an dem jeder gerade arbeitet, und wie viele er noch abbaut.</summary>
+            public readonly Dictionary<Pawn, Thing> RockOf = new Dictionary<Pawn, Thing>();
+            public readonly Dictionary<Pawn, int> FieldsLeft = new Dictionary<Pawn, int>();
         }
 
         /// <summary>Laufende Lösegeld-Sammlung.</summary>
