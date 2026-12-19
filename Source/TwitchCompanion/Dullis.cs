@@ -135,9 +135,9 @@ namespace TwitchCompanion.RimWorld
             }
             if (pawns.Count == 0) return;
             if (!test) EventVotes.NoteExternalEvent(); // Abstimmungen halten danach die Ruhezeit ein
-            // Ziel je Trupp (Nutzer, 12.12.2026): Entführen und Tierdiebstahl überwacht RaidGoals, Stehlen erledigt das Spiel selbst.
+            // Ziel je Trupp (Nutzer, 12.12.2026): RaidGoals sucht Opfer, Tiere und Beute und schickt die Angreifer dorthin.
             RaidMotive motive = Kidnapping.MotiveOf(variant);
-            LordJob job = motive == RaidMotive.Steal ? (LordJob)new LordJob_Steal()
+            LordJob job = motive == RaidMotive.Steal ? RaidGoals.StealUntilFound(faction)
                 : new LordJob_AssaultColony(faction, canKidnap: motive == RaidMotive.Kidnap, canTimeoutOrFlee: true, canSteal: false);
             Lord lord = LordMaker.MakeNewLord(faction, job, map, pawns);
             RaidGoals.Track(map, faction, lord, pawns, motive, Kidnapping.SourceOf(variant), attack.BuyerName);
@@ -146,7 +146,7 @@ namespace TwitchCompanion.RimWorld
             // Wie bei einem Raid: großer Brief (pausiert nach den Spieleinstellungen) und Erklärung, worum es sich handelt.
             Find.LetterStack.ReceiveLetter(DulliTroop.Title(variant),
                 DulliTroop.Text(variant, attack.BuyerName) + "\n\nDabei: " + string.Join(", ", names) + (pawns.Count > names.Count ? " und " + (pawns.Count - names.Count) + " weitere" : string.Empty) + "."
-                + (attack.Count > names.Count ? " (" + (attack.Count - names.Count) + " Gemeldete hatten keinen Platz.)" : string.Empty),
+                + (attack.Count > names.Count ? " (" + DulliTroop.NoRoom(attack.Count - names.Count) + ")" : string.Empty),
                 LetterDefOf.ThreatBig, new LookTargets(pawns), faction);
             LastAttack = DateTime.Now.ToString("HH:mm") + ": " + (test ? "TEST " : string.Empty) + DulliTroop.Title(variant).TrimEnd('!') + ", " + pawns.Count + " Dullis (Bedrohung " + (int)points + ").";
             Log.Message(LogPrefix + "Dulli-Trupp: " + LastAttack);

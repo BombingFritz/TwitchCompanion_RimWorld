@@ -447,8 +447,8 @@ namespace TwitchCompanion.RimWorld
             Settings.dulliPriceShare = (float)Math.Round(list.Slider(Settings.dulliPriceShare, 0.1f, 2f) * 20f) / 20f;
             list.TextFieldNumericLabeled("  Beitrittsfenster (s)", ref Settings.dulliWindowSeconds, ref _dulliWindowBuffer, 15, 600);
             list.TextFieldNumericLabeled("  Höchstens alle … min", ref Settings.dulliCooldownMinutes, ref _dulliCooldownBuffer, 0, 600);
-            list.Label("  Stärke: so viele, wie die Bedrohung trägt (je Variante " + (int)DulliTroop.CombatPower(DulliVariant.Tattergreise) + " bis "
-                + (int)DulliTroop.CombatPower(DulliVariant.Genies) + " je Dulli), mal " + Settings.dulliStrengthFactor.ToString("0.0#") + "; mindestens " + DulliTroop.MinTroop + ", wenn es trägt");
+            list.Label("  Stärke: so viele, wie die Bedrohung trägt (je Variante " + (int)DulliTroop.MinPower + " bis "
+                + (int)DulliTroop.MaxPower + " je Dulli), mal " + Settings.dulliStrengthFactor.ToString("0.0#") + "; mindestens " + DulliTroop.MinTroop + ", wenn es trägt");
             Settings.dulliStrengthFactor = (float)Math.Round(list.Slider(Settings.dulliStrengthFactor, 0.5f, 3f) * 4f) / 4f;
             if (Dullis.LastAttack != null) list.Label("  Zuletzt: " + Dullis.LastAttack);
             if (Current.Game != null && Dullis.Preview() is string preview) list.Label("  " + preview);
@@ -556,6 +556,7 @@ namespace TwitchCompanion.RimWorld
     {
         static Startup()
         {
+            CompanionGameComponent.Ready = true; // ohne Harmony scheitert schon dieser Aufruf, dann bleibt die Mod aus
             RicsApi.Resolve();
             if (!RicsApi.Available) return;
             try
@@ -596,6 +597,14 @@ namespace TwitchCompanion.RimWorld
             if (Scribe.mode == LoadSaveMode.PostLoadInit) LateReturns.RemoveAll(x => x == null || x.pawn == null); // Verweise erst jetzt aufgelöst
         }
 
-        public override void GameComponentUpdate() => Bridge.MainThreadTick();
+        /// <summary>Wahr, sobald <see cref="Startup"/> lief. Ohne Harmony (z. B. RimWorld ohne Steam gestartet) bleibt es falsch.</summary>
+        public static bool Ready;
+
+        public override void GameComponentUpdate()
+        {
+            if (Ready) { Bridge.MainThreadTick(); return; }
+            // Sonst käme in jedem Bild eine Ausnahme, bis das Log voll ist (Spieltest vom 19.12.2026).
+            Log.ErrorOnce("[Twitch Companion] Harmony ist nicht geladen, die Mod bleibt aus. Harmony aktivieren; bei Workshop-Mods muss Steam laufen.", 0x7C0AF);
+        }
     }
 }
