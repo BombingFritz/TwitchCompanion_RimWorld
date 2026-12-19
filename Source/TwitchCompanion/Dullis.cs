@@ -230,7 +230,7 @@ namespace TwitchCompanion.RimWorld
                 case DulliVariant.Wichtel:
                     Wear(p, "Apparel_BasicShirt", new Color(0.15f, 0.55f, 0.2f)); Wear(p, "Apparel_Pants", new Color(0.75f, 0.1f, 0.1f));
                     Wear(p, "Apparel_Tuque", new Color(0.8f, 0.05f, 0.05f));
-                    // Keine Schoki in der Tasche: Wer schon etwas trägt, gilt als erfolgreicher Dieb und zieht ab (Stream vom 16.12.2026).
+                    Carry(p, "Chocolate"); // in der Tasche, nicht in den Händen: stört das Stehlen nicht (RaidGoals.SendThieves)
                     break;
             }
         }

@@ -3,6 +3,8 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Geändert (Nutzer, 19.12.2026)
+- Weihnachtswichtel haben wieder eine Schoki in der Tasche; sie war nicht der Grund, warum sie nichts stahlen. Das Übersichts-PDF stimmt damit wieder mit seiner Quelle überein.
 ### Behoben (Spieltest vom 19.12.2026, RimWorld 1.7.5041)
 - Wichtel, Tattergreise, Weihnachtsmarktbesucher und Kegelclub stehlen jetzt wirklich: Sie laufen zum Wertvollsten, das sie in der Kolonie erreichen, und tragen es von der Karte. Vorher suchten sie nur ein paar Felder um sich herum, also am Kartenrand, und zogen leer ab. Die Schoki vom 17.12. war nicht die Ursache. Kommen sie nicht an die Beute heran (z. B. hinter Türen), greifen sie an, bis ein Weg frei ist.
 - Entführer (Twitch-Raid, Nackideis, Genies) gehen zum Kolonisten am Boden, auch wenn er weit weg liegt. Vorher zogen sie dann ohne ihn ab.

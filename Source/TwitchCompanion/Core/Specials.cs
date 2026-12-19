@@ -170,8 +170,8 @@ namespace TwitchCompanion.RimWorld.Core
         /// <summary>Genies (Biotech) in Hemd und Hose mit Nahkampfwaffen; einer hat ein Buch dabei.</summary>
         Genies,
         /// <summary>
-        /// Im Dezember (echte Zeit): Weihnachtswichtel mit roter Strickmütze, unbewaffnet. Ohne Schoki in der Tasche: Damit hielten
-        /// sie ihr Diebesgut schon für erbeutet und zogen sofort wieder ab (Stream vom 16.12.2026).
+        /// Im Dezember (echte Zeit): Weihnachtswichtel mit roter Strickmütze, unbewaffnet; jeder hat eine Schoki in der Tasche
+        /// (vom 17. bis 19.12.2026 ohne, weil sie zu Unrecht als Grund fürs sofortige Abziehen galt).
         /// </summary>
         Wichtel,
         /// <summary>Tierschutz-Aktivisten: groß, schnell, unbewaffnet, Nahkampf 0; wollen ein Tier „befreien“ (Nutzer, 12.12.2026). Nur mit Tieren in der Kolonie.</summary>
@@ -296,7 +296,7 @@ namespace TwitchCompanion.RimWorld.Core
                         + "Sie sind schnell, unbewaffnet und haben vom Kämpfen keine Ahnung – aber sie sind viele. Schnappen sie sich ein Tier, rennen sie damit davon.\n\nZiel: ein Tier stehlen.";
                 default:
                     return "Weihnachtswichtel-Angriff, bestellt von " + by + "! Rote Mützen, flinke Füße, null Kampfkraft. Sie sammeln „Geschenke“ ein – also alles, was bei euch herumliegt. "
-                        + "\n\nZiel: Vorräte stehlen.";
+                        + "Als Entschuldigung hat jeder eine Schoki in der Tasche.\n\nZiel: Vorräte stehlen.";
             }
         }
     }
