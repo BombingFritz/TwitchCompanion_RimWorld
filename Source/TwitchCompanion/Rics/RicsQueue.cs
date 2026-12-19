@@ -147,6 +147,8 @@ namespace TwitchCompanion.RimWorld.Rics
             if (!__result || __state == null || __state.Dead) return;
             if (!DulliMode)
             {
+                // RICS setzt beim Lösen bei gekauften Kolonisten wieder den Zuschauernamen ein; „Schlaumeier“ bleibt (#57).
+                if (!_inLeave && SchlaumeierNames.Is(_nameBefore is NameTriple b ? b.Nick : _nameBefore?.ToStringShort)) __state.Name = _nameBefore;
                 if (_inLeave) { if (_nameBefore != null) __state.Name = _nameBefore; _departing = __state; }
                 return;
             }

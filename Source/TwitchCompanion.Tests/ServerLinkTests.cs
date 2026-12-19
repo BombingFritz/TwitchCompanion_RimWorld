@@ -116,6 +116,54 @@ namespace TwitchCompanion.RimWorld.Tests
             finally { link.Stop(); }
         }
 
+        // ── Privat-Liste nach dem Verbinden (#57) ──
+
+        [Fact]
+        public void OptoutsArriveAfterHelloAndOnRequest()
+        {
+            using var server = new FakeServer();
+            server.OptoutsJson = "{\"userIds\":[\"7\",\"8\"]}";
+            var link = NewLink(server);
+            try
+            {
+                WaitFor(() => link.Events.OfType<OptoutsEvent>().Any(), "Privat-Liste nach hello");
+                Assert.Equal(new[] { "7", "8" }, Drain<OptoutsEvent>(link)[0].UserIds.OrderBy(x => x));
+
+                server.OptoutsJson = "{\"userIds\":[]}";
+                link.RequestOptouts(); // nach dem Laden eines Spielstands
+                WaitFor(() => link.Events.OfType<OptoutsEvent>().Any(), "Privat-Liste auf Wunsch");
+                Assert.Empty(Drain<OptoutsEvent>(link)[0].UserIds);
+            }
+            finally { link.Stop(); }
+        }
+
+        [Fact]
+        public void OptoutsAreRetriedAfterAnErrorButNotOnOldServers()
+        {
+            using var server = new FakeServer();
+            server.OptoutsStatus = 500;
+            var link = NewLink(server);
+            try
+            {
+                WaitFor(() => server.AllRequests.Count(r => r.Contains("/api/privacy/optouts")) >= 2, "erneuter Versuch");
+                Assert.Empty(link.Events.OfType<OptoutsEvent>());
+                server.OptoutsStatus = 200;
+                WaitFor(() => link.Events.OfType<OptoutsEvent>().Any(), "Privat-Liste nach dem Fehler");
+            }
+            finally { link.Stop(); }
+
+            using var old = new FakeServer();
+            old.OptoutsStatus = 404;
+            var link2 = NewLink(old);
+            try
+            {
+                WaitFor(() => old.AllRequests.Count(r => r.Contains("/api/twitch/channel")) >= 3, "mehrere Durchläufe");
+                Assert.Equal(1, old.AllRequests.Count(r => r.Contains("/api/privacy/optouts")));
+                Assert.Empty(link2.Events.OfType<OptoutsEvent>());
+            }
+            finally { link2.Stop(); }
+        }
+
         [Fact]
         public void ServerNotReachableIsReported()
         {

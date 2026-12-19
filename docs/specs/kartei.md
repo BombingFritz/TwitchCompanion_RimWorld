@@ -21,7 +21,7 @@ RimWorld-Mod ──baut alle 10 min (nur bei Änderung, nach hello sofort)──
 ## Datenschutz
 - Twitch-Logins und -Namen erscheinen nicht auf der Website (Server-Spec, Entscheidung vom 21.11.2026).
 - Die Mod schickt dem Server je verknüpfter Figur die Twitch-ID (`linkedUserId`), **nur lokal**: Damit kann der Server Figuren von `!privat`-Zuschauern ausblenden, auch wenn jemand `!privat` erst später einschaltet. Der Server entfernt das Feld vor dem Veröffentlichen. Die Vorschau-Datei der Mod enthält es nie.
-- Die Mod filtert selbst, soweit sie `!privat` in diesem Lauf gesehen hat; maßgeblich ist der Filter des Servers mit seiner vollständigen Liste.
+- Die Mod filtert selbst mit der Privat-Liste, die sie nach dem Verbinden und nach dem Laden vom Server holt, und den Ereignissen danach; maßgeblich ist der Filter des Servers mit seiner vollständigen Liste.
 - **Kein Ausblenden nach Name** (Nutzer, 30.11.2026): Wer einen Pawn übernimmt, will offensichtlich angezeigt werden; der Server blendet nicht zusätzlich nach dem Namen aus (anders als bei UBOAT).
 - **Name der Figur** (Nutzer, 24.11.2026): Der Spitzname ist der Hauptname, den das Spiel überall zeigt, und passt zu den Zuschauern; er wird benutzt (`name`). Bei Figuren von Zuschauern ist er bei RICS gleich dem Twitch-Namen. Twitch-Logins als eigenes Feld oder Zuordnungen gehen trotzdem nicht auf die Seite.
 - Nicht enthalten: Raider, Killerkaninchen und andere Figuren außerhalb der Kolonie; Karma einzelner Zuschauer; Dateiname oder Ordner des Spielstands.
@@ -117,7 +117,7 @@ Nach der Server-Spec (Stufe 2, `d3a4ccc`):
 - **Auf der Seite stehen weiter überall die Namen.** Die Kennung ist nur die Zuordnung in den Daten, Besucher sehen sie nie.
 - **Verweise auf Figuren laufen nur über Kennungen.** Die Website setzt den Namen aus `colonists`/`deceased` ein. Fehlt die Figur dort, weil der Server sie wegen `!privat` ausgeblendet hat, zeigt die Website die Verbindung nicht. So steht ein ausgeblendeter Name nirgends.
 - `relations[]` bekommt `otherId`. `other` (Name) entfällt für Figuren der Kolonie. Reihenfolge: zuerst liest die Website `otherId` (und fällt auf `other` zurück), dann sendet die Mod `other` nicht mehr.
-- Sofort, unabhängig vom Rest: Die Mod lässt Beziehungen zu den ihr bekannten `!privat`-Figuren weg. Wer `!privat` nach der Übernahme einschaltet, dessen Pawn heißt künftig „Schlaumeier“ (Nutzer, 17.12.2026, #57).
+- Sofort, unabhängig vom Rest: Die Mod lässt Beziehungen zu den ihr bekannten `!privat`-Figuren weg. Wer `!privat` nach der Übernahme einschaltet, dessen Pawn heißt „Schlaumeier“ (Nutzer, 17.12.2026, #57; Spec `mod.md`, „`!privat`“). Auf der Kartei bleibt er ausgeblendet, solange `!privat` an ist; danach erscheint er unter dem Namen, den er im Spiel trägt.
 
 ### Soziales Geflecht (`pawns.json`, Unterseite)
 Je Figur eine Liste `social` mit allen anderen Figuren aus `colonists` und `deceased`, zu denen es eine Beziehung oder eine nennenswerte Meinung gibt:

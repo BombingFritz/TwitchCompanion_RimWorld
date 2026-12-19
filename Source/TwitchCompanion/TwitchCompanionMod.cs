@@ -582,6 +582,9 @@ namespace TwitchCompanion.RimWorld
         /// <summary>Entführte, die später doch zurückkommen (Nackideis, Nutzer 13.12.2026).</summary>
         public List<LateReturn> LateReturns = new List<LateReturn>();
 
+        /// <summary>Vergebene „Schlaumeier“-Namen je Figur (ThingID), damit Nummern gleich bleiben und nie doppelt vorkommen (#57).</summary>
+        public Dictionary<string, string> SchlaumeierNicks = new Dictionary<string, string>();
+
         public CompanionGameComponent(Game game) { }
 
         public override void ExposeData()
@@ -594,6 +597,8 @@ namespace TwitchCompanion.RimWorld
                 ColonyKarma = new ColonyKarma { Value = value, LastUtc = ticks > 0 ? new DateTime(ticks, DateTimeKind.Utc) : (DateTime?)null };
             Scribe_Collections.Look(ref LateReturns, "lateReturns", LookMode.Deep);
             if (LateReturns == null) LateReturns = new List<LateReturn>();
+            Scribe_Collections.Look(ref SchlaumeierNicks, "schlaumeierNicks", LookMode.Value, LookMode.Value);
+            if (SchlaumeierNicks == null) SchlaumeierNicks = new Dictionary<string, string>();
             if (Scribe.mode == LoadSaveMode.PostLoadInit) LateReturns.RemoveAll(x => x == null || x.pawn == null); // Verweise erst jetzt aufgelöst
         }
 

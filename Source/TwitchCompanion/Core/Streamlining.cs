@@ -160,14 +160,7 @@ namespace TwitchCompanion.RimWorld.Core
     {
         public const string Base = "Dulli";
 
-        public static string Next(IEnumerable<string> usedNicks)
-        {
-            var used = new HashSet<string>((usedNicks ?? Enumerable.Empty<string>()).Where(n => n != null).Select(n => n.Trim()),
-                StringComparer.OrdinalIgnoreCase);
-            if (!used.Contains(Base)) return Base;
-            for (int i = 2; ; i++)
-                if (!used.Contains(Base + " " + i)) return Base + " " + i;
-        }
+        public static string Next(IEnumerable<string> usedNicks) => NumberedName.Next(Base, usedNicks);
     }
 
     /// <summary>

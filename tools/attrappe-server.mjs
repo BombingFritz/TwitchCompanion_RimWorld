@@ -3,7 +3,8 @@
 // Spricht nie mit Twitch und nie mit dem echten Server. Start: node tools/attrappe-server.mjs [port]
 // Steuerung (nur für Tests, nicht Teil des Servers):
 //   POST /attrappe/chat     {login, text, userId?, name?, badges?, private?}  → Ereignis chat an alle Verbindungen
-//   POST /attrappe/privacy  {userId, login, private}                          → Ereignis privacy
+//   POST /attrappe/privacy  {userId, login, private, silent?}                 → Privat-Liste ändern, Ereignis privacy (silent: ohne Ereignis)
+//   GET  /api/privacy/optouts liefert die Privat-Liste wie der Server
 //   POST /attrappe/channel  {category, live, categoryChangedAt?}              → Antwort von /api/twitch/channel
 //   POST /attrappe/active   {chatters:[{id, login, name, lastChatAt?, ...}]}  → Antwort von /api/chat/active
 //   POST /attrappe/drop                                                       → alle Ereignisströme trennen
@@ -33,6 +34,7 @@ const sent = [];
 let lastSendAt = 0;
 let channel = { category: 'RimWorld', categoryChangedAt: new Date(Date.now() - 3600_000).toISOString(), live: true, updatedAt: new Date().toISOString() };
 let active = [];
+const optouts = new Set(); // Twitch-IDs mit !privat
 let poll = null; // {id, client, title, choices, endsAt, timer}
 let lastPollStart = 0;
 let kartei = null; // letzter angenommener Stand der Stream-Kartei
@@ -175,6 +177,7 @@ const handler = async (req, res) => {
   }
 
   if (req.method === 'GET' && path === '/api/twitch/channel') return json(res, 200, channel);
+  if (req.method === 'GET' && path === '/api/privacy/optouts') return json(res, 200, { userIds: [...optouts] });
   if (req.method === 'POST' && path === '/api/twitch/poll/start') {
     const b = await readBody(req);
     const bad = (error) => json(res, 400, { ok: false, reason: 'invalid', error });
@@ -260,7 +263,7 @@ const handler = async (req, res) => {
       text: b.text,
       at: new Date().toISOString(),
       badges: { broadcaster: false, moderator: false, vip: false, subscriber: false, ...(b.badges || {}) },
-      private: !!b.private,
+      private: !!b.private || optouts.has(String(b.userId)),
     };
     let delivered = 0;
     for (const s of streams) {
@@ -278,8 +281,10 @@ const handler = async (req, res) => {
   }
   if (req.method === 'POST' && path === '/attrappe/privacy') {
     const b = (await readBody(req)) || {};
-    const n = broadcast('privacy', { userId: String(b.userId), userLogin: b.login, private: !!b.private, at: new Date().toISOString() });
-    return json(res, 200, { delivered: n });
+    if (b.private) optouts.add(String(b.userId)); else optouts.delete(String(b.userId));
+    if (b.private) active = active.filter((c) => c.id !== String(b.userId)); // fällt wie beim Server sofort heraus
+    const n = b.silent ? 0 : broadcast('privacy', { userId: String(b.userId), userLogin: b.login, private: !!b.private, at: new Date().toISOString() });
+    return json(res, 200, { delivered: n, optouts: optouts.size });
   }
   if (req.method === 'POST' && path === '/attrappe/channel') {
     const b = (await readBody(req)) || {};

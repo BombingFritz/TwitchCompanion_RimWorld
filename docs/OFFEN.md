@@ -52,7 +52,7 @@
 |---|---|
 | Regelwerk | auch auf der Seite der Personalakten direkt verlinkt (`StreamKartei` PR #25) |
 | Killcount | „Bodycount“: Rangliste nach Kills, umschaltbar Menschen/Tiere, je Zeile passender Totenkopf und Zahl (`StreamKartei` PR #25); später Befehl für den Streamer, meiste Kills insgesamt und im Stream, Belohnung per Abstimmung (#58) |
-| `!privat` nach Übernahme eines Pawns | Pawn heißt „Schlaumeier“ (#57) |
+| `!privat` nach Übernahme eines Pawns | Pawn heißt „Schlaumeier“, durchnummeriert; nur umbenennen, Zuordnung in RICS bleibt; Name bleibt nach dem Ausschalten; auch Verstorbene (#57, Nutzer 17. bis 19.12.2026; löst Nr. 11 ab) |
 | Vorräte auf der Website | Summen je Sorte reichen |
 | Verwandte außerhalb der Kolonie im Stammbaum | mit Namen |
 | Weitere Unterseiten | soziales Geflecht, Vorräte, Tiere mit Stammbaum, Wiki-Links: Formatvorschlag in Spec `kartei.md`, Abschnitt „Erweiterung“ |
@@ -62,7 +62,6 @@
 |---|---|---|---|
 | 9 | „Etwa jede dritte Abstimmung“: Zufall 1/3 und auch für die Raid-Abstimmung? | ja, beides | Stufe 2/3 |
 | 10 | Startwerte der Preisinflation: Halbwertszeit, Referenzumsatz, Obergrenze | 20 min, 3000 Coins, ×4 | 0.1b |
-| 11 | `!privat` rückwirkend: Zuschauer in RICS entfernen, Kolonist umbenennen | ja | 0.1 |
 | 13 | Ereignis-Abstimmung: Dauer und Anzahl der Optionen | 120 s, 4 Optionen (gut, schlecht, ruhig, neutral); einstellbar, nach dem Test bestätigen | Stufe 3 |
 
 ## Zu prüfen (im Spiel bzw. im RICS-Code)
@@ -78,7 +77,6 @@
 - Methode, an der RICS den Kaufpreis bestimmt (Inflation): Es gibt keine zentrale; die Befehle lesen `StoreItem.BasePrice` bzw. den Rassen-/Xenotyp-Preis direkt (RICS 1.56). Die Grundpreise setzt jetzt das Preis-Werkzeug; die Inflation braucht einen eigenen Weg.
 - Ereignis-, Wetter- und Trait-Preise mit anheben?
 - Restliche RICS-Chattexte übersetzen (`!mypawn`, Operationen, Traits, Wetter, Heilen, Wiederbeleben, Ereignisse) und Briefe im Spiel; oder deutsche Übersetzung bei RICS einreichen (nur nach Rückfrage).
-- Saubere Entfernung eines Zuschauers in RICS (`!privat` rückwirkend).
 - Raid-Rollen Verbündete und Händler (Besuch gibt es als friedlichen Folgeraid). Automatischer Beitritt: entfernt (Nutzer, 03.12.2026).
 - Ob Twitch nur einen festen Kanalpunkte-Preis je Abstimmung kennt.
 - Status des Steam-Workshop-Eintrags von RICS (laut einer Suchmaschinen-Kopie entfernt); GitHub-Releases als Quelle.

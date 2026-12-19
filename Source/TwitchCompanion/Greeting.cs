@@ -59,7 +59,8 @@ namespace TwitchCompanion.RimWorld
                 if (p?.needs?.mood == null || !links.TryGetValue(p.ThingID, out string platformId)) continue; // nur Kolonisten von Zuschauern
                 if (string.Equals(platformId, ownId, StringComparison.OrdinalIgnoreCase)) { own = p; continue; } // nicht den eigenen
                 var names = new List<string> { p.Name?.ToStringShort };
-                string user = RicsQueue.UsernameOf(platformId);
+                // „Schlaumeier“ nicht über den Twitch-Namen finden: Die Antwort würde verraten, wem die Figur gehört (#57).
+                string user = SchlaumeierNames.Is(Schlaumeier.NickOf(p)) ? null : RicsQueue.UsernameOf(platformId);
                 if (!string.IsNullOrEmpty(user)) names.Add(user);
                 candidates.Add(new KeyValuePair<Pawn, IEnumerable<string>>(p, names));
             }

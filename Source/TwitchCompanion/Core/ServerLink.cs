@@ -30,6 +30,8 @@ namespace TwitchCompanion.RimWorld.Core
     public sealed class HelloEvent { public HelloInfo Info; public bool Reconnect; }
     public sealed class ChatEvent { public ChatLine Line; public DateTime QueuedAtUtc = DateTime.UtcNow; }
     public sealed class PrivacyEvent { public PrivacyChange Change; }
+    /// <summary>Vollständige Privat-Liste des Servers, nach dem Verbinden und auf Wunsch (<see cref="ServerLink.RequestOptouts"/>).</summary>
+    public sealed class OptoutsEvent { public HashSet<string> UserIds; }
     public sealed class ActiveEvent { public List<ActiveChatter> Chatters; public int TotalOnServer; }
     /// <summary>Eine aufgelöste Wette, je Wette höchstens einmal je Verbindung gemeldet; dazu die Privat-Liste zum Zeitpunkt.</summary>
     public sealed class PredictionEvent { public PredictionResult Result; public HashSet<string> PrivateUserIds; }
@@ -86,6 +88,8 @@ namespace TwitchCompanion.RimWorld.Core
         private volatile string _lastSendError;
         private DateTime _lastSendUtc = DateTime.MinValue;
         private int _sent, _dropped, _duplicates, _reconnects;
+        private volatile bool _optoutsWanted;
+        private bool _optoutsProblemLogged;
 
         public ServerLink(Func<LinkConfig> config, Action<string> log)
         {
@@ -209,6 +213,17 @@ namespace TwitchCompanion.RimWorld.Core
             _sendWake.Set();
         }
 
+        /// <summary>
+        /// Privat-Liste (<c>GET /api/privacy/optouts</c>) neu holen, z. B. nach dem Laden eines Spielstands; Antwort als
+        /// <see cref="OptoutsEvent"/>. Nach jedem <c>hello</c> passiert das von selbst: Wer <c>!privat</c> einschaltet, während die Mod
+        /// nicht verbunden ist, fällt nur so auf (#57).
+        /// </summary>
+        public void RequestOptouts()
+        {
+            _optoutsWanted = true;
+            _pollWake.Set();
+        }
+
         // ── Ereignisstrom ───────────────────────────────────────────────
 
         private void SseLoop()
@@ -273,6 +288,7 @@ namespace TwitchCompanion.RimWorld.Core
                     _connected = true;
                     ConnectedSinceUtc = DateTime.UtcNow;
                     _lastError = null;
+                    _optoutsWanted = true;
                     _pollWake.Set();
                     _sendWake.Set();
                     break;
@@ -344,6 +360,7 @@ namespace TwitchCompanion.RimWorld.Core
                 if (!_connected) continue;
                 LinkConfig cfg = SafeConfig();
                 if (cfg == null) continue;
+                if (_optoutsWanted) PollOptouts(cfg);
                 PollChannel(cfg);
                 bool gateOpen = _connected && CategoryGate.IsOpen(true, cfg.RequireCategory, _channel);
                 if (gateOpen) PollActive(cfg);
@@ -367,6 +384,23 @@ namespace TwitchCompanion.RimWorld.Core
                     ? "Server kennt /api/twitch/channel nicht (Stand ohne Server-Issue #79)"
                     : "Kategorie nicht abrufbar: " + r.Describe();
             }
+        }
+
+        /// <summary>Fehlschlag: nächste Minute noch einmal; kennt der Server den Endpunkt nicht (404), erst nach dem nächsten <c>hello</c>.</summary>
+        private void PollOptouts(LinkConfig cfg)
+        {
+            _optoutsWanted = false;
+            HttpResult r = Request(Url(cfg, "/api/privacy/optouts"), "GET", null);
+            HashSet<string> ids = r.Status == 200 ? ServerEvents.ParseOptouts(r.Body) : null;
+            if (ids != null)
+            {
+                _optoutsProblemLogged = false;
+                Events.Enqueue(new OptoutsEvent { UserIds = ids });
+                return;
+            }
+            if (!_optoutsProblemLogged) _log("Privat-Liste nicht abrufbar (" + r.Describe() + "): !privat wirkt vorerst nur über Ereignisse.");
+            _optoutsProblemLogged = true;
+            if (r.Status != 404) _optoutsWanted = true;
         }
 
         private void PollActive(LinkConfig cfg)
