@@ -73,6 +73,24 @@ namespace TwitchCompanion.RimWorld.Core
         public static string KidnappedName(string name, bool female) =>
             (female ? KidnappedPrefixFemale : KidnappedPrefixMale) + (name ?? string.Empty).Trim();
 
+        /// <summary>Spitzname ohne „Der entführte “/„Die entführte “.</summary>
+        public static string WithoutPrefix(string nick)
+        {
+            string n = (nick ?? string.Empty).Trim();
+            foreach (string p in new[] { KidnappedPrefixMale, KidnappedPrefixFemale })
+                if (n.StartsWith(p, StringComparison.Ordinal)) return n.Substring(p.Length).Trim();
+            return n;
+        }
+
+        /// <summary>Neuer Spitzname; ein „Der entführte “ davor bleibt stehen.</summary>
+        public static string KeepPrefix(string oldNick, string newNick)
+        {
+            string n = (oldNick ?? string.Empty).Trim();
+            foreach (string p in new[] { KidnappedPrefixMale, KidnappedPrefixFemale })
+                if (n.StartsWith(p, StringComparison.Ordinal)) return p + newNick;
+            return newNick;
+        }
+
         /// <summary>Befehl <c>!lösegeld</c> (auch <c>!loesegeld</c>, <c>!losegeld</c>).</summary>
         public static readonly string[] Commands = { "lösegeld", "loesegeld", "losegeld" };
 

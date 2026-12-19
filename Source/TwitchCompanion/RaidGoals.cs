@@ -316,6 +316,15 @@ namespace TwitchCompanion.RimWorld
             catch (Exception ex) { Log.Warning(LogPrefix + "P16: " + ex.Message); }
         }
 
+        /// <summary>Entführter hat <c>!privat</c> eingeschaltet (#57): Auch die Rückkehr darf den alten Namen nicht zurückbringen.</summary>
+        public static void RenameVictim(Pawn pawn, string nick)
+        {
+            foreach (Ransom r in Ransoms.Where(x => x.Victim == pawn)) r.OriginalNick = nick;
+            CompanionGameComponent c = Component;
+            if (c == null) return;
+            foreach (LateReturn lr in c.LateReturns.Where(x => x.pawn == pawn)) lr.nick = nick;
+        }
+
         /// <summary>
         /// Die Entführer verbinden ihr Opfer. Sonst verblutet es oft in der Gefangenschaft, bevor der Chat zahlen kann: Verschleppt wird nur,
         /// wer verletzt am Boden liegt (Spieltest vom 19.12.2026).

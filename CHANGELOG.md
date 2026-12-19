@@ -12,6 +12,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Nach dem Laden eines Spielstands entfällt eine laufende Lösegeld-Sammlung jetzt wirklich, und die Beiträge kommen zurück. Vorher lief sie weiter; beim Bezahlen wäre eine Figur aus dem vorigen Spiel in den geladenen Stand gekommen.
 - Ohne geladenes Harmony (z. B. RimWorld ohne Steam gestartet) meldet sich die Mod einmal und bleibt aus, statt in jedem Bild einen Fehler zu schreiben.
 - Einstellungen nennen die richtige Spanne der Kampfkraft je Dulli (30 bis 85); im Brief steht „1 Gemeldeter hatte keinen Platz“.
+### Neu (`!privat` nach der Übernahme einer Figur, #57)
+- Schaltet jemand `!privat` ein, heißt seine Figur im Spiel „Schlaumeier“ (durchnummeriert: „Schlaumeier 2“, …), auch wenn sie entführt oder verstorben ist. Die Figur gehört ihm weiter; Pfennig, Karma und RICS-Zuordnung bleiben. Nach dem Ausschalten bleibt der Name, bis RICS einen geänderten Anzeigenamen einsetzt.
+- Die Mod holt die Privat-Liste des Servers nach jedem Verbinden und nach jedem Laden. So fällt auch auf, wer `!privat` eingeschaltet hat, während sie nicht verbunden war, und alte Spielstände werden korrigiert.
+- `$Gruß` findet einen „Schlaumeier“ nicht mehr über den Twitch-Namen, und „Gruß von …“ nennt Zuschauer mit `!privat` nicht mehr.
+- Die Attrappe (`tools/attrappe-server.mjs`) kennt die Privat-Liste.
 ### Doku (Serverstand 1.4.0)
 - `docs/ARCHITEKTUR.md`, „Serverstand und Integration“: Server-Release 1.4.0 (`ebcf506`) gelesen, kein Breaking Change für die Mod; Installation auf dem Streaming-PC nicht nachgewiesen. Dazu der Stand der Kartei-Erweiterung: am 17.12.2026 mit allen neuen Feldern veröffentlicht, Anzeige der Website ungeprüft.
 ### Doku und Werkzeuge (Mod-Paket)

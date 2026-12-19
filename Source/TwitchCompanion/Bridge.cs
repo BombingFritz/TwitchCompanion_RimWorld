@@ -46,6 +46,8 @@ namespace TwitchCompanion.RimWorld
         private static float _nextPrefixCheck;
         private static bool _activityResetDone;
         private static bool _lastLive;
+        /// <summary>Spiel, für das die Privat-Liste schon geprüft ist.</summary>
+        private static Game _privacyGame;
         /// <summary>Wer im laufenden Raid-Fenster schon Karma für !joinraid verloren hat (einmal je Raid).</summary>
         private static readonly HashSet<string> _raidJoinKarma = new HashSet<string>();
         private static DateTime _lastLiveWrite;
@@ -120,8 +122,8 @@ namespace TwitchCompanion.RimWorld
         public static int QueueRejoinBlocked { get; private set; }
         public static int SpamIgnored { get; private set; }
         /// <summary>
-        /// Twitch-IDs von <c>!privat</c>-Zuschauern, soweit die Mod sie in diesem Lauf gesehen hat (Kennzeichen an Chatzeilen,
-        /// Ereignis <c>privacy</c>). Nur ein Hilfsfilter: Maßgeblich filtert der Server mit seiner vollständigen Liste.
+        /// Twitch-IDs von <c>!privat</c>-Zuschauern: Liste des Servers nach dem Verbinden und nach dem Laden, dazu Kennzeichen an
+        /// Chatzeilen und das Ereignis <c>privacy</c>. Nur ein Hilfsfilter: Maßgeblich filtert der Server mit seiner vollständigen Liste.
         /// </summary>
         public static readonly HashSet<string> PrivateUserIds = new HashSet<string>();
         /// <summary>Letzte Liste plaudernder Chatter (ohne Ignorierte), für den Raid-Beitritt.</summary>
@@ -167,6 +169,14 @@ namespace TwitchCompanion.RimWorld
             }
 
             if (!Rabbits.RaidWindowActive && _raidJoinKarma.Count > 0) _raidJoinKarma.Clear();
+
+            // Neuer oder geladener Spielstand: Er kann noch alte Namen tragen (#57).
+            if (!ReferenceEquals(_privacyGame, Current.Game) && Find.TickManager != null)
+            {
+                _privacyGame = Current.Game;
+                Schlaumeier.Apply(PrivateUserIds);
+                Link?.RequestOptouts();
+            }
 
             if (Link != null)
             {
@@ -259,8 +269,15 @@ namespace TwitchCompanion.RimWorld
                     {
                         if (privacy.Change.Private) PrivateUserIds.Add(privacy.Change.UserId); else PrivateUserIds.Remove(privacy.Change.UserId);
                     }
-                    // Keine Namen ins Log (Spec, „!privat“). Rückwirkendes Entfernen ist offen (OFFEN.md #11).
+                    // Keine Namen ins Log (Spec, „!privat“).
                     Log.Message(LogPrefix + "Ein Zuschauer hat !privat " + (privacy.Change.Private ? "eingeschaltet" : "ausgeschaltet") + ".");
+                    if (privacy.Change.Private) Schlaumeier.Apply(PrivateUserIds);
+                    break;
+                case OptoutsEvent optouts:
+                    // Vollständige Liste des Servers: ersetzt, was die Mod bisher aus Ereignissen wusste.
+                    PrivateUserIds.Clear();
+                    PrivateUserIds.UnionWith(optouts.UserIds);
+                    Schlaumeier.Apply(PrivateUserIds);
                     break;
                 case PredictionEvent prediction:
                     AwardBetBonus(prediction);
@@ -320,7 +337,7 @@ namespace TwitchCompanion.RimWorld
             if (line.IsPrivate)
             {
                 PrivateIgnored++;
-                if (!string.IsNullOrEmpty(line.UserId)) PrivateUserIds.Add(line.UserId);
+                if (!string.IsNullOrEmpty(line.UserId) && PrivateUserIds.Add(line.UserId)) Schlaumeier.Apply(PrivateUserIds);
                 // Im Spiel keinen Namen eines !privat-Zuschauers einblenden.
                 if (!Settings.repliesInGame && Privacy.ShouldNotify(line.UserId))
                     EnqueueOutgoing("@" + line.Login + " " + PrivacyNotices.Text);
