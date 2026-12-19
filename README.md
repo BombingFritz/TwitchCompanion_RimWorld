@@ -2,11 +2,11 @@
 
 RimWorld-Mod, die die Mod **RICS** ([CAP] Rimworld Interactive Chat Service) an den [Twitch Companion JS server](https://github.com/BombingFritz/Twitch-Companion-JS-server) anbindet: Zuschauer spielen über den Chat mit, der Chatbot antwortet für das Spiel, Twitch-Raids kommen mit wechselnden Rollen im Spiel an, Abstimmungen über Spielereignisse laufen als Twitch-Abstimmung. Dazu eine Preisinflation gegen Itemfluten.
 
-**Stand:** Version 0.1.0 und danach (siehe [CHANGELOG](CHANGELOG.md)): Befehle, Käufe, Antworten und Coins laufen über den Server, Ereignis-Abstimmungen als Twitch-Abstimmung, eingehende Twitch-Raids (Folgeraids friedlich, halb so stark oder per Abstimmung), Karma, kaufbare Angriffe (Killerkaninchen, Dulli-Trupp), Gruß an Kolonisten anderer Zuschauer, Entführungen mit Lösegeld aus dem Chat und die Personalakten der Kolonie auf der Website [Stream-Kartei](https://bombingfritz.github.io/StreamKartei/rimworld/). Alle genutzten Server-Verträge sind gemergt (`docs/ARCHITEKTUR.md`, Abschnitt „Serverstand und Integration“). Siehe [Spec](docs/specs/mod.md), [ADR 0001](docs/adr/0001-ergaenzung-zu-rics.md), [Offene Punkte](docs/OFFEN.md).
+**Stand:** Version 0.2.0 (siehe [CHANGELOG](CHANGELOG.md)): Befehle, Käufe, Antworten und Coins laufen über den Server, Ereignis-Abstimmungen als Twitch-Abstimmung, eingehende Twitch-Raids (Folgeraids friedlich, halb so stark oder per Abstimmung), Karma, kaufbare Angriffe (Killerkaninchen, Dulli-Trupps, darunter Wilderer und Raubzwerge), Gruß an Kolonisten anderer Zuschauer, Entführungen mit Lösegeld aus dem Chat und die Personalakten der Kolonie auf der Website [Stream-Kartei](https://bombingfritz.github.io/StreamKartei/rimworld/). Alle genutzten Server-Verträge sind gemergt (`docs/ARCHITEKTUR.md`, Abschnitt „Serverstand und Integration“). Siehe [Spec](docs/specs/mod.md), [ADR 0001](docs/adr/0001-ergaenzung-zu-rics.md), [Offene Punkte](docs/OFFEN.md).
 
 ## Voraussetzungen
 - RimWorld 1.6 oder 1.7, Harmony
-- [RICS](https://github.com/ekudram/-cap-RimworldInteractiveChatServices/releases) 1.56 oder 1.57, **ohne** eingetragenen Twitch-Token; in RICS „Twitch-Raids“ an
+- [RICS](https://github.com/ekudram/-cap-RimworldInteractiveChatServices/releases) 1.56 bis 1.58 (zuletzt mit 1.58 geprüft), **ohne** eingetragenen Twitch-Token; in RICS „Twitch-Raids“ an
 - Twitch Companion JS server auf demselben PC: ab `main` `cc6da34` (Chat-Brücke, Abstimmung, Raids, Scope `channel:manage:polls`), für die Stream-Kartei ab `d3a4ccc` mit eingerichtetem und eingeschaltetem Modul „Stream-Kartei“
 
 ## Installieren
@@ -30,7 +30,9 @@ Ohne Server: Testmodus in den Mod-Einstellungen, Testnachrichten einspeisen; Ant
 
 ## Testen
 - Unit- und Verbindungstests: `dotnet test` im Ordner `Source` (Attrappe auf localhost, nie gegen den echten Server).
-- Spieltest mit Attrappe: `node tools/attrappe-server.mjs 3999`, RimWorld mit `-twitchcompanion-server=http://localhost:3999` starten (am besten mit eigenem `-savedatafolder=…`, damit RICS-Zuschauerdaten getrennt bleiben). Nachrichten einspeisen mit `POST http://localhost:3999/attrappe/chat {"login":"anna","text":"!bal"}`, gesendete Antworten unter `GET /attrappe/sent`; weitere Steuerung im Dateikopf.
+- Einstieg für neue Sitzungen: [docs/UEBERGABE.md](docs/UEBERGABE.md).
+- Spieltest: Anleitung, automatischer Test (`tools/spieltest/trupp-test.ps1`) und häufige Fehler in [docs/SPIELTEST.md](docs/SPIELTEST.md).
+- Attrappe von Hand: `node tools/attrappe-server.mjs 3999`, RimWorld mit `-twitchcompanion-server=http://localhost:3999` starten (am besten mit eigenem `-savedatafolder=…`, damit RICS-Zuschauerdaten getrennt bleiben). Nachrichten einspeisen mit `POST http://localhost:3999/attrappe/chat {"login":"anna","text":"!bal"}`, gesendete Antworten unter `GET /attrappe/sent`; weitere Steuerung im Dateikopf.
 
 ## Schnittstelle zum Server
 Regeln und Endpunkte für Verbraucher stehen in der Server-Doku [VERBRAUCHER.md](https://github.com/BombingFritz/Twitch-Companion-JS-server/blob/main/docs/VERBRAUCHER.md), verbindlich sind die Specs dort unter `docs/specs/`. Welche Specs und welchen Serverstand die Mod nutzt, steht in [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md), Abschnitt „Serverstand und Integration“. Die Mod meldet sich an jeder Anfrage als `client=rimworld` mit ihrer Version (`client_version`, aus `CHANGELOG.md` und Git-Commit).

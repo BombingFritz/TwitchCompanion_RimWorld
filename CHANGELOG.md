@@ -3,6 +3,13 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+
+## [0.2.0] – 2026-12-19
+Neu gegenüber 0.1.0: RimWorld 1.7, kaufbare Angriffe (Killerkaninchen und neun Arten von Dulli-Trupps), Entführung mit Lösegeld aus dem Chat, Gruß, Karma in zwei Ebenen, Stream-Kartei, Folgeraids, `!privat` für übernommene Figuren und viele Korrekturen aus Streams und Spieltests. Voraussetzungen: RimWorld 1.6 oder 1.7 (zuletzt nur 1.7.5041 im Spiel geprüft), RICS 1.58, Server ab `main` `cc6da34`, für die Stream-Kartei ab `d3a4ccc`. Mod aus dem angehängten Zip, der Ordner gehört in `Mods`.
+
+Noch nicht im Stream erprobt: Entführung und Lösegeld, Schlaumeier (#57), Wilderer und Raubzwerge (#73).
+### Doku und Werkzeuge (Spieltest)
+- `docs/SPIELTEST.md`: wie im Spiel getestet wird, häufige Fehler und woran man sie erkennt. `tools/spieltest/`: automatischer Spieltest für Wilderer und Raubzwerge gegen die Attrappe und Bausteine für weitere Tests.
 ### Neu (Dulli-Trupps Wilderer und Raubzwerge, Nutzer 19.12.2026, #73)
 - **Wilderer:** zwei bis drei mit guten Gewehren jagen Wildtiere und nehmen sie mit. Kolonisten lassen sie in Ruhe, solange ihnen niemand näher als 15 Felder kommt oder auf sie schießt. Kommen nur, wenn es Wildtiere auf der Karte gibt.
 - **Raubzwerge:** drei bis fünf bärtige Bergleute, besonders zäh und gut im Nahkampf, bauen gemeinsam am wertvollsten erreichbaren Vorkommen je ein bis zwei Felder ab und ziehen dann zusammen mit Erz ab; was sie nicht tragen, bleibt gesperrt liegen. Sie wehren sich, packen aber nach dem ersten Drittel Verlust ein. Kommen nur, wenn Erz erreichbar ist.
