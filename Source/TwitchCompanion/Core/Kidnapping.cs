@@ -19,6 +19,10 @@ namespace TwitchCompanion.RimWorld.Core
         Steal,
         /// <summary>Ein Tier der Kolonie „befreien“ und damit davonrennen.</summary>
         StealAnimal,
+        /// <summary>Wildtiere der Karte schießen und mitnehmen; Kolonisten nur, wenn sie zu nahe kommen (#73).</summary>
+        Poach,
+        /// <summary>Erzadern der Karte abbauen und mit Erz abziehen (#73).</summary>
+        MineOre,
     }
 
     /// <summary>Wer entführt hat; bestimmt Brief und Folge nach der Rückkehr.</summary>
@@ -34,6 +38,8 @@ namespace TwitchCompanion.RimWorld.Core
                 case DulliVariant.Nackidei:
                 case DulliVariant.Genies: return RaidMotive.Kidnap;
                 case DulliVariant.Tierschutz: return RaidMotive.StealAnimal;
+                case DulliVariant.Wilderer: return RaidMotive.Poach;
+                case DulliVariant.Raubzwerge: return RaidMotive.MineOre;
                 default: return RaidMotive.Steal; // Tattergreise, Weihnachtsmarkt, Kegelclub, Wichtel
             }
         }

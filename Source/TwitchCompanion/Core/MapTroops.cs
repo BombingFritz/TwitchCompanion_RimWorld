@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Twitch Companion for RimWorld – Trupps, die es auf die Karte statt auf die Kolonie abgesehen haben (Nutzer, 19.12.2026, #73):
+// Wilderer jagen Wildtiere, Raubzwerge bauen Erzadern ab. Reine Logik ohne RimWorld.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace TwitchCompanion.RimWorld.Core
+{
+    /// <summary>Wann Wilderer schießen und Raubzwerge zuschlagen (Nutzer, 19.12.2026).</summary>
+    public static class TroopTemper
+    {
+        /// <summary>Wilderer: Kommt ihnen ein Kolonist so nahe (Felder), schießen sie.</summary>
+        public const float PoacherNear = 15f;
+        /// <summary>Wilderer: Zieht er sich so weit zurück, hören sie auf; etwas mehr als <see cref="PoacherNear"/>, damit es nicht flackert.</summary>
+        public const float PoacherGiveUp = 18f;
+        /// <summary>Wilderer: Wer auf sie schießt, wird auch aus dieser Entfernung bekämpft.</summary>
+        public const float PoacherReturnFire = 45f;
+        /// <summary>Raubzwerge: so nahe, dass sie zuschlagen, ohne gereizt zu sein.</summary>
+        public const float DwarfNear = 3f;
+        /// <summary>Raubzwerge: so weit gehen sie auf jemanden los, der sie verletzt hat.</summary>
+        public const float DwarfAngry = 12f;
+        /// <summary>So viele Ticks gilt ein Angreifer nach einem Treffer als gereizt (5 s bei einfacher Geschwindigkeit).</summary>
+        public const int AngryTicks = 300;
+
+        public static bool Angry(int lastHarmTick, int now) => lastHarmTick > 0 && now - lastHarmTick <= AngryTicks;
+
+        /// <summary>Reichweite, in der ein Kolonist gerade als Gegner gilt.</summary>
+        public static float PoacherRange(bool angry, bool alreadyShooting) => angry ? PoacherReturnFire : alreadyShooting ? PoacherGiveUp : PoacherNear;
+        public static float DwarfRange(bool angry) => angry ? DwarfAngry : DwarfNear;
+
+        /// <summary>Wilderer ziehen ab, wenn die Hälfte ausfällt; Raubzwerge schon nach einem Drittel („fliehen früh“), mindestens einem.</summary>
+        public static bool ShouldFlee(int initial, int standing, bool dwarves)
+        {
+            int lost = Math.Max(0, initial - standing);
+            return lost > 0 && lost * (dwarves ? 3 : 2) >= initial;
+        }
+    }
+
+    /// <summary>Ein Erzfeld der Karte.</summary>
+    public struct OreCell
+    {
+        public int X, Z;
+        /// <summary>Art des Erzes (defName des Felsens).</summary>
+        public string Ore;
+        public OreCell(int x, int z, string ore) { X = x; Z = z; Ore = ore; }
+    }
+
+    /// <summary>Zusammenhängende Erzfelder einer Sorte.</summary>
+    public sealed class OreVein
+    {
+        public string Ore;
+        public List<OreCell> Cells = new List<OreCell>();
+    }
+
+    public static class OreVeins
+    {
+        /// <summary>So viele Adern nimmt sich ein Trupp vor (Nutzer: „3-4 Erzadern“).</summary>
+        public const int MinVeins = 3, MaxVeins = 4;
+        /// <summary>So viele Felder einer Ader zählen beim Wert; sonst schlüge eine riesige Stahlader jedes Gold.</summary>
+        public const int CellsForValue = 8;
+
+        /// <summary>Fasst Felder derselben Sorte zusammen, die sich berühren, auch über Eck.</summary>
+        public static List<OreVein> Group(IEnumerable<OreCell> cells)
+        {
+            var open = new Dictionary<(int, int), OreCell>();
+            foreach (OreCell c in cells ?? Enumerable.Empty<OreCell>()) open[(c.X, c.Z)] = c;
+            var veins = new List<OreVein>();
+            while (open.Count > 0)
+            {
+                OreCell start = open.Values.First();
+                open.Remove((start.X, start.Z));
+                var vein = new OreVein { Ore = start.Ore };
+                var todo = new Queue<OreCell>();
+                todo.Enqueue(start);
+                while (todo.Count > 0)
+                {
+                    OreCell c = todo.Dequeue();
+                    vein.Cells.Add(c);
+                    for (int dx = -1; dx <= 1; dx++)
+                        for (int dz = -1; dz <= 1; dz++)
+                            if (open.TryGetValue((c.X + dx, c.Z + dz), out OreCell n) && n.Ore == vein.Ore)
+                            {
+                                open.Remove((n.X, n.Z));
+                                todo.Enqueue(n);
+                            }
+                }
+                veins.Add(vein);
+            }
+            return veins;
+        }
+
+        /// <summary>Die wertvollsten Adern zuerst; <paramref name="valuePerCell"/>: Marktwert der Ausbeute eines Feldes.</summary>
+        public static List<OreVein> Best(IEnumerable<OreVein> veins, Func<string, float> valuePerCell, int count) =>
+            veins.Select(v => new KeyValuePair<OreVein, float>(v, valuePerCell(v.Ore) * Math.Min(v.Cells.Count, CellsForValue)))
+                .Where(p => p.Value > 0f).OrderByDescending(p => p.Value).Take(Math.Max(0, count)).Select(p => p.Key).ToList();
+    }
+}
