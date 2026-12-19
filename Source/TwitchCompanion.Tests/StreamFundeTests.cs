@@ -89,9 +89,9 @@ namespace TwitchCompanion.RimWorld.Tests
         }
 
         [Fact]
-        public void WichtelBriefOhneSchoki()
+        public void WichtelBriefNenntDieSchoki()
         {
-            Assert.DoesNotContain("Schoki", DulliTroop.Text(DulliVariant.Wichtel, "Testkäufer"));
+            Assert.Contains("Schoki", DulliTroop.Text(DulliVariant.Wichtel, "Testkäufer")); // wieder da (Nutzer, 19.12.2026)
         }
 
         // ── Preise und Beitrittsfenster (Nutzer, 17.12.2026) ──
