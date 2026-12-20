@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Twitch Companion for RimWorld – Trupps, die es auf die Karte statt auf die Kolonie abgesehen haben (Nutzer, 19.12.2026, #73):
-// Wilderer jagen Wildtiere, Raubzwerge bauen Erzadern ab. Reine Logik ohne RimWorld.
+// Wilderer jagen Wildtiere, Raubzwerge bauen Erzadern ab. Dazu die Amerikaner (#77), die nur Chemfuel holen. Reine Logik ohne RimWorld.
 
 using System;
 using System.Collections.Generic;
@@ -28,14 +28,38 @@ namespace TwitchCompanion.RimWorld.Core
 
         /// <summary>Reichweite, in der ein Kolonist gerade als Gegner gilt.</summary>
         public static float PoacherRange(bool angry, bool alreadyShooting) => angry ? PoacherReturnFire : alreadyShooting ? PoacherGiveUp : PoacherNear;
+        /// <summary>Amerikaner ohne Chemfuel in Sicht: nur gegen jemanden, der selbst schießt („greifen sie nicht an“).</summary>
+        public static float PeacefulRange(bool angry) => angry ? PoacherReturnFire : -1f;
         public static float DwarfRange(bool angry) => angry ? DwarfAngry : DwarfNear;
 
-        /// <summary>Wilderer ziehen ab, wenn die Hälfte ausfällt; Raubzwerge schon nach einem Drittel („fliehen früh“), mindestens einem.</summary>
-        public static bool ShouldFlee(int initial, int standing, bool dwarves)
+        /// <summary>
+        /// Wilderer ziehen ab, wenn die Hälfte ausfällt; Raubzwerge schon nach einem Drittel („fliehen früh“), mindestens einem;
+        /// Amerikaner, sobald der Erste ausfällt (#77).
+        /// </summary>
+        public static bool ShouldFlee(int initial, int standing, RaidMotive motive)
         {
             int lost = Math.Max(0, initial - standing);
-            return lost > 0 && lost * (dwarves ? 3 : 2) >= initial;
+            if (lost == 0) return false;
+            return motive == RaidMotive.StealFuel || lost * (motive == RaidMotive.MineOre ? 3 : 2) >= initial;
         }
+    }
+
+    /// <summary>Amerikaner (Nutzer, 19. und 20.12.2026, #77): holen nur Chemfuel, notfalls durch die Wand.</summary>
+    public static class FuelRun
+    {
+        /// <summary>Ab dieser Bedrohung der Kolonie tragen sie Sturmgewehre, darunter Schrotflinten.</summary>
+        public const float RifleThreat = 300f;
+        public static string Weapon(float threatPoints) => threatPoints >= RifleThreat ? "Gun_AssaultRifle" : "Gun_PumpShotgun";
+
+        /// <summary>Durch so viele Wände, Türen oder Felsen brechen sie höchstens.</summary>
+        public const int MaxWalls = 12;
+
+        public const string BookTitle = "Freiheit & Demokratie";
+        public const string BookText = "Ein dickes Buch über Freiheit & Demokratie, mit vielen Adlern und wenig Handlung. Als Lesezeichen steckt eine Tankquittung darin.";
+
+        /// <summary>Welcher Stapel zuerst: der, von dem der Träger am meisten mitbekommt; unter gleich guten der nächste.</summary>
+        public static List<T> Order<T>(IEnumerable<T> stacks, Func<T, int> count, Func<T, float> distance, int capacity) =>
+            stacks.OrderByDescending(s => Math.Min(count(s), Math.Max(1, capacity))).ThenBy(distance).ToList();
     }
 
     /// <summary>Ein Erzfeld der Karte.</summary>

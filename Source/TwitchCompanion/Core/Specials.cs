@@ -180,6 +180,8 @@ namespace TwitchCompanion.RimWorld.Core
         Wilderer,
         /// <summary>Raubzwerge: besonders zäh und gut im Nahkampf, bauen Erzadern ab (Nutzer, 19.12.2026, #73). Nur mit erreichbarem Erz.</summary>
         Raubzwerge,
+        /// <summary>Amerikaner: zwei bis vier, hochklassig ausgerüstet, stark übergewichtig und langsam; wollen nur Chemfuel (Nutzer, 19.12.2026, #77).</summary>
+        Amerikaner,
     }
 
     public static class DulliTroop
@@ -209,6 +211,7 @@ namespace TwitchCompanion.RimWorld.Core
                 case DulliVariant.Wichtel: return 30f;
                 case DulliVariant.Wilderer: return 75f;           // Gewehre, aber nicht auf die Kolonie aus; Größe siehe Size
                 case DulliVariant.Raubzwerge: return 100f;        // zäh und stark im Nahkampf; Größe siehe Size
+                case DulliVariant.Amerikaner: return 150f;        // Flak und Sturmgewehr bzw. Schrotflinte (Nutzer, 20.12.2026); Größe siehe Size
                 default: return 55f;                              // Nackidei: Fäuste
             }
         }
@@ -231,6 +234,7 @@ namespace TwitchCompanion.RimWorld.Core
                 case DulliVariant.Tierschutz: return "Tierschutz";
                 case DulliVariant.Wilderer: return "Wilderer";
                 case DulliVariant.Raubzwerge: return "Raubzwerge";
+                case DulliVariant.Amerikaner: return "Amerikaner";
                 default: return "Wichtel";
             }
         }
@@ -240,10 +244,13 @@ namespace TwitchCompanion.RimWorld.Core
         public const int MinPoachers = 2, MaxPoachers = 3;
         /// <summary>Raubzwerge kommen als Bande, auch bei kleiner Bedrohung: Sie wollen nur schürfen (Nutzer, 19.12.2026).</summary>
         public const int MinDwarves = 3, MaxDwarves = 5;
+        /// <summary>Amerikaner: der dritte ab Bedrohung 450, der vierte ab 600 (Nutzer, 20.12.2026).</summary>
+        public const int MinAmericans = 2, MaxAmericans = 4;
 
         /// <summary>
         /// Mögliche Varianten: Weihnachtsmarkt nur im Spiel-Winter, sonst Kegelclub; Genies nur mit Biotech; Wichtel nur im Dezember;
-        /// Tierschutz nur, wenn die Kolonie Tiere hat; Wilderer nur mit Wildtieren, Raubzwerge nur mit erreichbarem Erz auf der Karte.
+        /// Tierschutz nur, wenn die Kolonie Tiere hat; Wilderer nur mit Wildtieren, Raubzwerge nur mit erreichbarem Erz auf der Karte;
+        /// Amerikaner immer, denn ohne Chemfuel lassen sie ein Buch da.
         /// </summary>
         public static List<DulliVariant> Possible(bool gameWinter, bool december, bool biotech, bool hasAnimals = false, bool hasWildlife = false, bool hasOre = false)
         {
@@ -253,6 +260,7 @@ namespace TwitchCompanion.RimWorld.Core
             if (hasAnimals) v.Add(DulliVariant.Tierschutz);
             if (hasWildlife) v.Add(DulliVariant.Wilderer);
             if (hasOre) v.Add(DulliVariant.Raubzwerge);
+            v.Add(DulliVariant.Amerikaner);
             return v;
         }
 
@@ -268,6 +276,7 @@ namespace TwitchCompanion.RimWorld.Core
             int byPoints = (int)Math.Floor(Math.Max(0f, threatPoints) * Math.Max(0f, strengthFactor) / CombatPower(variant));
             if (variant == DulliVariant.Wilderer) return Math.Max(MinPoachers, Math.Min(MaxPoachers, byPoints));
             if (variant == DulliVariant.Raubzwerge) return Math.Max(MinDwarves, Math.Min(MaxDwarves, byPoints));
+            if (variant == DulliVariant.Amerikaner) return Math.Max(MinAmericans, Math.Min(MaxAmericans, byPoints));
             int wanted = Math.Max(Math.Max(1, names), MinTroop);
             return Math.Max(1, Math.Min(wanted, byPoints));
         }
@@ -284,6 +293,7 @@ namespace TwitchCompanion.RimWorld.Core
                 case DulliVariant.Tierschutz: return "Tierschutz-Aktivisten!";
                 case DulliVariant.Wilderer: return "Wilderer!";
                 case DulliVariant.Raubzwerge: return "Raubzwerge!";
+                case DulliVariant.Amerikaner: return "Die Amerikaner kommen!";
                 default: return "Weihnachtswichtel-Angriff!";
             }
         }
@@ -318,6 +328,10 @@ namespace TwitchCompanion.RimWorld.Core
                 case DulliVariant.Raubzwerge:
                     return "Raubzwerge, auf die Spur gebracht von " + by + "! Eine Bande bärtiger Bergleute hat das Erz in euren Bergen gerochen. Sie sind zäh wie Granit und schlagen hart zu, "
                         + "wollen aber nur schürfen. Wird es ihnen zu ungemütlich, packen sie schnell ein.\n\nZiel: ein paar Brocken vom besten Erz herausschlagen und damit verschwinden.";
+                case DulliVariant.Amerikaner:
+                    return "Die Amerikaner kommen, gerufen von " + by + "! Schwer gepanzert, schwer bewaffnet und vor allem: schwer. Jemand hat ihnen erzählt, bei euch gäbe es Öl. "
+                        + "Dafür gehen sie auch durch die Wand, nur eben langsam. Wer ihnen zu nahe kommt oder auf sie schießt, bekommt Ärger; fällt der Erste, treten alle den Rückzug an.\n\n"
+                        + "Ziel: euer Chemfuel. Habt ihr keines, lassen sie euch etwas anderes da.";
                 default:
                     return "Weihnachtswichtel-Angriff, bestellt von " + by + "! Rote Mützen, flinke Füße, null Kampfkraft. Sie sammeln „Geschenke“ ein – also alles, was bei euch herumliegt. "
                         + "Als Entschuldigung hat jeder eine Schoki in der Tasche.\n\nZiel: Vorräte stehlen.";

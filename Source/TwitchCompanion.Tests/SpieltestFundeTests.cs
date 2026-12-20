@@ -72,7 +72,7 @@ namespace TwitchCompanion.RimWorld.Tests
         public void EinstellungenNennenDieEchteSpanne()
         {
             Assert.Equal(30f, DulliTroop.MinPower);
-            Assert.Equal(100f, DulliTroop.MaxPower); // seit den Raubzwergen (#73)
+            Assert.Equal(150f, DulliTroop.MaxPower); // seit den Amerikanern (#77)
         }
 
         [Theory]

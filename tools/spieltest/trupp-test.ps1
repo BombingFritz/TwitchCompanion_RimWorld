@@ -4,7 +4,7 @@
 # Kauft im Schnelltest so lange $Dullitrupp, bis die gewünschte Variante kommt, beobachtet sie über die automatischen
 # Speicherstände und prüft auf die Fehler, die bisher vorkamen. Ergebnis: Liste mit ok/FEHLER, Exitcode = Zahl der Fehler.
 param(
-    [ValidateSet('Raubzwerge', 'Wilderer')][string]$Trupp = 'Raubzwerge',
+    [ValidateSet('Raubzwerge', 'Wilderer', 'Amerikaner')][string]$Trupp = 'Raubzwerge',
     [string]$Spiel = $env:RIMWORLD_DIR,
     [string]$Testordner = $env:RIMWORLD_TEST,
     [int]$Port = 3999,
@@ -13,8 +13,10 @@ param(
     [int]$Karten = 3,
     # So lange wird der Trupp nach der Ankunft höchstens beobachtet.
     [int]$Minuten = 12,
-    # Selbst gebaute DLL aus dem Repository für den Test einsetzen; danach kommt die vorherige zurück.
-    [switch]$EigeneDll
+    # Die selbst gebaute Mod aus dem Repository für den Test einsetzen (DLL, Defs, Sprachdateien); danach kommt die vorherige zurück.
+    [switch]$EigeneDll,
+    # Vorher im Laden von RICS 150 Chemfuel kaufen (nur für Amerikaner sinnvoll): Dann holen sie es, sonst lassen sie das Buch da.
+    [switch]$Chemfuel
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'spieltest.ps1') -Spiel $Spiel -Testordner $Testordner -Port $Port
@@ -23,6 +25,7 @@ $ErrorActionPreference = 'Stop'
 $plan = @{
     Raubzwerge = @{ Kleidung = 'Apparel_FlakVest', 'Apparel_SimpleHelmet'; Min = 3; Max = 5 }
     Wilderer   = @{ Kleidung = 'Apparel_FlakVest', 'Apparel_Duster', 'Apparel_CowboyHat'; Min = 2; Max = 3 }
+    Amerikaner = @{ Kleidung = 'Apparel_FlakVest', 'Apparel_FlakPants', 'Apparel_FlakJacket'; Min = 2; Max = 4 }
 }[$Trupp]
 
 $script:Fehler = 0
@@ -34,13 +37,25 @@ function Test-Punkt([string]$Text, [bool]$Ok, [string]$Befund = '') {
 }
 function Get-Trupp($Stand) { @(Get-Menschen $Stand | Where-Object { $m = $_; $m.Art -eq 'Villager' -and -not ($plan.Kleidung | Where-Object { $m.Kleidung -notcontains $_ }) }) }
 
-$dll = Join-Path $Spiel 'Mods\TwitchCompanion_RimWorld\1.6\Assemblies\TwitchCompanion.RimWorld.dll'
-$eigene = Join-Path (Split-Path (Split-Path $PSScriptRoot)) '1.6\Assemblies\TwitchCompanion.RimWorld.dll'
-$sicherung = Join-Path $Testordner 'TwitchCompanion.RimWorld.dll.vor-test'
+$mod = Join-Path $Spiel 'Mods\TwitchCompanion_RimWorld'
+$dll = Join-Path $mod '1.6\Assemblies\TwitchCompanion.RimWorld.dll'
+$sicherung = Join-Path $Testordner '_Mod-vor-test' # außerhalb von Mods, sonst lädt das Spiel beide
+$laden = Join-Path $Testordner 'Config\CAP_ChatInteractive\StoreItems.json'
 $vorher = Get-EchteDaten
 try {
     if (Get-Process | Where-Object { $_.ProcessName -like 'RimWorld*' }) { throw 'RimWorld läuft schon.' }
-    if ($EigeneDll) { Copy-Item $dll $sicherung -Force; Copy-Item $eigene $dll -Force }
+    if ($EigeneDll) {
+        if (Test-Path $sicherung) { throw "Dort liegt noch die Mod eines abgebrochenen Tests: $sicherung. Erst zurücklegen." }
+        Move-Item $mod $sicherung
+        [void](New-Item -ItemType Directory $mod)
+        foreach ($n in 'About', '1.6', 'Defs', 'Languages', 'LoadFolders.xml', 'LICENSE') { Copy-Item (Join-Path $script:Lauf.Repo $n) $mod -Recurse }
+    }
+    if ($Chemfuel) {
+        Copy-Item $laden "$laden.vor-test" -Force
+        $json = [IO.File]::ReadAllText($laden)
+        $neu = [regex]::Replace($json, '("Chemfuel":\s*\{[^}]*?"Enabled":\s*)false', '${1}true')
+        [IO.File]::WriteAllText($laden, $neu, $script:Utf8)
+    }
     "Getestete Mod: $((Get-Item $dll).VersionInfo.ProductVersion), DLL vom $((Get-Item $dll).LastWriteTime)"
     Set-Testeinstellungen
     Start-Attrappe
@@ -51,6 +66,7 @@ try {
         Start-Testspiel
         Send-Chat 'anna' 'hallo'; Start-Sleep 3 # erst schreiben, sonst landet das Geld auf einem Eintrag ohne Twitch-ID
         Send-Chat 'anna' '!givecoins anna 100000' -Mod; Start-Sleep 4
+        if ($Chemfuel) { Send-Chat 'anna' '!buy Chemfuel 150' -Mod; Start-Sleep 8; "Chemfuel gekauft: $((Get-Gesendet 1) -join ' ')" }
         for ($n = 1; $n -le $Kaeufe -and -not $da; $n++) {
             $alt = @(Find-Log 'Dulli-Trupp: \d').Count
             $bezahlt = @(Find-Log 'Dulli-Trupp gekauft').Count
@@ -115,6 +131,19 @@ try {
             $felder = $liegt.Count + @($leute.Values | Where-Object { $_.Tasche }).Count
             Test-Punkt "ein bis 2 Felder je Zwerg" ($felder -ge 1 -and $felder -le 2 * $erster.Count) "etwa $felder Felder, $($erster.Count) Zwerge"
         }
+        elseif ($Trupp -eq 'Amerikaner') {
+            $getragen = @(Find-Log 'Amerikaner trägt Chemfuel')
+            $buch = @(Find-Log 'Amerikaner lassen ein Buch da')
+            if ($Chemfuel) {
+                Test-Punkt 'Chemfuel mitgenommen' ($getragen.Count -gt 0) "$($getragen.Count) von $($erster.Count)"
+                Test-Punkt 'kein Buch, weil es Chemfuel gab' ($buch.Count -eq 0)
+            }
+            else {
+                Test-Punkt 'Buch dagelassen' ($buch.Count -eq 1 -and $getragen.Count -eq 0)
+                $liegt = @($letzter.Xml.SelectNodes("//maps/li/things/thing[title='Freiheit & Demokratie' and quality='Poor']"))
+                Test-Punkt 'Buch liegt im Speicherstand auf der Karte' ($liegt.Count -eq 1) "$($liegt.Count)"
+            }
+        }
         else {
             $beute = @(Find-Log 'Wilderer nimmt seine Beute mit')
             Test-Punkt 'Beute gemacht' ($beute.Count -gt 0) "$($beute.Count) von $($erster.Count)"
@@ -125,7 +154,11 @@ finally {
     Stop-Testspiel
     Stop-Attrappe
     Restore-Testeinstellungen
-    if ($EigeneDll -and (Test-Path $sicherung)) { Move-Item $sicherung $dll -Force }
+    if ($Chemfuel -and (Test-Path "$laden.vor-test")) { Move-Item "$laden.vor-test" $laden -Force }
+    if ($EigeneDll -and (Test-Path $sicherung)) {
+        if (Test-Path $mod) { Remove-Item $mod -Recurse -Force }
+        Move-Item $sicherung $mod
+    }
 }
 $anders = @(Compare-EchteDaten $vorher)
 Test-Punkt 'echte Einstellungen und Spielstände unverändert' ($anders.Count -eq 0) ($anders -join ', ')

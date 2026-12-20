@@ -76,7 +76,8 @@ namespace TwitchCompanion.RimWorld.Tests
         [InlineData(2, 1, false, true)]
         [InlineData(3, 1, false, true)]
         [InlineData(1, 1, true, false)]
-        public void Flucht(int initial, int standing, bool dwarves, bool expected) => Assert.Equal(expected, TroopTemper.ShouldFlee(initial, standing, dwarves));
+        public void Flucht(int initial, int standing, bool dwarves, bool expected) =>
+            Assert.Equal(expected, TroopTemper.ShouldFlee(initial, standing, dwarves ? RaidMotive.MineOre : RaidMotive.Poach));
 
         // ── Trupp ──
 
