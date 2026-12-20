@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using HarmonyLib;
 using RimWorld;
 using TwitchCompanion.RimWorld.Core;
 using TwitchCompanion.RimWorld.Rics;
@@ -127,7 +128,7 @@ namespace TwitchCompanion.RimWorld
                 {
                     Pawn p = Generate(variant, faction, genie, map);
                     if (i < names.Count) p.Name = p.Name is NameTriple t ? (Name)new NameTriple(t.First, names[i], t.Last) : new NameSingle(names[i]);
-                    Outfit(p, variant, i == 0);
+                    Outfit(p, variant, i == 0, points);
                     GenSpawn.Spawn(p, CellFinder.RandomClosewalkCellNear(entry, map, 6), map);
                     pawns.Add(p);
                 }
@@ -137,8 +138,8 @@ namespace TwitchCompanion.RimWorld
             if (!test) EventVotes.NoteExternalEvent(); // Abstimmungen halten danach die Ruhezeit ein
             // Ziel je Trupp (Nutzer, 12.12.2026): RaidGoals sucht Opfer, Tiere und Beute und schickt die Angreifer dorthin.
             RaidMotive motive = Kidnapping.MotiveOf(variant);
-            bool mapTroop = motive == RaidMotive.Poach || motive == RaidMotive.MineOre;
-            LordJob job = mapTroop ? RaidGoals.LeaveMap() : motive == RaidMotive.Steal ? RaidGoals.StealUntilFound(faction)
+            bool mapTroop = RaidGoals.IsMapTroop(motive);
+            LordJob job = mapTroop ? RaidGoals.LeaveMap(motive) : motive == RaidMotive.Steal ? RaidGoals.StealUntilFound(faction)
                 : new LordJob_AssaultColony(faction, canKidnap: motive == RaidMotive.Kidnap, canTimeoutOrFlee: true, canSteal: false);
             Lord lord = LordMaker.MakeNewLord(faction, job, map, pawns);
             RaidGoals.Track(map, faction, lord, pawns, motive, Kidnapping.SourceOf(variant), attack.BuyerName);
@@ -156,8 +157,8 @@ namespace TwitchCompanion.RimWorld
         private static Pawn Generate(DulliVariant variant, Faction faction, XenotypeDef genie, Map map)
         {
             PawnKindDef kind = PawnKindDefOf.Villager;
-            // Wilderer und Zwerge im besten Alter: Sonst kommt auch einmal ein dementer Greis mit Gewehr, der nur herumirrt (Spieltest, 19.12.2026).
-            bool mapTroop = variant == DulliVariant.Wilderer || variant == DulliVariant.Raubzwerge;
+            // Wilderer, Zwerge und Amerikaner im besten Alter: Sonst kommt auch einmal ein dementer Greis mit Gewehr, der nur herumirrt (Spieltest, 19.12.2026).
+            bool mapTroop = RaidGoals.IsMapTroop(Kidnapping.MotiveOf(variant));
             float? age = variant == DulliVariant.Tattergreise ? Rng.Next(70, 90) : mapTroop ? Rng.Next(22, 46) : (float?)null;
             // Xenotyp fest: sonst würfelt das Spiel z. B. Impids (Feueratem) oder Neandertaler aus (Test des Nutzers, 12.12.2026).
             XenotypeDef xenotype = variant == DulliVariant.Genies && genie != null ? genie : Baseliner;
@@ -172,11 +173,13 @@ namespace TwitchCompanion.RimWorld
                 request.FixedGender = Gender.Male; // Bart
                 request.ValidatorPreGear = x => !x.WorkTagIsDisabled(WorkTags.Mining);
             }
+            if (variant == DulliVariant.Amerikaner) request.ValidatorPreGear = x => !x.WorkTagIsDisabled(WorkTags.Shooting) && !x.WorkTagIsDisabled(WorkTags.Mining); // Wände tragen sie mit „Mine“ ab
             Pawn p = PawnGenerator.GeneratePawn(request);
             if (variant == DulliVariant.Wichtel) MakeElf(p);
             if (variant == DulliVariant.Tierschutz) MakeActivist(p);
             if (variant == DulliVariant.Wilderer) SetSkill(p, SkillDefOf.Shooting, Rng.Next(14, 19));
             if (variant == DulliVariant.Raubzwerge) MakeDwarf(p);
+            if (variant == DulliVariant.Amerikaner) MakeAmerican(p);
             if (variant == DulliVariant.Tattergreise)
             {
                 HediffDef badBack = DefDatabase<HediffDef>.GetNamedSilentFail("BadBack");
@@ -239,6 +242,19 @@ namespace TwitchCompanion.RimWorld
             }
         }
 
+        /// <summary>
+        /// Amerikaner: extrem übergewichtig und langsam (Nutzer, 19.12.2026, #77). Langsam über den eigenen Zustand <c>TC_Overweight</c>, damit es
+        /// auch ohne Biotech wirkt. Geübt im Bergbau, sonst bräuchten sie für eine Wand Stunden; mit dem Gewehr nur ordentlich.
+        /// </summary>
+        private static void MakeAmerican(Pawn p)
+        {
+            if (p.story != null) p.story.bodyType = BodyTypeDefOf.Fat;
+            HediffDef weight = DefDatabase<HediffDef>.GetNamedSilentFail("TC_Overweight");
+            if (weight != null && !p.health.hediffSet.HasHediff(weight)) p.health.AddHediff(weight);
+            SetSkill(p, SkillDefOf.Shooting, Rng.Next(8, 13));
+            SetSkill(p, SkillDefOf.Mining, Rng.Next(8, 13));
+        }
+
         /// <summary>Tierschutz-Aktivisten: schnell und ohne jede Nahkampferfahrung (Nutzer, 12.12.2026).</summary>
         private static void MakeActivist(Pawn p)
         {
@@ -249,7 +265,7 @@ namespace TwitchCompanion.RimWorld
         }
 
         /// <summary>Ausrüstung je Variante: erst alles weg, dann nur, was dazugehört.</summary>
-        private static void Outfit(Pawn p, DulliVariant variant, bool first)
+        private static void Outfit(Pawn p, DulliVariant variant, bool first, float threatPoints)
         {
             p.equipment?.DestroyAllEquipment();
             p.inventory?.DestroyAll();
@@ -287,6 +303,13 @@ namespace TwitchCompanion.RimWorld
                     Wear(p, "Apparel_FlakVest"); Wear(p, "Apparel_SimpleHelmet");
                     Equip(p, "MeleeWeapon_Mace"); // eine Spitzhacke als Waffe gibt es im Spiel nicht
                     break;
+                case DulliVariant.Amerikaner:
+                    Wear(p, "Apparel_CollarShirt", new Color(0.85f, 0.85f, 0.85f)); // keine Hose: Die Flakhose trägt man im Spiel direkt auf der Haut
+                    foreach (string flak in new[] { "Apparel_FlakVest", "Apparel_FlakPants", "Apparel_FlakJacket", "Apparel_AdvancedHelmet" })
+                        Wear(p, flak, quality: QualityCategory.Excellent);
+                    Equip(p, FuelRun.Weapon(threatPoints), QualityCategory.Excellent);
+                    if (first) CarryFreedomBook(p);
+                    break;
                 case DulliVariant.Wichtel:
                     Wear(p, "Apparel_BasicShirt", new Color(0.15f, 0.55f, 0.2f)); Wear(p, "Apparel_Pants", new Color(0.75f, 0.1f, 0.1f));
                     Wear(p, "Apparel_Tuque", new Color(0.8f, 0.05f, 0.05f));
@@ -295,20 +318,40 @@ namespace TwitchCompanion.RimWorld
             }
         }
 
-        private static void Wear(Pawn p, string defName, Color? color = null)
+        private static void Wear(Pawn p, string defName, Color? color = null, QualityCategory? quality = null)
         {
             ThingDef def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
             if (def == null || p.apparel == null || !ApparelUtility.HasPartsToWear(p, def)) return;
             var apparel = (Apparel)ThingMaker.MakeThing(def, GenStuff.DefaultStuffFor(def));
             if (color.HasValue) apparel.SetColor(color.Value, reportFailure: false);
+            if (quality.HasValue) apparel.TryGetComp<CompQuality>()?.SetQuality(quality.Value, null);
             p.apparel.Wear(apparel, dropReplacedApparel: false);
         }
 
-        private static void Equip(Pawn p, string defName)
+        private static void Equip(Pawn p, string defName, QualityCategory? quality = null)
         {
             ThingDef def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
             if (def == null || p.equipment == null) return;
-            p.equipment.AddEquipment((ThingWithComps)ThingMaker.MakeThing(def, GenStuff.DefaultStuffFor(def)));
+            var weapon = (ThingWithComps)ThingMaker.MakeThing(def, GenStuff.DefaultStuffFor(def));
+            if (quality.HasValue) weapon.TryGetComp<CompQuality>()?.SetQuality(quality.Value, null);
+            p.equipment.AddEquipment(weapon);
+        }
+
+        /// <summary>
+        /// Das Geschenk der Amerikaner: ein schlechter Roman mit eigenem Titel (Nutzer, 19.12.2026). Titel und Text würfelt das Spiel beim
+        /// Festlegen der Qualität aus und hält sie privat; fehlen die Felder in einer anderen Spielversion, bleibt es beim ausgewürfelten Buch.
+        /// </summary>
+        private static void CarryFreedomBook(Pawn p)
+        {
+            ThingDef def = DefDatabase<ThingDef>.GetNamedSilentFail(RaidGoals.GiftBook);
+            if (def == null || p.inventory == null || !(ThingMaker.MakeThing(def, GenStuff.DefaultStuffFor(def)) is Book book)) return;
+            book.TryGetComp<CompQuality>()?.SetQuality(QualityCategory.Poor, null);
+            AccessTools.Field(typeof(Book), "title")?.SetValue(book, FuelRun.BookTitle);
+            AccessTools.Field(typeof(Book), "descriptionFlavor")?.SetValue(book, FuelRun.BookText);
+            // Den angezeigten Text aus Titel, Inhalt und Wirkung setzt das Spiel nur beim Erzeugen zusammen; leer stürzt die Anzeige ab (Spieltest, 20.12.2026).
+            object text = AccessTools.Method(typeof(Book), "GenerateFullDescription")?.Invoke(book, null);
+            if (text is string) AccessTools.Field(typeof(Book), "description")?.SetValue(book, text);
+            p.inventory.innerContainer.TryAdd(book);
         }
 
         private static void Carry(Pawn p, string defName)

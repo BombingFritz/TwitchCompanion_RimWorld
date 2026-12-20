@@ -23,6 +23,8 @@ namespace TwitchCompanion.RimWorld.Core
         Poach,
         /// <summary>Erzadern der Karte abbauen und mit Erz abziehen (#73).</summary>
         MineOre,
+        /// <summary>Chemfuel der Kolonie holen, notfalls durch die Wand; ohne Chemfuel ein Buch dalassen (#77).</summary>
+        StealFuel,
     }
 
     /// <summary>Wer entführt hat; bestimmt Brief und Folge nach der Rückkehr.</summary>
@@ -40,6 +42,7 @@ namespace TwitchCompanion.RimWorld.Core
                 case DulliVariant.Tierschutz: return RaidMotive.StealAnimal;
                 case DulliVariant.Wilderer: return RaidMotive.Poach;
                 case DulliVariant.Raubzwerge: return RaidMotive.MineOre;
+                case DulliVariant.Amerikaner: return RaidMotive.StealFuel;
                 default: return RaidMotive.Steal; // Tattergreise, Weihnachtsmarkt, Kegelclub, Wichtel
             }
         }

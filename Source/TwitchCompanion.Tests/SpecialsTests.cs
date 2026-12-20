@@ -121,15 +121,15 @@ namespace TwitchCompanion.RimWorld.Tests
         [Fact]
         public void VariantenNachJahreszeitUndDlc()
         {
-            Assert.Equal(new[] { DulliVariant.Nackidei, DulliVariant.Tattergreise, DulliVariant.Kegelclub }, DulliTroop.Possible(false, false, false));
-            Assert.Equal(new[] { DulliVariant.Nackidei, DulliVariant.Tattergreise, DulliVariant.Weihnachtsmarkt, DulliVariant.Genies, DulliVariant.Wichtel },
+            Assert.Equal(new[] { DulliVariant.Nackidei, DulliVariant.Tattergreise, DulliVariant.Kegelclub, DulliVariant.Amerikaner }, DulliTroop.Possible(false, false, false));
+            Assert.Equal(new[] { DulliVariant.Nackidei, DulliVariant.Tattergreise, DulliVariant.Weihnachtsmarkt, DulliVariant.Genies, DulliVariant.Wichtel, DulliVariant.Amerikaner },
                 DulliTroop.Possible(true, true, true));
             Assert.DoesNotContain(DulliVariant.Wichtel, DulliTroop.Possible(true, false, true));
             Assert.DoesNotContain(DulliVariant.Weihnachtsmarkt, DulliTroop.Possible(false, true, true));
             var seen = new HashSet<DulliVariant>();
             var rng = new Random(1);
             for (int i = 0; i < 300; i++) seen.Add(DulliTroop.Pick(true, true, true, true, rng));
-            Assert.Equal(6, seen.Count);
+            Assert.Equal(7, seen.Count);
             Assert.DoesNotContain(DulliVariant.Tierschutz, DulliTroop.Possible(true, true, true, hasAnimals: false));
         }
 

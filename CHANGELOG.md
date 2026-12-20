@@ -3,6 +3,17 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Neu (Dulli-Trupp „Die Amerikaner kommen“, Nutzer 19. und 20.12.2026, #77)
+- Zwei bis vier stark übergewichtige, langsame, aber bestens ausgerüstete Amerikaner wollen nur eines: das Chemfuel der Kolonie. Ist der Weg versperrt, gehen sie durch die Wand. Jeder nimmt eine Traglast mit. Ab Bedrohung 300 tragen sie Sturmgewehre, darunter Schrotflinten.
+- Kolonisten lassen sie in Ruhe, solange niemand näher als 15 Felder kommt oder auf sie schießt. Fällt der Erste, ziehen alle ab.
+- Gibt es kein Chemfuel, lassen sie ein Buch über „Freiheit & Demokratie“ da und gehen.
+- Kommt zufällig beim Kauf von `$Dullitrupp`, mit Testknopf in den Einstellungen.
+### Behoben (Tierschutz-Aktivisten, Nutzer 20.12.2026)
+- Die Aktivisten schlugen das Tier, das sie „befreien“ wollten, selbst nieder und ließen es dann liegen; es gehörte danach ihnen. Jetzt nehmen sie es mit, sobald einer daneben steht. Ist es verletzt am Boden, trägt es einer hinaus. Bleibt es zurück oder werden alle Aktivisten besiegt, gehört es wieder der Kolonie.
+### Behoben (Wilderer)
+- Fällt einer von zwei Wilderern, nimmt der andere sein erlegtes Wild jetzt mit. Vorher ließ er es fallen.
+### Werkzeuge (Spieltest)
+- `trupp-test.ps1` prüft auch die Amerikaner, mit `-Chemfuel` samt gekauftem Vorrat. `-EigeneDll` setzt jetzt die ganze gebaute Mod ein, nicht nur die DLL; sonst fehlten neue Definitionen.
 
 ## [0.2.0] – 2026-12-19
 Neu gegenüber 0.1.0: RimWorld 1.7, kaufbare Angriffe (Killerkaninchen und neun Arten von Dulli-Trupps), Entführung mit Lösegeld aus dem Chat, Gruß, Karma in zwei Ebenen, Stream-Kartei, Folgeraids, `!privat` für übernommene Figuren und viele Korrekturen aus Streams und Spieltests. Voraussetzungen: RimWorld 1.6 oder 1.7 (zuletzt nur 1.7.5041 im Spiel geprüft), RICS 1.58, Server ab `main` `cc6da34`, für die Stream-Kartei ab `d3a4ccc`. Mod aus dem angehängten Zip, der Ordner gehört in `Mods`.

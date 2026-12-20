@@ -36,6 +36,13 @@ Regeln dafür:
 4. **Entführung und Lösegeld im Stream:** Versteht der Chat `!lösegeld`, passen Frist (10 min) und Höhe (300 bis 1200 Pfennig)?
 5. **Preis und Häufigkeit von `$Dullitrupp`**, jetzt mit neun Varianten.
 
+### Offene Tests für den Nutzer, Amerikaner (#77)
+1. **In deiner Kolonie mit Chemfuel** (Testknopf, vorher speichern): Sind zwei bis vier mit exzellenter Flakrüstung eine Herausforderung oder unfair? Reicht „langsam“ als Ausgleich?
+2. **Beute für dich:** Wer sie besiegt, bekommt exzellente Gewehre und Rüstungen. Zu viel Belohnung?
+3. **Loch in der Wand:** Ist der Schaden lustig oder ärgerlich? Sie nehmen meist die Wand, nicht die Tür.
+4. **Grenze 300** zwischen Schrotflinte und Sturmgewehr: passt sie zu deiner Kolonie? Die Einstellungen zeigen die aktuelle Bedrohung.
+5. **Geschenk ohne Chemfuel:** Kommt der Witz im Stream an, oder wirkt der kurze Auftritt am Kartenrand zu blass?
+
 ## Einrichten (einmalig)
 - **Eigener Datenordner**, nie der echte: einen Ordner anlegen und die echte `Config` hineinkopieren. Das Spiel legt den Rest selbst an. Der Ordner gehört nicht in einen Temp-Ordner; dort löscht ihn Windows irgendwann.
 - **Steam muss laufen**, sonst fehlen die Workshop-Mods Harmony und RICS. RimWorld selbst darf nicht laufen.
@@ -46,7 +53,8 @@ Regeln dafür:
 ```
 powershell -ExecutionPolicy Bypass -File tools\spieltest\trupp-test.ps1 -Trupp Raubzwerge -Spiel "<RimWorld-Ordner>" -Testordner "<Testordner>"
 ```
-- `-Trupp` ist `Raubzwerge` oder `Wilderer`. `-EigeneDll` setzt für die Dauer des Tests die selbst gebaute DLL ein und danach die vorherige zurück.
+- `-Trupp` ist `Raubzwerge`, `Wilderer` oder `Amerikaner`. `-EigeneDll` setzt für die Dauer des Tests die selbst gebaute Mod ein (DLL, `Defs`, `Languages`) und danach die vorherige zurück. Bricht der Test hart ab, liegt die vorherige unter `_Mod-vor-test` im Testordner; das Skript startet dann nicht, bis sie zurückgelegt ist.
+- `-Chemfuel` (für die Amerikaner) kauft vorher 150 Chemfuel im Laden von RICS. Ohne den Schalter prüft der Test das Buch.
 - Ablauf: Einstellungen im Testordner sichern und anpassen (keine Abklingzeit, 15 s Beitrittsfenster, keine Abstimmungen, alle 6000 Ticks ein Speicherstand), Attrappe und Schnelltest-Karte starten, `$Dullitrupp` kaufen, bis die Variante kommt, Speicherstände und Log auswerten, alles zurücksetzen.
 - Ergebnis: je Prüfung `ok` oder `FEHLER`; der Exitcode ist die Zahl der Fehler. Dauer etwa 5 bis 20 Minuten, weil die Variante ausgelost wird.
 - Während des Tests das Spielfenster nicht minimieren und nicht hineinklicken. Es darf im Hintergrund liegen.
@@ -72,6 +80,9 @@ powershell -ExecutionPolicy Bypass -File tools\spieltest\trupp-test.ps1 -Trupp R
 - **Auswerten:** speichern und den Stand lesen ist genauer als Bildschirmfotos. Ein Screenshot zeigt weder Auftrag noch Tasche.
 - **Ferngesteuerte Klicks:** Kurze Klicks gehen verloren. Maus hinbewegen, 0,5 s warten, drücken, 0,2 s halten, loslassen. Das Spielfenster muss vorn sein. Bei einer Fehlerzeile öffnet der Entwicklermodus das Log-Fenster und verdeckt die Knöpfe.
 
+## Szenen stellen
+Für Fälle, die der automatische Test nicht herbeiführt (Chemfuel hinter Wänden, Verlust im richtigen Augenblick), hat sich am 20.12.2026 bewährt: das Repository in einen Temp-Ordner kopieren, dort eine Datei ergänzen, die im Takt der Mod Wände und Vorräte aufstellt, den Trupp mit `Dullis.TestSpawn` schickt, das Tempo hochsetzt und Ort, Auftrag und Last jedes Einzelnen loggt. Mehrere Szenen laufen so in wenigen Minuten nacheinander. Diese Fassung nie einchecken; danach mit dem echten Build den automatischen Test laufen lassen.
+
 ## Häufige Fehler
 „Automatisch“ heißt: `trupp-test.ps1` prüft es für Raubzwerge und Wilderer. Sonst steht dabei, worauf man achten muss.
 
@@ -79,8 +90,8 @@ powershell -ExecutionPolicy Bypass -File tools\spieltest\trupp-test.ps1 -Trupp R
 | Muster | Beispiele | Woran man es erkennt | Geprüft |
 |---|---|---|---|
 | **Trupp zieht ohne Beute ab.** Die fertigen Abläufe des Spiels (`LordJob_Steal`, `LordJob_Kidnap`) suchen nur wenige Felder um den Angreifer | Wichtel, Entführer | Tasche und Hände leer, obwohl `WegSeit` gesetzt ist | automatisch |
-| **Grundauftrag gewinnt zwischen zwei Prüfungen.** Endet ein Auftrag, gibt das Spiel sofort einen eigenen; der sieht aus wie der der Mod | Ein Raubzwerg ging allein voraus, weil `Goto` zum Kartenrand für das Warten gehalten wurde | Abgang einzelner weit vor den anderen | automatisch (höchstens 600 Ticks Abstand) |
-| **Nach Echtzeit statt Spielzeit geprüft** | bei dreifachem Tempo laufen Trupps zwischen zwei Prüfungen davon | Fehler nur bei hohem Tempo | von Hand bei Tempo 3 |
+| **Grundauftrag gewinnt zwischen zwei Prüfungen.** Endet ein Auftrag, gibt das Spiel sofort einen eigenen; der sieht aus wie der der Mod | Ein Raubzwerg ging allein voraus, weil `Goto` zum Kartenrand für das Warten gehalten wurde | Abgang einzelner weit vor den anderen | automatisch (höchstens 600 Ticks Abstand; schlägt bei Raubzwergen gelegentlich an, siehe `OFFEN.md`) |
+| **Nach Echtzeit statt Spielzeit geprüft** | bei dreifachem Tempo laufen Trupps zwischen zwei Prüfungen davon; Tierschützer schlugen in der Sekunde bis zur Prüfung das Tier nieder | Fehler nur bei hohem Tempo | von Hand bei Tempo 3 |
 | **Figur passt nicht zur Aufgabe.** Vorgeschichte, Alter und Merkmale werden ausgelost | Wilderer ohne Erlaubnis zur Gewalt (`Attempted to calculate value for disabled stat`), dementer Greis mit Gewehr | Fehlerzeile beim Schießen oder Schürfen; Geisteszustand `WanderConfused` | automatisch |
 | **Trupp zu klein bei kleiner Bedrohung** | ein einzelner Raubzwerg, zwei von vier Wichteln | Zahl im Log „Dulli-Trupp: …“ | automatisch |
 | **Trupp zu gründlich** | Raubzwerge bauten zu dritt 81 Felder ab (erste Fassung, nie ausgeliefert) | liegen gebliebene Stapel zählen | automatisch (höchstens 2 Felder je Zwerg) |
@@ -88,6 +99,10 @@ powershell -ExecutionPolicy Bypass -File tools\spieltest\trupp-test.ps1 -Trupp R
 | **Statischer Zustand überlebt das Laden** | Lösegeld-Sammlung lief im geladenen Stand weiter | zwei Stände nacheinander laden, dann alte Befehle probieren | von Hand |
 | **Zu früh abgemeldet** | kein Lösegeld, weil der Trupp beim Zugreifen schon vergessen war | Brief oder Umbenennung fehlt | von Hand |
 | **Fehler in jedem Bild** | Takt lief nach gescheitertem Start weiter | Log wächst sehr schnell | automatisch (Fehlerzeilen) |
+
+| **Gemeinsame Gruppe, einer fällt weg** | Amerikaner ließen ihr Chemfuel fallen, Wilderer ihr Wild, als ein anderer starb: Das Spiel vergibt der Gruppe (`Lord`) neue Aufgaben und bricht alle Aufträge ab | Beute liegt nach dem Verlust wieder auf der Karte | von Hand |
+| **Nur reserviert statt nicht da** | Amerikaner gingen leer heim, weil ein anderer Trupp derselben Fraktion den Stapel reserviert hatte | mehrere Trupps gleichzeitig auf der Karte | automatisch (`-Chemfuel`), aber nur zufällig |
+| **Warten am Kartenrand** | Drei von vier Amerikanern gingen heim, bevor sie losgelaufen waren | Trupp schrumpft in den ersten Ticks | von Hand (Wandszene) |
 
 ### Fehler an der Grenze zu RICS
 | Muster | Beispiele | Woran man es erkennt |
@@ -113,12 +128,15 @@ Diese kosten am meisten Zeit, weil sie wie Fehler der Mod aussehen.
 | Felsen im Speicherstand gezählt | zu wenige | Unversehrte Felsen stehen gepackt in der Karte, nur angeschlagene einzeln. Stattdessen frische Stapel zählen |
 | Abgereiste gesucht | Figur fehlt | Das Spiel räumt sie nach einiger Zeit auf; alle Stände der Reihe nach lesen. Getragenes ist nach dem Abgang weg, die Tasche bleibt |
 | Aus wenigen Beobachtungen geschlossen | falsche Aussage („nur einzelne Felder“) | zählen und dazuschreiben, was nicht gemessen ist |
+| Logzeile mit Zeilenumbruch (`\r`) | Beim Einlesen fehlt der Rest, ein vorhandenes Buch galt als verschwunden (20.12.2026) | `\r` und `\n` vor dem Loggen ersetzen |
 | PowerShell unterscheidet keine Groß- und Kleinschreibung bei Variablen | `$t` überschrieb `$T`, das Testspiel lief nach dem Test weiter | sprechende Namen für gemeinsame Variablen |
 | PowerShell 5.1 liest UTF-8 ohne BOM falsch | Umlaute und „ “ zerstören Skripte | Skripte mit BOM speichern |
 
 ## Nicht abgedeckt
 - Laden eines Spielstands mit laufendem Wilderer- oder Raubzwerg-Trupp; nach dem Laden kennt die Mod ihn nicht mehr, er sollte dann einfach abziehen.
 - Früherer Abzug bei erschöpftem Vorkommen; Wilderer: Aufhören beim Rückzug, Schusswechsel auf Entfernung, Abzug nach Verlusten.
+- Amerikaner: Laden mit laufendem Trupp, Abzug nach 16 Spielstunden, Geschütztürme, hinter ihnen zugemauertes Loch.
+- Tierschutz: zurückgelassenes Tier am Boden, wenn die Aktivisten entkommen sind.
 - Automatische Tests der übrigen Varianten, von Entführung und Lösegeld.
 - RimWorld 1.6, echter Server, Stream.
 - Die Auslosung lässt sich nicht vorgeben. Ein Startparameter für die Variante (nur für Tests) würde den automatischen Test deutlich verkürzen.

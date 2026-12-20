@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Twitch Companion for RimWorld – Wilderer und Raubzwerge (Nutzer, 19.12.2026, #73): Trupps, die es auf die Karte abgesehen haben.
+// Takt, Gegenwehr und Abzug gelten auch für die Amerikaner (#77, Americans.cs).
 // Die Mod gibt jedem Einzelnen fertige Aufträge des Spiels (Hunt, Mine, Steal, AttackStatic, AttackMelee). Dazwischen gilt „Karte
 // verlassen“; geprüft wird deshalb nach Spielzeit, sonst liefen sie bei dreifacher Geschwindigkeit zwischen zwei Aufträgen davon.
 
@@ -31,10 +32,15 @@ namespace TwitchCompanion.RimWorld
         private const int PackTicks = 1500;
         private const int MaxPackTries = 3;
 
-        private static bool IsMapTroop(Group g) => g.Motive == RaidMotive.Poach || g.Motive == RaidMotive.MineOre;
+        public static bool IsMapTroop(RaidMotive motive) => motive == RaidMotive.Poach || motive == RaidMotive.MineOre || motive == RaidMotive.StealFuel;
+        private static bool IsMapTroop(Group g) => IsMapTroop(g.Motive);
 
-        /// <summary>Grundauftrag: Karte verlassen und sich dabei wehren. Alles andere gibt die Mod einzeln vor.</summary>
-        public static LordJob LeaveMap() => new LordJob_ExitMapBest(LocomotionUrgency.Jog, false, true);
+        /// <summary>
+        /// Grundauftrag: Karte verlassen und sich dabei wehren. Alles andere gibt die Mod einzeln vor. Amerikaner graben sich notfalls auch hinaus,
+        /// falls die Kolonie das Loch hinter ihnen zumauert.
+        /// </summary>
+        public static LordJob LeaveMap(RaidMotive motive, LocomotionUrgency urgency = LocomotionUrgency.Jog) =>
+            new LordJob_ExitMapBest(urgency, motive == RaidMotive.StealFuel, true);
 
         private static void StartMapTroop(Group g)
         {
@@ -44,7 +50,17 @@ namespace TwitchCompanion.RimWorld
                 foreach (Pawn p in g.Pawns) g.FieldsLeft[p] = OreVeins.Fields(Rng);
                 g.Vein = BestVein(g.Map, g.FieldsLeft.Values.Sum());
             }
+            else SeparateOrders(g);
             CheckMapTroop(g, g.StartTick); // sofort: Sie stehen am Kartenrand und gingen sonst gleich wieder
+        }
+
+        /// <summary>
+        /// Wilderer und Amerikaner tragen ihre Beute auf dem Arm, deshalb bekommt jeder seinen eigenen Grundauftrag: Teilen sie sich einen, bricht
+        /// das Spiel beim Tod oder Abgang eines Einzelnen allen den Auftrag ab, und die Beute fällt zu Boden (Spieltest, 20.12.2026).
+        /// </summary>
+        private static void SeparateOrders(Group g)
+        {
+            foreach (Pawn p in g.Pawns) ReplaceLord(g, LeaveMap(g.Motive), new List<Pawn> { p });
         }
 
         /// <summary>In jedem Bild; jeder Trupp kommt nach <see cref="MapTroopCheckTicks"/> Ticks Spielzeit wieder dran.</summary>
@@ -56,7 +72,7 @@ namespace TwitchCompanion.RimWorld
             {
                 g.NextTick = now + MapTroopCheckTicks;
                 try { CheckMapTroop(g, now); }
-                catch (Exception ex) { g.Done = true; Log.Warning(LogPrefix + "Wilderer/Raubzwerge: " + ex); }
+                catch (Exception ex) { g.Done = true; Log.Warning(LogPrefix + g.Motive + ": " + ex); }
             }
         }
 
@@ -67,9 +83,10 @@ namespace TwitchCompanion.RimWorld
             // Wer mit Beute schon weg ist, ist kein Verlust.
             int fallen = g.Pawns.Count(p => p.Dead || p.Downed);
             if (standing.Count == 0) { g.Done = true; return; }
-            if (TroopTemper.ShouldFlee(g.Initial, g.Initial - fallen, dwarves)) { PackUp(g, standing, dwarves); return; }
+            if (TroopTemper.ShouldFlee(g.Initial, g.Initial - fallen, g.Motive)) { PackUp(g, standing); return; }
             List<Pawn> colonists = g.Map.mapPawns.FreeColonistsSpawned.Where(c => !c.Dead && !c.Downed).ToList();
             if (dwarves) { CheckDwarves(g, standing, colonists, now); return; }
+            if (g.Motive == RaidMotive.StealFuel) { CheckAmericans(g, standing, colonists, now); return; }
             bool late = now - g.StartTick > PoachTicks;
             foreach (Pawn p in standing)
             {
@@ -79,17 +96,21 @@ namespace TwitchCompanion.RimWorld
         }
 
         /// <summary>Verluste: Die Übrigen rennen davon; wer schon Beute trägt, behält sie.</summary>
-        private static void PackUp(Group g, List<Pawn> standing, bool dwarves)
+        private static void PackUp(Group g, List<Pawn> standing)
         {
             g.Done = true;
-            List<Pawn> empty = standing.Where(p => p.CurJobDef != JobDefOf.Steal && p.carryTracker?.CarriedThing == null).ToList();
+            // Amerikaner, die erst auf dem Weg zum Chemfuel sind, drehen um.
+            List<Pawn> empty = standing.Where(p => (p.CurJobDef != JobDefOf.Steal || g.Motive == RaidMotive.StealFuel) && p.carryTracker?.CarriedThing == null).ToList();
             if (empty.Count > 0)
             {
-                ReplaceLord(g, new LordJob_ExitMapBest(LocomotionUrgency.Sprint, false, true), empty);
+                ReplaceLord(g, LeaveMap(g.Motive, LocomotionUrgency.Sprint), empty);
                 foreach (Pawn p in empty) p.jobs.EndCurrentJob(JobCondition.InterruptForced);
             }
-            Messages.Message(dwarves ? "Den Raubzwergen wird es zu ungemütlich, sie packen ein." : "Die Wilderer haben genug und ziehen ab.", MessageTypeDefOf.NeutralEvent, false);
-            Note((dwarves ? "Raubzwerge" : "Wilderer") + " ziehen nach Verlusten ab.");
+            (string name, string text) = g.Motive == RaidMotive.MineOre ? ("Raubzwerge", "Den Raubzwergen wird es zu ungemütlich, sie packen ein.")
+                : g.Motive == RaidMotive.StealFuel ? ("Amerikaner", "Einer ist gefallen: Die Amerikaner treten den Rückzug an.")
+                : ("Wilderer", "Die Wilderer haben genug und ziehen ab.");
+            Messages.Message(text, MessageTypeDefOf.NeutralEvent, false);
+            Note(name + " ziehen nach Verlusten ab.");
         }
 
         private static void Order(Pawn p, Job job) => p.jobs.StartJob(job, JobCondition.InterruptForced);
@@ -109,7 +130,7 @@ namespace TwitchCompanion.RimWorld
             foreach (Pawn c in colonists)
             {
                 bool angry = c.mindState != null && TroopTemper.Angry(c.mindState.lastAttackTargetTick, now) && g.Pawns.Contains(c.mindState.lastAttackedTarget.Thing as Pawn);
-                float range = dwarves ? TroopTemper.DwarfRange(angry) : TroopTemper.PoacherRange(angry, c == current);
+                float range = dwarves ? TroopTemper.DwarfRange(angry) : g.Motive == RaidMotive.StealFuel && !g.FuelSeen ? TroopTemper.PeacefulRange(angry) : TroopTemper.PoacherRange(angry, c == current);
                 float dist = p.Position.DistanceTo(c.Position);
                 if (dist > range || dist >= best) continue;
                 if (dwarves ? !p.CanReach(c, PathEndMode.Touch, Danger.Deadly) : !GenSight.LineOfSight(p.Position, c.Position, g.Map)) continue;
