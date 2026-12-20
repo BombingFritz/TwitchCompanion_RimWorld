@@ -50,8 +50,17 @@ namespace TwitchCompanion.RimWorld
                 foreach (Pawn p in g.Pawns) g.FieldsLeft[p] = OreVeins.Fields(Rng);
                 g.Vein = BestVein(g.Map, g.FieldsLeft.Values.Sum());
             }
-            if (g.Motive == RaidMotive.StealFuel) StartAmericans(g);
+            else SeparateOrders(g);
             CheckMapTroop(g, g.StartTick); // sofort: Sie stehen am Kartenrand und gingen sonst gleich wieder
+        }
+
+        /// <summary>
+        /// Wilderer und Amerikaner tragen ihre Beute auf dem Arm, deshalb bekommt jeder seinen eigenen Grundauftrag: Teilen sie sich einen, bricht
+        /// das Spiel beim Tod oder Abgang eines Einzelnen allen den Auftrag ab, und die Beute fällt zu Boden (Spieltest, 20.12.2026).
+        /// </summary>
+        private static void SeparateOrders(Group g)
+        {
+            foreach (Pawn p in g.Pawns) ReplaceLord(g, LeaveMap(g.Motive), new List<Pawn> { p });
         }
 
         /// <summary>In jedem Bild; jeder Trupp kommt nach <see cref="MapTroopCheckTicks"/> Ticks Spielzeit wieder dran.</summary>

@@ -90,7 +90,7 @@ Für Fälle, die der automatische Test nicht herbeiführt (Chemfuel hinter Wänd
 | Muster | Beispiele | Woran man es erkennt | Geprüft |
 |---|---|---|---|
 | **Trupp zieht ohne Beute ab.** Die fertigen Abläufe des Spiels (`LordJob_Steal`, `LordJob_Kidnap`) suchen nur wenige Felder um den Angreifer | Wichtel, Entführer | Tasche und Hände leer, obwohl `WegSeit` gesetzt ist | automatisch |
-| **Grundauftrag gewinnt zwischen zwei Prüfungen.** Endet ein Auftrag, gibt das Spiel sofort einen eigenen; der sieht aus wie der der Mod | Ein Raubzwerg ging allein voraus, weil `Goto` zum Kartenrand für das Warten gehalten wurde | Abgang einzelner weit vor den anderen | automatisch (höchstens 600 Ticks Abstand) |
+| **Grundauftrag gewinnt zwischen zwei Prüfungen.** Endet ein Auftrag, gibt das Spiel sofort einen eigenen; der sieht aus wie der der Mod | Ein Raubzwerg ging allein voraus, weil `Goto` zum Kartenrand für das Warten gehalten wurde | Abgang einzelner weit vor den anderen | automatisch (höchstens 600 Ticks Abstand; schlägt bei Raubzwergen gelegentlich an, siehe `OFFEN.md`) |
 | **Nach Echtzeit statt Spielzeit geprüft** | bei dreifachem Tempo laufen Trupps zwischen zwei Prüfungen davon; Tierschützer schlugen in der Sekunde bis zur Prüfung das Tier nieder | Fehler nur bei hohem Tempo | von Hand bei Tempo 3 |
 | **Figur passt nicht zur Aufgabe.** Vorgeschichte, Alter und Merkmale werden ausgelost | Wilderer ohne Erlaubnis zur Gewalt (`Attempted to calculate value for disabled stat`), dementer Greis mit Gewehr | Fehlerzeile beim Schießen oder Schürfen; Geisteszustand `WanderConfused` | automatisch |
 | **Trupp zu klein bei kleiner Bedrohung** | ein einzelner Raubzwerg, zwei von vier Wichteln | Zahl im Log „Dulli-Trupp: …“ | automatisch |
@@ -100,7 +100,7 @@ Für Fälle, die der automatische Test nicht herbeiführt (Chemfuel hinter Wänd
 | **Zu früh abgemeldet** | kein Lösegeld, weil der Trupp beim Zugreifen schon vergessen war | Brief oder Umbenennung fehlt | von Hand |
 | **Fehler in jedem Bild** | Takt lief nach gescheitertem Start weiter | Log wächst sehr schnell | automatisch (Fehlerzeilen) |
 
-| **Gemeinsame Gruppe, einer fällt weg** | Amerikaner ließen ihr Chemfuel fallen, als ein anderer starb: Das Spiel vergibt der Gruppe (`Lord`) neue Aufgaben und bricht alle Aufträge ab | Beute liegt nach dem Verlust wieder auf der Karte | von Hand |
+| **Gemeinsame Gruppe, einer fällt weg** | Amerikaner ließen ihr Chemfuel fallen, Wilderer ihr Wild, als ein anderer starb: Das Spiel vergibt der Gruppe (`Lord`) neue Aufgaben und bricht alle Aufträge ab | Beute liegt nach dem Verlust wieder auf der Karte | von Hand |
 | **Nur reserviert statt nicht da** | Amerikaner gingen leer heim, weil ein anderer Trupp derselben Fraktion den Stapel reserviert hatte | mehrere Trupps gleichzeitig auf der Karte | automatisch (`-Chemfuel`), aber nur zufällig |
 | **Warten am Kartenrand** | Drei von vier Amerikanern gingen heim, bevor sie losgelaufen waren | Trupp schrumpft in den ersten Ticks | von Hand (Wandszene) |
 

@@ -6,21 +6,14 @@ Einstieg für eine neue Sitzung. Stand: 20.12.2026, Version 0.2.0. Diese Datei b
 1. `AGENTS.md` (Regeln), dann `docs/specs/mod.md`, `docs/ARCHITEKTUR.md`, `docs/OFFEN.md`, `docs/BUGS.md`.
 2. `docs/SPIELTEST.md`, bevor etwas im Spiel geprüft wird: Anleitung, automatischer Test, häufige Fehler.
 
-## Laufende Arbeit: Branch `trupp-amerikaner` (Stand 20.12.2026, nachts unterbrochen)
-Nur lokal committet, nicht veröffentlicht, kein PR. Inhalt: Dulli-Trupp „Die Amerikaner kommen“ (#77) und der Fehler der Tierschutz-Aktivisten, den der Nutzer beim Zusehen fand. Build ohne Warnungen, Unit-Tests grün, Einzelfälle im Spiel geprüft (`ARCHITEKTUR.md`, „RimWorld-Stand“).
-
-Noch zu tun:
-1. `trupp-test.ps1 -EigeneDll` wiederholen: `-Trupp Amerikaner -Chemfuel`, `-Trupp Raubzwerge`, `-Trupp Wilderer` (gemeinsamer Code geändert). Vorher dem Nutzer Bescheid geben, der PC ist so lange belegt.
-2. Ergebnis in `ARCHITEKTUR.md` eintragen, Nutzer veröffentlicht den Branch („Publish branch“), dann PR anlegen. #77 bleibt bis zur Abnahme offen.
-
 ## Was seit dem 18.12.2026 dazukam
 - Stehlen, Entführen und Lösegeld funktionieren im Spiel (PR #71), Schoki zurück (PR #72), „Schlaumeier“ für `!privat` (PR #74, #57), Wilderer und Raubzwerge (PR #75, #73).
 - Automatischer Spieltest für Wilderer und Raubzwerge, Anleitung und Fehlermuster.
+- 20.12.2026: Dulli-Trupp „Die Amerikaner kommen“ (#77), Tierschutz-Aktivisten und Wilderer repariert; Teststand in `ARCHITEKTUR.md`, „RimWorld-Stand“.
 
 ## Als Nächstes
-1. **Abnahme im Stream** (0.2.0 ist veröffentlicht und seit 20.12.2026 installiert)**:** Wilderer und Raubzwerge (#73), Schlaumeier (#57), Entführung und Lösegeld. Was der Nutzer dabei beurteilt, steht in `SPIELTEST.md`. Die Issues erst danach schließen. Bei #57 das Server-Issue #218 nur verlinken.
-2. **Wilderer:** lassen ihre Beute vermutlich fallen, wenn einer stirbt, wie zuvor die Amerikaner (siehe `OFFEN.md`); nachstellen.
-3. **Übersichts-PDF:** nennt Wilderer, Raubzwerge und Amerikaner noch nicht (siehe `OFFEN.md`).
+1. **Abnahme im Stream** (0.2.0 ist veröffentlicht und seit 20.12.2026 installiert)**:** Wilderer und Raubzwerge (#73), Schlaumeier (#57), Entführung und Lösegeld; mit der nächsten Version auch die Amerikaner (#77). Was der Nutzer dabei beurteilt, steht in `SPIELTEST.md`. Die Issues erst danach schließen. Bei #57 das Server-Issue #218 nur verlinken.
+2. **Übersichts-PDF:** nennt Wilderer, Raubzwerge und Amerikaner noch nicht (siehe `OFFEN.md`).
 
 Weitere Ideen stehen in den offenen Issues, u. a. #68 (Kriegsschrei), #65 (Pawn umbauen), #58 (Bodycount-Befehl), #5 (Preisinflation).
 

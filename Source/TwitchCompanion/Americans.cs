@@ -59,15 +59,6 @@ namespace TwitchCompanion.RimWorld
             }
         }
 
-        /// <summary>
-        /// Jeder bekommt seinen eigenen Grundauftrag: Teilen sie sich einen, bricht das Spiel beim Tod oder Abgang eines Einzelnen allen den Auftrag
-        /// ab, und wer Chemfuel trägt, lässt es fallen (Spieltest, 20.12.2026).
-        /// </summary>
-        private static void StartAmericans(Group g)
-        {
-            foreach (Pawn p in g.Pawns) ReplaceLord(g, LeaveMap(g.Motive), new List<Pawn> { p });
-        }
-
         private static Job WaitJob()
         {
             Job job = JobMaker.MakeJob(JobDefOf.Wait);

@@ -10,6 +10,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Kommt zufällig beim Kauf von `$Dullitrupp`, mit Testknopf in den Einstellungen.
 ### Behoben (Tierschutz-Aktivisten, Nutzer 20.12.2026)
 - Die Aktivisten schlugen das Tier, das sie „befreien“ wollten, selbst nieder und ließen es dann liegen; es gehörte danach ihnen. Jetzt nehmen sie es mit, sobald einer daneben steht. Ist es verletzt am Boden, trägt es einer hinaus. Bleibt es zurück oder werden alle Aktivisten besiegt, gehört es wieder der Kolonie.
+### Behoben (Wilderer)
+- Fällt einer von zwei Wilderern, nimmt der andere sein erlegtes Wild jetzt mit. Vorher ließ er es fallen.
 ### Werkzeuge (Spieltest)
 - `trupp-test.ps1` prüft auch die Amerikaner, mit `-Chemfuel` samt gekauftem Vorrat. `-EigeneDll` setzt jetzt die ganze gebaute Mod ein, nicht nur die DLL; sonst fehlten neue Definitionen.
 

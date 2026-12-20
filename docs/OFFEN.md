@@ -81,7 +81,7 @@
 - Restliche RICS-Chattexte übersetzen (`!mypawn`, Operationen, Traits, Wetter, Heilen, Wiederbeleben, Ereignisse) und Briefe im Spiel; oder deutsche Übersetzung bei RICS einreichen (nur nach Rückfrage).
 - Raid-Rollen Verbündete und Händler (Besuch gibt es als friedlichen Folgeraid). Automatischer Beitritt: entfernt (Nutzer, 03.12.2026).
 - Übersichts-PDF (`docs/uebersicht/`): Wilderer, Raubzwerge und Amerikaner fehlen in Quelle und PDF. Auf dem Streaming-PC nicht erzeugbar (Playwright und die Schriften Inter und Noto Color Emoji fehlen).
-- Wilderer teilen sich eine Gruppe: Stirbt einer, während ein anderer seine Beute trägt, lässt er sie vermutlich fallen, wie es bei den Amerikanern war (`BUGS.md`, #77). Für die Wilderer nicht nachgestellt.
+- Raubzwerge gehen manchmal nicht ganz gleichzeitig von der Karte (Spieltest vom 20.12.2026: bei zwei von neun Läufen 818 und 1033 Ticks Abstand, sonst höchstens 360). Vermutlich wählt jeder seinen Ausgang selbst; ein gemeinsamer Ausgang würde es beheben.
 - Ob Twitch nur einen festen Kanalpunkte-Preis je Abstimmung kennt.
 - Status des Steam-Workshop-Eintrags von RICS (laut einer Suchmaschinen-Kopie entfernt); GitHub-Releases als Quelle.
 
