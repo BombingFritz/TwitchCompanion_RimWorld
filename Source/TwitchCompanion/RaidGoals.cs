@@ -180,7 +180,9 @@ namespace TwitchCompanion.RimWorld
                     if (!Kidnapping.ShouldGrab(downed.Count, g.VictimTarget, standing.Count, g.Initial)) break;
                     if (SendKidnappers(g, standing, downed) == 0) break; // Opfer nicht erreichbar: einer bricht durch, die übrigen kämpfen weiter
                     g.Grabbing = true;
-                    ReplaceLord(g, new LordJob_Kidnap(), standing.Where(p => p.CurJobDef != JobDefOf.Kidnap).ToList()); // die übrigen decken den Abzug
+                    // Die übrigen gehen mit und wehren sich. Nicht LordJob_Kidnap: Damit nimmt sich jeder selbst noch jemanden, der in der Nähe liegt,
+                    // und zwei Genies verschleppten zwei statt einem (Spieltest, 23.12.2026).
+                    ReplaceLord(g, new LordJob_ExitMapBest(LocomotionUrgency.Jog, true, true), standing.Where(p => p.CurJobDef != JobDefOf.Kidnap).ToList());
                     Note("Trupp wechselt zum Entführen (" + downed.Count + " am Boden).");
                     break;
                 case RaidMotive.Steal:

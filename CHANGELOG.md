@@ -8,6 +8,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - Fällt die Tür hinter einem Dieb zu, bricht er zuerst hinaus. Vorher hob er die Beute immer wieder auf und ließ sie fallen.
 - Tierschutz-Aktivisten nehmen das kleinste Tier, das sie erreichen, auch aus einem Gehege, und tragen es hinaus. Vorher warteten sie vor dem Stall des kleinsten Tiers.
 - Ein Tier gilt erst als geschnappt, wenn es einer auf dem Arm hat, nicht mehr durch die Wand hindurch. Bleibt es zurück, gehört es wieder der Kolonie, ob verletzt oder gesund.
+- Entführer nehmen nur so viele mit wie vorgesehen (einen, ab sechs Angreifern zwei). Lagen mehrere am Boden, bedienten sich bisher auch die Begleiter.
 - Im Log steht je Dieb, was er trägt, fallen lässt und mitnimmt (ohne Namen).
 ### Doku (RICS ersetzen, Nutzer 23.12.2026, #82)
 - Ziel festgelegt: RICS wird schrittweise durch eigenen Code ersetzt, weil durch die Abhängigkeit zuletzt Fehler in die Mod kamen (ADR 0002, Entwurf `docs/specs/rics-ersatz.md`). Fragen zum Entwurf vom Nutzer beantwortet. Noch nichts umgesetzt, die Mod braucht RICS weiter.
