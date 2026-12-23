@@ -40,5 +40,12 @@ Regeln und Endpunkte für Verbraucher stehen in der Server-Doku [VERBRAUCHER.md]
 ## Daten und Netzwerk
 Siehe [docs/LIZENZ.md](docs/LIZENZ.md), Abschnitt „Daten und Verbindungen“. Kurz: nur Verbindung zum Server auf diesem PC, kein Twitch-Token; Zuschauerdaten speichert RICS in seinen eigenen Dateien. Mit der Stream-Kartei veröffentlicht der Server den Stand der Kolonie (ohne Twitch-IDs und Logins) im öffentlichen Repository `StreamKartei`.
 
+## Wegbereiter und Inspiration
+Ohne diese beiden Mods gäbe es dieses Projekt nicht. Danke an ihre Autoren:
+- **[Twitch Toolkit](https://github.com/hodlhodl1132/TwitchToolkit)** von hodlhodl1132: hat den Weg bereitet, dass Zuschauer über den Chat in RimWorld mitspielen.
+- **[RICS](https://github.com/ekudram/-cap-RimworldInteractiveChatServices)** ([CAP] Rimworld Interactive Chat Service) von Captolamia: Inspiration und bis heute technische Grundlage dieser Mod.
+
+Geplant ist, RICS schrittweise durch eigenen Code zu ersetzen ([Issue #82](https://github.com/BombingFritz/TwitchCompanion_RimWorld/issues/82), [ADR 0002](docs/adr/0002-rics-ersetzen.md)). Der Verweis auf beide Mods bleibt.
+
 ## Lizenz
 GNU AGPL-3.0, siehe [LICENSE](LICENSE) und [docs/LIZENZ.md](docs/LIZENZ.md).

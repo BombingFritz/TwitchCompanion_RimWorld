@@ -3,6 +3,9 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Doku (RICS ersetzen, Nutzer 23.12.2026, #82)
+- Ziel festgelegt: RICS wird schrittweise durch eigenen Code ersetzt, weil durch die Abhängigkeit zuletzt Fehler in die Mod kamen (ADR 0002, Entwurf `docs/specs/rics-ersatz.md`). Noch nichts umgesetzt, die Mod braucht RICS weiter.
+- Mod-Beschreibung, README und `docs/LIZENZ.md` nennen Twitch Toolkit und RICS als Wegbereiter und Inspiration.
 ### Neu (Dulli-Trupp „Die Amerikaner kommen“, Nutzer 19. und 20.12.2026, #77)
 - Zwei bis vier stark übergewichtige, langsame, aber bestens ausgerüstete Amerikaner wollen nur eines: das Chemfuel der Kolonie. Ist der Weg versperrt, gehen sie durch die Wand. Jeder nimmt eine Traglast mit. Ab Bedrohung 300 tragen sie Sturmgewehre, darunter Schrotflinten.
 - Kolonisten lassen sie in Ruhe, solange niemand näher als 15 Felder kommt oder auf sie schießt. Fällt der Erste, ziehen alle ab.

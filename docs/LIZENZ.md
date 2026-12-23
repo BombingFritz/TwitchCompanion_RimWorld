@@ -27,6 +27,15 @@ Diese Seite beschreibt, unter welcher Lizenz die Mod steht, worauf sie aufbaut u
 
 Fremder Code: keiner bisher. Die deutsche Sprachdatei übersetzt Texte aus RICS (AGPL-3.0) und steht wie die Mod unter AGPL-3.0.
 
+## Wegbereiter und Inspiration
+Diese Mod steht auf den Ideen zweier Projekte, die Zuschauer schon vorher in RimWorld mitspielen ließen (Nutzer, 23.12.2026):
+| Projekt | Autor | Lizenz | Bedeutung für diese Mod |
+|---|---|---|---|
+| [Twitch Toolkit](https://github.com/hodlhodl1132/TwitchToolkit) | hodlhodl1132 | AGPL-3.0 | Wegbereiter: Zuschauer, Coins und Käufe aus dem Chat in RimWorld |
+| [RICS](https://github.com/ekudram/-cap-RimworldInteractiveChatServices) ([CAP] Rimworld Interactive Chat Service) | Captolamia (`ekudram`) | AGPL-3.0 | Inspiration und bis heute technische Grundlage |
+
+RICS soll durch eigenen, neu geschriebenen Code ersetzt werden (ADR 0002, #82). Die Nennung bleibt auch danach. Sie ist ein Dank und bedeutet nicht, dass die Autoren diese Mod unterstützen. Bis RICS entfernt und der Code abgeglichen ist, bleibt die Lizenz AGPL-3.0; danach ist MIT angestrebt.
+
 ## Daten und Verbindungen
 | Verbindung / Speicherung | Zweck | Daten |
 |---|---|---|
