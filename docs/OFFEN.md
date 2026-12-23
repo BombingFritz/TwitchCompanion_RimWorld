@@ -64,8 +64,9 @@
 |---|---|
 | Grundlage RICS | wird schrittweise durch eigenen Code ersetzt, weil durch die Abhängigkeit zuletzt Fehler in die Mod kamen (#82, ADR 0002; löst Nr. 1 ab, sobald umgesetzt) |
 | Twitch Toolkit und RICS | bleiben dauerhaft als Wegbereiter und Inspiration genannt, auch wenn der Code neu gebaut ist |
+| Karma bei `!joinraid` | bleibt sofort, auch wenn der Raid danach verworfen wird |
 
-Offene Fragen dazu stehen in `specs/rics-ersatz.md`.
+Einzelne Entscheidungen dazu (Zuschläge, Karma, Startguthaben, Lieferung, Konten) stehen in `specs/rics-ersatz.md`, Abschnitt „Entschieden“.
 
 ## Noch zu entscheiden
 | # | Frage | Vorschlag | Betrifft |
