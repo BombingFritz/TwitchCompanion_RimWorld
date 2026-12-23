@@ -1,9 +1,9 @@
 # Spec: RICS ersetzen
 
-**Status:** Entwurf (23.12.2026), noch nicht vereinbart, nichts umgesetzt. Ziel und Gründe: [ADR 0002](../adr/0002-rics-ersetzen.md). Aufgabenstand: Issue #82. Offene Fragen am Ende.
+**Status:** Entwurf (23.12.2026), nichts umgesetzt. Fragen vom Nutzer am 23.12.2026 beantwortet (Abschnitt „Entschieden“). Ziel und Gründe: [ADR 0002](../adr/0002-rics-ersetzen.md). Aufgabenstand: Issue #82.
 
 ## Ziel
-Die Mod läuft ohne RICS. Für Zuschauer ändert sich möglichst nichts: gleiche Befehle, gleiche Preise, gleicher Kontostand, gleiche Figur. Abweichungen stehen hier ausdrücklich.
+Die Mod läuft ohne RICS. Für Zuschauer ändert sich möglichst nichts: gleiche Befehle, gleiche Preise, gleicher Kontostand, gleiche Figur. Abweichungen stehen unter „Bewusste Änderungen“.
 
 ## Nicht-Ziele
 - Kein Nachbau des ganzen Funktionsumfangs von RICS, nur was der Stream nutzt.
@@ -24,8 +24,8 @@ Voraussetzung dafür, dass die Lizenz später frei wählbar ist:
 | Teil | Verhalten | Schon eigener Code |
 |---|---|---|
 | **Konten** | je Zuschauer (Twitch-ID): Name, Pfennig, Karma 0 bis 200, zuletzt aktiv, Rollen | Karma-Regeln, Wettbonus |
-| **Auszahlung** | alle 2 min an Zuschauer, die in den letzten 30 min geschrieben haben, nur in der Kategorie RimWorld; Lurker nichts | Kategorie, aktive Chatter |
-| **Laden** | acht Waren mit eigenen Namen, Preis und Höchstmenge je Kauf | `ShopSelection`, `Economy` |
+| **Auszahlung** | alle 2 min an Zuschauer, die in den letzten 30 min geschrieben haben, nur in der Kategorie RimWorld; Zuschlag für Subs und VIPs; Lurker nichts | Kategorie, aktive Chatter |
+| **Laden** | acht Waren mit eigenen Namen, Preis und Höchstmenge je Kauf; Lieferung per Transportkapsel | `ShopSelection`, `Economy` |
 | **Lootbox** | eine je Tag, öffnet sich beim ersten Befehl; 95 % 25 bis 150, sonst bis 750 Pfennig | `LootboxOdds` |
 | **Neuer Kolonist** | `!pawn`: zufällig, heißt wie der Zuschauer, höchstens einer je 30 min und einer je Person | `PawnGate`, Folgen des Karmas |
 | **Zuordnung** | welche Figur gehört wem; auch für Gruß, Lösegeld, „Schlaumeier“, „Der böse …“ und Kartei | Regeln dazu |
@@ -36,12 +36,20 @@ Voraussetzung dafür, dass die Lizenz später frei wählbar ist:
 
 Maßgeblich für die Einzelheiten bleibt `mod.md`.
 
-### Bewusste Änderungen (Vorschlag)
+### Bewusste Änderungen
+Entschieden (Nutzer, 23.12.2026), wirksam mit der Umstellung der Konten (Schritt 5):
+- **Karma ändert die Auszahlung nicht mehr.** Bisher war es ein Faktor (Karma 50 halbe, 200 doppelte Pfennig). Es prägt weiter gekaufte Kolonisten. Es sinkt oder steigt nicht von selbst.
+- **Zuschlag nur noch für Subs und VIPs**, Moderatoren bekommen keinen mehr. Höhe einstellbar, zunächst wie in den RICS-Einstellungen des Nutzers (RICS-Vorgabe je Auszahlung: Grundbetrag 10, Sub +5, VIP +3). Wer beides ist, bekommt wie bisher beide.
+- **Neue Zuschauer starten bei 0 Pfennig.** Vorhandene Guthaben bleiben. Die tägliche Lootbox beim ersten Befehl gibt es weiter.
+- **Keine Befehle für Streamer und Moderatoren** zum Verwalten (Pfennig, Karma, Laden, Sperren). Bei Bedarf später.
+
+Vorschlag:
 - **Raid ohne Mindestzahl:** Der raidende Kanal reicht. Die Stärke begrenzt ohnehin die Bedrohung der Kolonie.
 - **Raid nur einmal melden**, keine zweite Einstellung mehr, die ihn still abschaltet.
 - **Kauf ganz oder gar nicht:** Erst prüfen, dann liefern, dann abbuchen. Scheitert die Lieferung, kostet es nichts.
 - **Ein Ort für Preise**, den Anzeige, Prüfung und Abbuchung gemeinsam nutzen.
-- **`!joinraid` kostet Karma erst, wenn der Angriff wirklich kommt** (gemeldet in `UEBERGABE.md`, noch nicht entschieden).
+
+Bleibt wie heute (Nutzer, 23.12.2026): `!joinraid` kostet bei einem feindlichen Twitch-Raid sofort Karma, auch wenn der Raid danach ausfällt.
 
 ## Aufbau
 Zuerst eine Trennschicht aus wenigen eigenen Schnittstellen (Namen vorläufig). Die übrige Mod kennt nur noch diese:
@@ -59,7 +67,7 @@ Zuerst eine Trennschicht aus wenigen eigenen Schnittstellen (Namen vorläufig). 
 - Regeln ohne Spielbezug kommen wie bisher nach `Core/` mit Unit-Tests.
 
 ### Speicherung (Vorschlag)
-- **Konten** liegen in einer eigenen Datei im Konfigurationsordner der Mod, unabhängig vom Spielstand, damit Zuschauer ihr Guthaben bei einer neuen Kolonie behalten.
+- **Konten** gelten für alle Spielstände gemeinsam (Nutzer, 23.12.2026) und liegen in einer eigenen Datei im Konfigurationsordner der Mod, damit Zuschauer ihr Guthaben bei einer neuen Kolonie behalten.
 - Geschrieben wird erst in eine zweite Datei, dann getauscht; die letzten Fassungen bleiben als Sicherung liegen. Ist die Datei beschädigt, lädt die Mod die Sicherung und meldet es, statt leer anzufangen.
 - **Zuordnung und Warteschlange** liegen im Spielstand, weil die Figuren dort leben.
 - Gespeichert werden Twitch-ID, Name, Pfennig, Karma und Zeitpunkte, kein Chattext. `!privat`-Zuschauer bekommen keinen neuen Eintrag. Vor der Umsetzung in `LIZENZ.md`, „Daten und Verbindungen“, eintragen.
@@ -85,14 +93,14 @@ Jeder Schritt ist ein eigener PR mit Unit-Tests, Test gegen die Attrappe, Spielt
 | 3 | Twitch-Raid | Angriff, halbe Stärke, friedlicher Besuch, Abstimmung, Entführung |
 | 4 | Neue Kolonisten, Zuordnung, Warteschlange, `!leave` | Zuordnungen übernommen und verglichen; Zuweisen im eigenen Fenster |
 | 5 | Konten, Auszahlung, Befehle und Antworten | Stände übernommen und verglichen; RICS nur noch installiert, ohne Aufgabe |
-| 6 | RICS entfernen: `Rics/`, `ChatTranslator`, `RICS_Chat.xml`, Abhängigkeit in `About.xml`; Abgleich des Codes; Lizenz | Spielstand lädt ohne RICS, ein Stream ohne RICS abgenommen |
+| 6 | RICS entfernen: `Rics/`, `ChatTranslator`, `RICS_Chat.xml`, Abhängigkeit in `About.xml`; Abgleich des Codes; Lizenz | Spielstand lädt ohne RICS, ein Stream ohne RICS abgenommen, Autor von RICS informiert |
 
 Die Reihenfolge geht vom geringsten zum größten Risiko: Laden und Raid lassen sich gefahrlos zurückschalten, die Konten nicht.
 
 **Aufwand:** grob 1.500 bis 2.500 Zeilen neuer Code (Schätzung). Dafür entfallen rund 1.100 Zeilen Anbindung.
 
 ## Prüfungen
-- **Unit-Tests:** Preise, Höchstmengen, zu wenig Guthaben, Lieferung schlägt fehl, doppelte Nachricht, Lootbox je Tag, Auszahlung (Kategorie, Lurker, Pause), Warteschlange, beschädigte Kontodatei, Übernahme einmal und zweimal.
+- **Unit-Tests:** Preise, Höchstmengen, zu wenig Guthaben, Lieferung schlägt fehl, doppelte Nachricht, Lootbox je Tag, Auszahlung (Kategorie, Lurker, Pause, Zuschläge, Karma ohne Einfluss), Warteschlange, beschädigte Kontodatei, Übernahme einmal und zweimal.
 - **Attrappe:** alle Zuschauerbefehle, Verbindungsabbruch, `!privat` vor und nach dem Kauf einer Figur.
 - **Spieltest:** Speichern und Laden mit offenem Beitrittsfenster und mit Warteschlange; Spielstand mit und ohne RICS; RimWorld 1.7, dazu 1.6, solange es als unterstützt gilt.
 - **Stream:** Abnahme durch den Nutzer nach jedem Schritt.
@@ -105,14 +113,24 @@ Die Reihenfolge geht vom geringsten zum größten Risiko: Laden und Raid lassen 
 ## Würdigung
 Twitch Toolkit und RICS haben gezeigt, wie Zuschauer in RimWorld mitspielen können, und dieses Projekt erst möglich gemacht. Auch wenn der Code neu entsteht, bleiben beide mit Link genannt (Nutzer, 23.12.2026): in der README, in `LIZENZ.md` und in der Mod-Beschreibung (`About.xml`), später auch auf einer Workshop-Seite. Die Nennung ist Dank und Verweis, kein Hinweis auf übernommenen Code, und legt keine Unterstützung durch die Autoren nahe.
 
-## Offene Fragen
-| # | Frage | Vorschlag |
-|---|---|---|
-| 1 | Welche RICS-Befehle nutzen Streamer und Moderatoren selbst (z. B. Pfennig schenken)? Heute dürfen sie alles. | nur die wirklich genutzten nachbauen |
-| 2 | Zuschlag bei der Auszahlung für Subs, VIPs und Mods: behalten, und wie hoch? | wie heute; Werte in den RICS-Einstellungen des Nutzers ablesen |
-| 3 | Soll das Karma weiter von selbst sinken und die Auszahlung beeinflussen? | ja, wie heute; Werte im Spiel ablesen |
-| 4 | Startguthaben neuer Zuschauer | wie heute eingestellt |
-| 5 | Wie kommt gekaufte Ware an? | Transportkapsel am Lager |
-| 6 | Konten für alle Spielstände gemeinsam? | ja |
-| 7 | Soll ein direkter Twitch-Weg für eine Steam-Fassung folgen? | erst nach Schritt 6 entscheiden |
-| 8 | Dem Autor von RICS Bescheid geben und danken? | ja, durch den Nutzer, vor der ersten Fassung ohne RICS |
+## Regelwerk für Zuschauer
+Die Pfennig-Regeln müssen dort zusammen an einer Stelle erklärt sein (Nutzer, 23.12.2026): Grundbetrag, Zuschlag für Subs und VIPs mit Zahlen, tägliche Lootbox, Wettbonus. Stand der Seite [RimWorld-Preisliste](https://bombingfritz.github.io/RimWorld-Preisliste/) am 23.12.2026: Der Zuschlag steht ohne Zahlen nur im ersten Reiter und fehlt bei den ausführlichen Pfennig-Regeln.
+- Mit Schritt 5 zu ändern: „Dein Karma wirkt als Faktor“ entfällt, Moderatoren fallen beim Zuschlag weg.
+- Die Seite liegt in einem eigenen Repository und wird dort geändert, zeitgleich mit der Fassung im Stream.
+
+## Entschieden (Nutzer, 23.12.2026)
+| Frage | Entscheidung |
+|---|---|
+| RICS-Befehle für Streamer und Moderatoren | vorerst keine |
+| Zuschlag bei der Auszahlung | Subs und VIPs; im Regelwerk zusammen mit dem Wettbonus erklären |
+| Karma und Auszahlung | kein Einfluss auf Pfennig |
+| Karma bei `!joinraid` | sofort, wie heute |
+| Startguthaben | nichts |
+| Lieferung gekaufter Ware | Transportkapsel |
+| Konten | gemeinsam für alle Spielstände |
+| Autor von RICS | vor der ersten Fassung ohne RICS Bescheid geben und danken; die KI entwirft den Text, der Nutzer schickt ihn ab |
+
+## Offen
+- Direkter Twitch-Weg für eine Steam-Fassung: nach Schritt 6 entscheiden (Vorschlag).
+- Werte des Nutzers für Grundbetrag und Zuschläge vor Schritt 5 aus seinen RICS-Einstellungen ablesen.
+- Wie ein Spielstand ohne RICS lädt: [UNGEKLÄRT], siehe „Übernahme der Stände“.
