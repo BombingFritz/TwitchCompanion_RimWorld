@@ -27,5 +27,7 @@
   </loadAfter>
   <description>Bindet RICS an den Twitch Companion JS server an: Befehle kommen über den Server, Antworten gehen über den Chatbot des Servers. RICS braucht dafür keinen eigenen Twitch-Token.
 
+Wegbereiter und Inspiration: Twitch Toolkit von hodlhodl1132 (https://github.com/hodlhodl1132/TwitchToolkit) und RICS von Captolamia (https://github.com/ekudram/-cap-RimworldInteractiveChatServices). Danke!
+
 Lizenz: GNU AGPL-3.0. Quellcode: https://github.com/BombingFritz/TwitchCompanion_RimWorld</description>
 </ModMetaData>

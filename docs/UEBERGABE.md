@@ -1,6 +1,6 @@
 # Übergabe
 
-Einstieg für eine neue Sitzung. Stand: 20.12.2026, Version 0.2.0. Diese Datei beschreibt nur den Zeitpunkt der Übergabe; maßgeblich bleiben die verlinkten Dokumente und GitHub. Nach dem Lesen den tatsächlichen Stand dort prüfen.
+Einstieg für eine neue Sitzung. Stand: 20.12.2026, Version 0.2.0; ergänzt am 23.12.2026 (#82). Diese Datei beschreibt nur den Zeitpunkt der Übergabe; maßgeblich bleiben die verlinkten Dokumente und GitHub. Nach dem Lesen den tatsächlichen Stand dort prüfen.
 
 ## Zuerst lesen
 1. `AGENTS.md` (Regeln), dann `docs/specs/mod.md`, `docs/ARCHITEKTUR.md`, `docs/OFFEN.md`, `docs/BUGS.md`.
@@ -17,11 +17,11 @@ Durchbruch für Diebe, Tierschutz-Aktivisten und Entführer ist geschrieben, geb
 ## Als Nächstes
 1. **Abnahme im Stream** (0.2.0 ist veröffentlicht und seit 20.12.2026 installiert)**:** Wilderer und Raubzwerge (#73), Schlaumeier (#57), Entführung und Lösegeld; mit der nächsten Version auch die Amerikaner (#77). Was der Nutzer dabei beurteilt, steht in `SPIELTEST.md`. Die Issues erst danach schließen. Bei #57 das Server-Issue #218 nur verlinken.
 2. **Übersichts-PDF:** nennt Wilderer, Raubzwerge und Amerikaner noch nicht (siehe `OFFEN.md`).
+3. **RICS ersetzen** (#82, Ziel des Nutzers vom 23.12.2026): Entwurf `specs/rics-ersatz.md`, Fragen beantwortet. Programmiert wird erst auf Auftrag des Nutzers, zuerst #81. Vor dem Schreiben der Ersatzteile den Abschnitt „Eigenständig bauen“ lesen: Quellcode von RICS dabei nicht öffnen.
 
 Weitere Ideen stehen in den offenen Issues, u. a. #68 (Kriegsschrei), #65 (Pawn umbauen), #58 (Bodycount-Befehl), #5 (Preisinflation).
 
 ## Dem Nutzer gemeldet, nicht entschieden
-- `!joinraid` kostet laut Code auch dann 10 Karma, wenn der Raid verworfen wird.
 - Ein Startparameter, der die Dulli-Variante für Tests festlegt, würde den automatischen Spieltest deutlich verkürzen.
 
 ## Arbeitsweise, die sich bewährt hat

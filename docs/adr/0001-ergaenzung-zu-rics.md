@@ -1,5 +1,7 @@
 # ADR 0001: Ergänzungs-Mod zu RICS, Twitch nur über den Server, AGPL-3.0
 
+**Abgelöst werden soll dieses ADR durch [ADR 0002](0002-rics-ersetzen.md)** (Ziel des Nutzers, 23.12.2026: RICS durch eigenen Code ersetzen). Bis RICS entfernt ist, gilt es für die laufende Fassung weiter.
+
 **Status:** Entwurf (19.11.2026). Vom Nutzer entschieden: Grundlage RICS statt Twitch Toolkit (19.11.2026), eigenes Repository, Lizenz passend zur Arbeit der anderen, Server als einzige Twitch-Verbindung. Von Claude vorgeschlagen: Anbindung über Einstiegspunkte und Harmony-Patches, Name.
 
 **Kontext:**
