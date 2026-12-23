@@ -59,6 +59,14 @@
 | Verwandte außerhalb der Kolonie im Stammbaum | mit Namen |
 | Weitere Unterseiten | soziales Geflecht, Vorräte, Tiere mit Stammbaum, Wiki-Links: Formatvorschlag in Spec `kartei.md`, Abschnitt „Erweiterung“ |
 
+## Entschieden (Nutzer, 23.12.2026, RICS)
+| Frage | Entscheidung |
+|---|---|
+| Grundlage RICS | wird schrittweise durch eigenen Code ersetzt, weil durch die Abhängigkeit zuletzt Fehler in die Mod kamen (#82, ADR 0002; löst Nr. 1 ab, sobald umgesetzt) |
+| Twitch Toolkit und RICS | bleiben dauerhaft als Wegbereiter und Inspiration genannt, auch wenn der Code neu gebaut ist |
+
+Offene Fragen dazu stehen in `specs/rics-ersatz.md`.
+
 ## Noch zu entscheiden
 | # | Frage | Vorschlag | Betrifft |
 |---|---|---|---|

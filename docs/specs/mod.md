@@ -2,6 +2,8 @@
 
 **Status:** Entwurf (19.11.2026), noch nicht vereinbart. Entscheidungen: [ADR 0001](../adr/0001-ergaenzung-zu-rics.md). Offene Fragen: [OFFEN.md](../OFFEN.md). Grundlage ist RICS (Nutzer, 19.11.2026: „lass uns auf RICS umschwenken“); geprüft am Quellcode von RICS (Branch `1.6`, Version 1.57, Stand in `ARCHITEKTUR.md`); RICS 1.56 startet beim Nutzer ohne Twitch-Token und lädt einen Spielstand ohne Fehler (20.11.2026).
 
+**Ausblick:** RICS soll schrittweise durch eigenen Code ersetzt werden (Nutzer, 23.12.2026, #82): [ADR 0002](../adr/0002-rics-ersetzen.md), Entwurf [`rics-ersatz.md`](rics-ersatz.md). Bis dahin gilt diese Spec.
+
 ## Ziel
 Zuschauer spielen RimWorld über die Mod **RICS** ([CAP] Rimworld Interactive Chat Service, `ekudram/-cap-RimworldInteractiveChatServices`, AGPL-3.0) mit, ohne dass RICS selbst mit Twitch spricht. Alles, was Twitch betrifft, läuft über den Twitch Companion JS server; dessen Chatbot DerBdu antwortet für das Spiel.
 
