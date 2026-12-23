@@ -165,16 +165,17 @@ namespace TwitchCompanion.RimWorld
             var request = new PawnGenerationRequest(kind, faction, PawnGenerationContext.NonPlayer, forceGenerateNewPawn: true,
                 fixedBiologicalAge: age, forcedXenotype: xenotype);
             request.AllowedDevelopmentalStages = DevelopmentalStage.Adult; // keine Kinder
+            // Wände und Türen tragen alle Trupps mit „Mine“ ab (#81).
+            request.ValidatorPreGear = x => !x.WorkTagIsDisabled(WorkTags.Mining);
             // Manche Vorgeschichten schließen Gewalt oder Bergbau aus; dann meldet das Spiel beim Schießen bzw. Schürfen einen Fehler.
             if (mapTroop) request.MustBeCapableOfViolence = true;
             if (variant == DulliVariant.Wilderer) request.ValidatorPreGear = x => !x.WorkTagIsDisabled(WorkTags.Shooting);
             if (variant == DulliVariant.Raubzwerge)
-            {
                 request.FixedGender = Gender.Male; // Bart
-                request.ValidatorPreGear = x => !x.WorkTagIsDisabled(WorkTags.Mining);
-            }
-            if (variant == DulliVariant.Amerikaner) request.ValidatorPreGear = x => !x.WorkTagIsDisabled(WorkTags.Shooting) && !x.WorkTagIsDisabled(WorkTags.Mining); // Wände tragen sie mit „Mine“ ab
+            if (variant == DulliVariant.Amerikaner) request.ValidatorPreGear = x => !x.WorkTagIsDisabled(WorkTags.Shooting) && !x.WorkTagIsDisabled(WorkTags.Mining);
             Pawn p = PawnGenerator.GeneratePawn(request);
+            SkillRecord mining = p.skills?.GetSkill(SkillDefOf.Mining);
+            if (mining != null && mining.Level < Breaching.MinMining) mining.Level = Breaching.MinMining;
             if (variant == DulliVariant.Wichtel) MakeElf(p);
             if (variant == DulliVariant.Tierschutz) MakeActivist(p);
             if (variant == DulliVariant.Wilderer) SetSkill(p, SkillDefOf.Shooting, Rng.Next(14, 19));

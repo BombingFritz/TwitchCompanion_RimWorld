@@ -6,6 +6,9 @@ Einstieg für eine neue Sitzung. Stand: 20.12.2026, Version 0.2.0. Diese Datei b
 1. `AGENTS.md` (Regeln), dann `docs/specs/mod.md`, `docs/ARCHITEKTUR.md`, `docs/OFFEN.md`, `docs/BUGS.md`.
 2. `docs/SPIELTEST.md`, bevor etwas im Spiel geprüft wird: Anleitung, automatischer Test, häufige Fehler.
 
+## Laufende Arbeit: Branch `diebe-durchbruch` (#81, Stand 23.12.2026)
+Durchbruch für Diebe, Tierschutz-Aktivisten und Entführer ist geschrieben, gebaut und mit Unit-Tests geprüft, aber **nicht im Spiel getestet und nicht installiert**. Der Nutzer hat die Spieltests für den Tag beendet; erst nach seinem Ja wieder starten. Danach: Szenen `xstall`, `xgehege`, `xpferd`, `xbeute`, `xbeutegreis`, `xgefangen`, `xopfer`, `xopfergenie` (Szenen-Werkzeug im Testordner), `trupp-test.ps1` für Amerikaner, dann installieren, veröffentlichen, PR.
+
 ## Was seit dem 18.12.2026 dazukam
 - Stehlen, Entführen und Lösegeld funktionieren im Spiel (PR #71), Schoki zurück (PR #72), „Schlaumeier“ für `!privat` (PR #74, #57), Wilderer und Raubzwerge (PR #75, #73).
 - Automatischer Spieltest für Wilderer und Raubzwerge, Anleitung und Fehlermuster.

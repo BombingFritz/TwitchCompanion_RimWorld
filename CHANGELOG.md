@@ -3,6 +3,12 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Behoben (Diebe, Tierschutz-Aktivisten, Entführer; Nutzer 23.12.2026, #81)
+- Kommen sie nicht an ihr Ziel, brechen sie jetzt durch Türen und Wände, wie die Amerikaner. Das gilt für Wichtel, Tattergreise, Weihnachtsmarkt, Kegelclub, Tierschutz-Aktivisten, Nackideis, Genies und Twitch-Raids, die jemanden entführen wollen.
+- Fällt die Tür hinter einem Dieb zu, bricht er zuerst hinaus. Vorher hob er die Beute immer wieder auf und ließ sie fallen.
+- Tierschutz-Aktivisten nehmen das kleinste Tier, das sie erreichen, auch aus einem Gehege, und tragen es hinaus. Vorher warteten sie vor dem Stall des kleinsten Tiers.
+- Ein Tier gilt erst als geschnappt, wenn es einer auf dem Arm hat, nicht mehr durch die Wand hindurch. Bleibt es zurück, gehört es wieder der Kolonie, ob verletzt oder gesund.
+- Im Log steht je Dieb, was er trägt, fallen lässt und mitnimmt (ohne Namen).
 ### Neu (Dulli-Trupp „Die Amerikaner kommen“, Nutzer 19. und 20.12.2026, #77)
 - Zwei bis vier stark übergewichtige, langsame, aber bestens ausgerüstete Amerikaner wollen nur eines: das Chemfuel der Kolonie. Ist der Weg versperrt, gehen sie durch die Wand. Jeder nimmt eine Traglast mit. Ab Bedrohung 300 tragen sie Sturmgewehre, darunter Schrotflinten.
 - Kolonisten lassen sie in Ruhe, solange niemand näher als 15 Felder kommt oder auf sie schießt. Fällt der Erste, ziehen alle ab.
