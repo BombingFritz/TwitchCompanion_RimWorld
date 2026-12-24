@@ -5,7 +5,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ## [Unveröffentlicht]
 ### Neu und geändert (Dulli-Trupp nach dem Stream vom 23.12.2026, Nutzer 24.12.2026)
 - **Einladung im Chat:** Der Bot nennt beim Kauf den Trupp und den Anführer und lädt zum Mitmachen ein (`!joinraid`, jetzt 60 statt 45 s), erinnert 20 s vor Schluss und nennt danach, wer mit Beute entkam. Bisher stand die Einladung nur kurz im Spiel. Abschaltbar.
-- **Belohnung:** Bringt die eigene Figur etwas von der Karte, gibt es 600 Pfennig, für den Käufer als Anführer 900 (einstellbar). Mitmachen kostet kein Karma mehr.
+- **Belohnung:** Bringt die eigene Figur etwas von der Karte, gibt es 600 Pfennig, für den Käufer als Anführer 900 (einstellbar).
 - **Weihnachtsmarkt und Kegelclub** kommen im Drogenrausch (Go-Juice), kräftig und als ordentliche Nahkämpfer.
 - **Mindestens halbe Stärke:** Auch ohne Mitmacher kommt mindestens die Hälfte dessen, was die Bedrohung trägt (aufgefüllt höchstens bis 20). Wilderer, Raubzwerge und Amerikaner behalten ihre eigenen Grenzen.
 - **Diebe stecken ihre Beute ein.** Auf dem Arm ließen sie sie fallen, sobald sie sich wehrten. Verpacktes wie Möbel bleibt auf dem Arm.

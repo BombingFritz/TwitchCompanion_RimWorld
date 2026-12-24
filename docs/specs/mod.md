@@ -213,7 +213,7 @@ Kleiner, kaufbarer negativer Angriff, gebaut wie das Killerkaninchen (Klasse `Du
   - **Amerikaner** (Nutzer, 19. und 20.12.2026, #77; immer möglich): hochklassig ausgerüstet, stark übergewichtig und langsam. Alter 22 bis 45, dicker Körper, Zustand „stark übergewichtig“ (`TC_Overweight`, Bewegung −40 %, bleibt dauerhaft; auch ohne Biotech), Schießen und Bergbau 8 bis 12. Hemd, Flakweste, Flakhose, Flakjacke und Helm sowie die Waffe in exzellenter Qualität: ab Bedrohung 300 Sturmgewehre, darunter Schrotflinten. Einer hat ein Buch „Freiheit & Demokratie“ in der Tasche (Roman des Spiels, Qualität schlecht). Fertigkeiten, Qualität und −40 % sind Vorschläge von Claude.
   - **Weihnachtswichtel** (nur im Dezember, echte Zeit): rot gefärbte Strickmütze, grünes Hemd, rote Hose, unbewaffnet. Jeder hat eine Schoki in der Tasche (Nutzer, 19.12.2026 wieder eingeführt; war vom 17. bis 19.12. weg, weil sie zu Unrecht als Grund fürs sofortige Abziehen galt). Klein, flink und schwach (Nutzer, 12.12.2026): schmaler Körper, Nahkampf 0 bis 2; mit Biotech dazu die Gene schneller Läufer, zart und schwacher Nahkampf.
 - **Ankunft:** großer Brief wie bei einem Raid (pausiert nach den Spieleinstellungen; bei Wilderern, Raubzwergen und Amerikanern der kleinere gelbe) mit Titel und Erklärung der Variante und den Namen; Angriff auf die Kolonie (ohne Entführen und Stehlen, Rückzug möglich). Danach hält die Ereignis-Abstimmung ihre Ruhezeit ein.
-- **Karma:** Käufer −10, Mitmacher 0 (bis 24.12.2026 −5), Kolonie −1 je Dulli (kleiner als beim Kaninchen). Zählt nicht als Angriff für die Folgeraid-Regeln.
+- **Karma:** Käufer −10, Mitmacher −5, Kolonie −1 je Dulli (kleiner als beim Kaninchen). Zählt nicht als Angriff für die Folgeraid-Regeln.
 
 ## Ziele der Angreifer, Entführung und Lösegeld (Nutzer, 12.12.2026)
 - **Motive der Dulli-Trupps:** Nackideis und Genies wollen **entführen**; Tattergreise („Kaffee und Kuchen“), Weihnachtsmarkt, Kegelclub und Wichtel („Geschenke“) wollen **Vorräte stehlen** (siehe „Stehlen“; eine Vorliebe für Essen oder Bier steht nur im Brief); die **Tierschutz-Aktivisten** wollen **ein Tier stehlen**; **Wilderer** jagen Wild, **Raubzwerge** bauen Erz ab; **Amerikaner** holen nur Chemfuel. Der Ankunftsbrief nennt das Ziel.
@@ -257,7 +257,7 @@ Zwei Ebenen. Alle Zahlen sind Vorschläge von Claude und in den Einstellungen un
 | Killer-Kaninchen gekauft | −20 |
 | beim Kaninchen-Angriff mitgemacht | −10 |
 | `!joinraid` bei einem feindlichen Twitch-Raid (einmal je Raid; nicht bei einem friedlichen Besuch) | −10 |
-| Dulli-Trupp gekauft / mitgemacht | −10 / 0 |
+| Dulli-Trupp gekauft / mitgemacht | −10 / −5 |
 | Gruß an den Kolonisten eines anderen Zuschauers | +1 |
 
 **Folgen für Einlösungen:** Kauft jemand einen neuen Kolonisten (`!pawn`), prägt sein Karma den Kolonisten: unter 40 eine schlechte Eigenschaft (Psychopath, Weichei, langsamer Lerner, depressiv, flatterhaft, aufreibend; **nie Pyromane und nie faul oder träge**, Nutzer 22.11.2026) und schwer krank (Pest, Malaria oder Grippe); unter 70 eine schlechte Eigenschaft; ab 160 eine gute (fleißig, zäh, schneller Lerner, Frohnatur, eiserner Wille). Brief „Karma“ im Spiel. Weitere Einlösungen später.

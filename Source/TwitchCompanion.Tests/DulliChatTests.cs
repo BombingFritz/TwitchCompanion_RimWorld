@@ -71,9 +71,9 @@ namespace TwitchCompanion.RimWorld.Tests
         public void MindestensHalbeStaerke(float points, int names, DulliVariant v, int expected) => Assert.Equal(expected, DulliTroop.Size(points, 1f, names, v));
 
         [Fact]
-        public void MitmachenKostetKeinKarmaMehr()
+        public void MitmachenKostetWeiterKarma() // Nutzer, 24.12.2026: „so wie vorher“
         {
-            Assert.Equal(0f, KarmaRules.ViewerDelta(KarmaAction.DulliJoin));
+            Assert.Equal(-5f, KarmaRules.ViewerDelta(KarmaAction.DulliJoin));
             Assert.Equal(-10f, KarmaRules.ViewerDelta(KarmaAction.DulliPurchase));
         }
     }
