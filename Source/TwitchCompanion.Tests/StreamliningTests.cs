@@ -72,6 +72,19 @@ namespace TwitchCompanion.RimWorld.Tests
             Assert.Equal(new[] { "Dosenbrot", "Rausch", "Ei", "Kartoffeln", "Flausch", "Holz", "Schoki", "Hausmittel" }, ShopSelection.Default.Select(e => e.CustomName));
             Assert.All(ShopSelection.Default, e => Assert.True(e.MaxPerPurchase > 0));
         }
+
+        [Theory] // Stapelgrößen aus RimWorld 1.7
+        [InlineData("Dosenbrot", 25, 13)]
+        [InlineData("Hausmittel", 25, 13)]
+        [InlineData("Rausch", 150, 75)]
+        [InlineData("Ei", 75, 38)]
+        [InlineData("Kartoffeln", 75, 38)]
+        [InlineData("Schoki", 75, 38)]
+        [InlineData("Flausch", 100, 50)]
+        [InlineData("Holz", 75, 50)]  // war schon mehr als ein halber Stapel
+        [InlineData("Rausch", 0, 2)]  // Stapelgröße unbekannt
+        public void MindestensEinHalberStapelJeKauf(string name, int stack, int expected) =>
+            Assert.Equal(expected, ShopSelection.Limit(ShopSelection.Default.Single(e => e.CustomName == name), stack));
     
         [Fact]
         public void AlteVorgabeWirdErsetztEigeneBleibt()

@@ -9,6 +9,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - **Weihnachtsmarkt und Kegelclub** kommen im Drogenrausch (Go-Juice), kräftig und als ordentliche Nahkämpfer.
 - **Mindestens halbe Stärke:** Auch ohne Mitmacher kommt mindestens die Hälfte dessen, was die Bedrohung trägt (aufgefüllt höchstens bis 20). Wilderer, Raubzwerge und Amerikaner behalten ihre eigenen Grenzen.
 - **Diebe stecken ihre Beute ein.** Auf dem Arm ließen sie sie fallen, sobald sie sich wehrten. Verpacktes wie Möbel bleibt auf dem Arm.
+### Geändert (Laden, Nutzer 24.12.2026)
+- Je Kauf gibt es jetzt mindestens einen halben Stapel des Spiels, z. B. 75 statt 2 Rausch und 13 statt 3 Dosenbrot. Ein schon eingerichteter Laden wird beim ersten Start einmalig angehoben; höhere eigene Grenzen bleiben.
 ### Behoben (Spam-Verwarnungen)
 - Verwarnungen „im Chat“ erschienen nur im Spiel, wenn Antworten sonst im Spiel stehen. Jetzt gehen sie wirklich in den Chat.
 ### Behoben (Diebe, Tierschutz-Aktivisten, Entführer; Nutzer 23.12.2026, #81)

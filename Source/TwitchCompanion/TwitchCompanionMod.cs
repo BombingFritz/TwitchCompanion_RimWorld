@@ -27,6 +27,8 @@ namespace TwitchCompanion.RimWorld
         public bool repliesInGame = true;
         /// <summary>Spam-Verwarnungen im Chat statt nur im Spiel (Nutzer, 14.12.2026; Vorgabe an).</summary>
         public bool spamWarningsInChat = true;
+        /// <summary>Grenzen im vorhandenen Laden sind einmal auf mindestens einen halben Stapel angehoben (Nutzer, 24.12.2026).</summary>
+        public bool shopLimitsRaised;
         public bool autoLootbox = true;
         public string allowedCommands = CommandFilter.DefaultAllowed;
         public int pawnCooldownMinutes = 30;
@@ -178,6 +180,7 @@ namespace TwitchCompanion.RimWorld
             Scribe_Values.Look(ref germanChat, "germanChat", true);
             Scribe_Values.Look(ref repliesInGame, "repliesInGame", true);
             Scribe_Values.Look(ref spamWarningsInChat, "spamWarningsInChat", true);
+            Scribe_Values.Look(ref shopLimitsRaised, "shopLimitsRaised", false);
             Scribe_Values.Look(ref autoLootbox, "autoLootbox", true);
             Scribe_Values.Look(ref allowedCommands, "allowedCommands", CommandFilter.DefaultAllowed);
             Scribe_Values.Look(ref pawnCooldownMinutes, "pawnCooldownMinutes", 30);
@@ -541,7 +544,7 @@ namespace TwitchCompanion.RimWorld
                 + (Settings.spamStrikes?.Count(e => e.EndsWith("=3")) ?? 0) + ".");
             list.CheckboxLabeled("  Spam-Verwarnungen im Chat", ref Settings.spamWarningsInChat,
                 "An: Verwarnungen schreibt der Bot in den Chat, auch wenn Antworten sonst nur im Spiel erscheinen – wer spammt, schaut oft nicht auf den Stream. Aus: wie alle anderen Antworten.");
-            list.Label("  Laden: " + string.Join(", ", ShopSelection.Default.Select(e => e.CustomName + " (max. " + e.MaxPerPurchase + ")")));
+            list.Label("  Laden: " + string.Join(", ", ShopSelection.Default.Select(e => e.CustomName + " (max. " + RicsEconomy.ShopLimit(e) + ")")));
             if (list.ButtonText("Laden auf diese Auswahl beschränken …"))
             {
                 Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(

@@ -71,6 +71,12 @@ namespace TwitchCompanion.RimWorld.Core
 
     public static class ShopSelection
     {
+        /// <summary>
+        /// Grenze je Kauf: mindestens ein halber Stapel des Spiels (Nutzer, 24.12.2026; vorher feste kleine Mengen wie 2 Rausch). Gegen
+        /// Warenfluten bremst der Preis.
+        /// </summary>
+        public static int Limit(ShopEntry entry, int stackLimit) => Math.Max(entry.MaxPerPurchase, (Math.Max(1, stackLimit) + 1) / 2);
+
         public static readonly IReadOnlyList<ShopEntry> Default = new[]
         {
             new ShopEntry("Beer", "Dosenbrot", 3),

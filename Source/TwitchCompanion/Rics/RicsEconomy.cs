@@ -267,7 +267,7 @@ namespace TwitchCompanion.RimWorld.Rics
                     Set(item, "Enabled", true);
                     Set(item, "CustomName", e.CustomName);
                     Set(item, "HasQuantityLimit", true);
-                    Set(item, "QuantityLimit", e.MaxPerPurchase);
+                    Set(item, "QuantityLimit", ShopLimit(e));
                     PropertyInfo mode = AccessTools.Property(item.GetType(), "LimitMode");
                     if (mode != null && mode.PropertyType.IsEnum) mode.SetValue(item, Enum.Parse(mode.PropertyType, "Each"));
                     missing.Remove(defName);
@@ -281,6 +281,33 @@ namespace TwitchCompanion.RimWorld.Rics
             }
             AccessTools.Method(inventory, "SaveStoreToJsonImmediate")?.Invoke(null, null);
             return on + " Items im Laden, " + off + " abgeschaltet" + (missing.Count > 0 ? "; nicht gefunden: " + string.Join(", ", missing) : string.Empty);
+        }
+
+        /// <summary>Grenze je Kauf nach der Stapelgröße im laufenden Spiel; Mods können sie ändern.</summary>
+        public static int ShopLimit(ShopEntry e) => ShopSelection.Limit(e, DefDatabase<ThingDef>.GetNamedSilentFail(e.DefName)?.stackLimit ?? 1);
+
+        /// <summary>
+        /// Zu kleine Grenzen im vorhandenen Laden einmalig anheben, damit niemand dafür den Laden neu einrichten muss (Nutzer, 24.12.2026).
+        /// Höhere und abgeschaltete Grenzen bleiben. Liefert, wie viele angehoben wurden, oder <c>null</c>, solange RICS seinen Laden noch
+        /// nicht geladen hat.
+        /// </summary>
+        public static int? RaiseShopLimits(IEnumerable<ShopEntry> entries)
+        {
+            Type inventory = AccessTools.TypeByName(Ns + "Store.StoreInventory");
+            if (Current.Game == null || !(AccessTools.Property(inventory, "AllStoreItems")?.GetValue(null) is IDictionary items) || items.Count == 0) return null;
+            Dictionary<string, ShopEntry> wanted = entries.ToDictionary(e => e.DefName, StringComparer.OrdinalIgnoreCase);
+            int raised = 0;
+            foreach (object item in items.Values)
+            {
+                string defName = Get<string>(item, "DefName", null);
+                if (defName == null || !wanted.TryGetValue(defName, out ShopEntry e) || !Get(item, "Enabled", false) || !Get(item, "HasQuantityLimit", false)) continue;
+                int limit = ShopLimit(e);
+                if (Get(item, "QuantityLimit", 0) >= limit) continue;
+                Set(item, "QuantityLimit", limit);
+                raised++;
+            }
+            if (raised > 0) AccessTools.Method(inventory, "SaveStoreToJsonImmediate")?.Invoke(null, null);
+            return raised;
         }
 
         public static void SaveViewers() => AccessTools.Method(AccessTools.TypeByName(Ns + "Viewers"), "SaveViewers")?.Invoke(null, null);

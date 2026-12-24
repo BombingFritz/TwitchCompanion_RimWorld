@@ -45,6 +45,7 @@ namespace TwitchCompanion.RimWorld
         private static string _serverOverride;
         private static float _nextPrefixCheck;
         private static bool _activityResetDone;
+        private static DateTime _nextShopCheckUtc;
         private static bool _lastLive;
         /// <summary>Spiel, für das die Privat-Liste schon geprüft ist.</summary>
         private static Game _privacyGame;
@@ -163,6 +164,26 @@ namespace TwitchCompanion.RimWorld
         {
             _mainThreadId = Thread.CurrentThread.ManagedThreadId;
             while (BackgroundLog.TryDequeue(out string msg)) Log.Message(LogPrefix + msg);
+
+            // RICS lädt seinen Laden etwas später als das Spiel, deshalb bis zum Erfolg alle 10 s.
+            if (!Settings.shopLimitsRaised && Settings.enabled && RicsApi.Available && Find.TickManager != null && DateTime.UtcNow >= _nextShopCheckUtc)
+            {
+                _nextShopCheckUtc = DateTime.UtcNow.AddSeconds(10);
+                try
+                {
+                    if (RicsEconomy.RaiseShopLimits(ShopSelection.Default) is int raised)
+                    {
+                        Settings.shopLimitsRaised = true;
+                        Settings.Write();
+                        Log.Message(LogPrefix + "Laden: " + raised + " Mengengrenzen auf mindestens einen halben Stapel angehoben.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Settings.shopLimitsRaised = true; // nur in diesem Lauf nicht weiter versuchen; ohne Write kommt es beim nächsten Start wieder
+                    Log.Warning(LogPrefix + "Mengengrenzen im Laden: " + (ex.InnerException ?? ex).Message);
+                }
+            }
 
             if (!_activityResetDone && RicsApi.Available && Find.TickManager != null)
             {
