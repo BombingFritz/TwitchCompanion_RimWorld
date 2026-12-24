@@ -76,7 +76,10 @@ namespace TwitchCompanion.RimWorld
         /// <summary>Dulli-Trupp (Nutzer, 12.12.2026).</summary>
         public bool dullisEnabled = true;
         public float dulliPriceShare = DulliTroop.DefaultPriceShare;
-        public int dulliWindowSeconds = KillerRabbits.DefaultWindowSeconds;
+        public int dulliWindowSeconds = DulliChat.DefaultWindowSeconds;
+        /// <summary>Der Bot lädt im Chat zum Mitmachen ein, erinnert einmal und nennt, wer mit Beute entkam (Nutzer, 24.12.2026).</summary>
+        public bool dulliChat = true;
+        public int dulliBonus = DulliChat.DefaultBonus, dulliLeaderBonus = DulliChat.DefaultLeaderBonus;
         public int dulliCooldownMinutes = 20;
         public float dulliStrengthFactor = 1f;
         public long lastDulliTicks;
@@ -209,7 +212,10 @@ namespace TwitchCompanion.RimWorld
             Scribe_Values.Look(ref dullisEnabled, "dullisEnabled", true);
             // Neue Schlüssel nach dem Stream vom 16.12.2026 (Dulli-Trupp 60 → 75 %, Fenster 90 → 45 s).
             Scribe_Values.Look(ref dulliPriceShare, "dulliPriceShare2", DulliTroop.DefaultPriceShare);
-            Scribe_Values.Look(ref dulliWindowSeconds, "dulliWindowSeconds2", KillerRabbits.DefaultWindowSeconds);
+            Scribe_Values.Look(ref dulliWindowSeconds, "dulliWindowSeconds3", DulliChat.DefaultWindowSeconds); // 3: neue Vorgabe 60 s
+            Scribe_Values.Look(ref dulliChat, "dulliChat", true);
+            Scribe_Values.Look(ref dulliBonus, "dulliBonus", DulliChat.DefaultBonus);
+            Scribe_Values.Look(ref dulliLeaderBonus, "dulliLeaderBonus", DulliChat.DefaultLeaderBonus);
             Scribe_Values.Look(ref dulliCooldownMinutes, "dulliCooldownMinutes", 20);
             Scribe_Values.Look(ref dulliStrengthFactor, "dulliStrengthFactor", 1f);
             Scribe_Values.Look(ref lastDulliTicks, "lastDulliTicks", 0L);
@@ -348,7 +354,7 @@ namespace TwitchCompanion.RimWorld
 
         private string _intervalBuffer, _voteSecondsBuffer, _optionsBuffer, _graceBuffer, _quietBuffer;
         private bool _showCatalog;
-        private string _rabbitWindowBuffer, _rabbitCooldownBuffer, _halfLifeBuffer, _karteiBuffer, _dulliWindowBuffer, _dulliCooldownBuffer, _greetPriceBuffer, _dulliTestJoinersBuffer, _karteiMaxKbBuffer;
+        private string _rabbitWindowBuffer, _rabbitCooldownBuffer, _halfLifeBuffer, _karteiBuffer, _dulliWindowBuffer, _dulliCooldownBuffer, _greetPriceBuffer, _dulliTestJoinersBuffer, _karteiMaxKbBuffer, _dulliBonusBuffer, _dulliLeaderBuffer;
 
         /// <summary>Ereignis-Abstimmung: Der Erzähler schlägt vor, der Chat wählt (Stufe 3, Feature-Issue #4).</summary>
         private void DrawEvents(Listing_Standard list)
@@ -447,8 +453,11 @@ namespace TwitchCompanion.RimWorld
             Settings.dulliPriceShare = (float)Math.Round(list.Slider(Settings.dulliPriceShare, 0.1f, 2f) * 20f) / 20f;
             list.TextFieldNumericLabeled("  Beitrittsfenster (s)", ref Settings.dulliWindowSeconds, ref _dulliWindowBuffer, 15, 600);
             list.TextFieldNumericLabeled("  Höchstens alle … min", ref Settings.dulliCooldownMinutes, ref _dulliCooldownBuffer, 0, 600);
+            list.CheckboxLabeled("  Im Chat einladen", ref Settings.dulliChat, "Der Bot schreibt beim Kauf, wer kommt und wie man mitmacht, erinnert kurz vor Schluss und nennt danach, wer mit Beute entkam.");
+            list.TextFieldNumericLabeled("  Belohnung mit Beute (Pfennig)", ref Settings.dulliBonus, ref _dulliBonusBuffer, 0, 100000);
+            list.TextFieldNumericLabeled("  Belohnung für den Anführer (Pfennig)", ref Settings.dulliLeaderBonus, ref _dulliLeaderBuffer, 0, 100000);
             list.Label("  Stärke: so viele, wie die Bedrohung trägt (je Variante " + (int)DulliTroop.MinPower + " bis "
-                + (int)DulliTroop.MaxPower + " je Dulli), mal " + Settings.dulliStrengthFactor.ToString("0.0#") + "; mindestens " + DulliTroop.MinTroop + ", wenn es trägt");
+                + (int)DulliTroop.MaxPower + " je Dulli), mal " + Settings.dulliStrengthFactor.ToString("0.0#") + "; mindestens die Hälfte davon und " + DulliTroop.MinTroop + ", wenn es trägt");
             Settings.dulliStrengthFactor = (float)Math.Round(list.Slider(Settings.dulliStrengthFactor, 0.5f, 3f) * 4f) / 4f;
             if (Dullis.LastAttack != null) list.Label("  Zuletzt: " + Dullis.LastAttack);
             if (Current.Game != null && Dullis.Preview() is string preview) list.Label("  " + preview);

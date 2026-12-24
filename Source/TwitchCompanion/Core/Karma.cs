@@ -36,7 +36,7 @@ namespace TwitchCompanion.RimWorld.Core
                 case KarmaAction.RabbitJoin: return -10f;
                 case KarmaAction.RaidJoin: return -10f;
                 case KarmaAction.DulliPurchase: return -10f; // kleiner als das Kaninchen (Nutzer, 12.12.2026: kleineres negatives Ereignis)
-                case KarmaAction.DulliJoin: return -5f;
+                case KarmaAction.DulliJoin: return 0f; // bis 24.12.2026 -5; hielt vermutlich vom Mitmachen ab
                 case KarmaAction.Greeting: return 1f;        // kaum (Nutzer, 12.12.2026)
                 default: return 0f;
             }

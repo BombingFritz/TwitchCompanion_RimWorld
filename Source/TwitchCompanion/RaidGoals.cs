@@ -38,6 +38,13 @@ namespace TwitchCompanion.RimWorld
             public bool AnimalTaken;
             /// <summary>Diebe: was jeder gerade trägt, fürs Protokoll.</summary>
             public readonly Dictionary<Pawn, string> Carrying = new Dictionary<Pawn, string>();
+            /// <summary>Diebe: wie viele Stück jeder schon bei der Ankunft in der Tasche hatte (Wichtel: Schoki); mehr ist Beute.</summary>
+            public readonly Dictionary<Pawn, int> PocketAtStart = new Dictionary<Pawn, int>();
+            /// <summary>Dulli-Trupp: welche Figur welchem Zuschauer gehört, für die Belohnung (Nutzer, 24.12.2026).</summary>
+            public Dictionary<Pawn, DulliMember> Members;
+            public DulliVariant Variant;
+            public readonly HashSet<Pawn> Escaped = new HashSet<Pawn>();
+            public readonly List<DulliWinner> Winners = new List<DulliWinner>();
             /// <summary>Der Trupp holt gerade Opfer; schon verschleppt sind <see cref="Taken"/>.</summary>
             public bool Grabbing;
             public int Taken;
@@ -57,6 +64,13 @@ namespace TwitchCompanion.RimWorld
             public readonly HashSet<Thing> Walls = new HashSet<Thing>();
             /// <summary>Amerikaner: wo gerade einer arbeitet; dort warten die anderen.</summary>
             public IntVec3 Spot;
+        }
+
+        /// <summary>Ein Zuschauer im Dulli-Trupp; ohne <see cref="UserId"/> (Testknopf) gibt es keine Pfennig.</summary>
+        public sealed class DulliMember
+        {
+            public string UserId, Name;
+            public bool Leader;
         }
 
         /// <summary>Laufende Lösegeld-Sammlung.</summary>
@@ -83,14 +97,16 @@ namespace TwitchCompanion.RimWorld
         // ── Anmelden ───────────────────────────────────────────────────
 
         /// <summary>Einen Trupp mit Ziel anmelden (Dulli-Trupp oder Twitch-Raid).</summary>
-        public static void Track(Map map, Faction faction, Lord lord, List<Pawn> pawns, RaidMotive motive, KidnapSource source, string kidnappers)
+        public static void Track(Map map, Faction faction, Lord lord, List<Pawn> pawns, RaidMotive motive, KidnapSource source, string kidnappers,
+            Dictionary<Pawn, DulliMember> members = null, DulliVariant variant = default)
         {
             if (map == null || pawns == null || pawns.Count == 0 || motive == RaidMotive.Assault) return;
             var g = new Group
             {
                 Map = map, Faction = faction, Lord = lord, Pawns = pawns.ToList(), Motive = motive, Source = source, Kidnappers = kidnappers,
-                Initial = pawns.Count, VictimTarget = Kidnapping.VictimTarget(pawns.Count), StartTick = Find.TickManager.TicksGame,
+                Initial = pawns.Count, VictimTarget = Kidnapping.VictimTarget(pawns.Count), StartTick = Find.TickManager.TicksGame, Members = members, Variant = variant,
             };
+            foreach (Pawn p in g.Pawns) g.PocketAtStart[p] = InPocket(p);
             if (motive == RaidMotive.StealAnimal)
             {
                 g.TargetAnimal = PickAnimal(g, g.Pawns);
@@ -123,8 +139,8 @@ namespace TwitchCompanion.RimWorld
                 // Auch fertige Trupps bleiben angemeldet, bis alle weg sind: P16 erkennt die Entführer erst, wenn sie die Karte verlassen.
                 if (!g.Pawns.All(p => p.Dead || !p.Spawned || p.Downed)) continue;
                 Groups.Remove(g);
-                NoteLoads(g);
-                GiveBack(g);
+                try { NoteLoads(g); GiveBack(g); Announce(g); }
+                catch (Exception ex) { Log.Warning(LogPrefix + "Trupp " + g.Motive + " abmelden: " + ex); }
             }
             if (Groups.Count == 0 && ByPawn.Count > 0) ByPawn.Clear();
 
@@ -159,7 +175,7 @@ namespace TwitchCompanion.RimWorld
                 g.NextTick = now + (g.Motive == RaidMotive.Steal || g.Motive == RaidMotive.Kidnap ? StealCheckTicks : MapTroopCheckTicks);
                 try
                 {
-                    if (g.Motive == RaidMotive.Steal) NoteLoads(g);
+                    NoteLoads(g);
                     if (g.Done) continue;
                     if (IsMapTroop(g)) CheckMapTroop(g, now);
                     else Check(g, now);
@@ -246,7 +262,7 @@ namespace TwitchCompanion.RimWorld
         /// </summary>
         private static void SendThieves(Group g, List<Pawn> standing, int now)
         {
-            List<Pawn> idle = standing.Where(p => p.CurJobDef != JobDefOf.Steal && p.carryTracker?.CarriedThing == null && CanCarry(p)).ToList();
+            List<Pawn> idle = standing.Where(p => p.CurJobDef != JobDefOf.Steal && p.CurJobDef != JobDefOf.TakeInventory && !HasLoot(g, p) && CanCarry(p)).ToList();
             if (idle.Count == 0) return;
             bool late = now - g.StartTick > Breaching.GiveUpTicks;
             List<Thing> loot = late ? new List<Thing>() : FindLoot(g.Map, g.Faction);
@@ -259,9 +275,10 @@ namespace TwitchCompanion.RimWorld
                 if (item != null && RCellFinder.TryFindBestExitSpot(thief, out IntVec3 exit))
                 {
                     loot.Remove(item);
-                    Job job = JobMaker.MakeJob(JobDefOf.Steal, item, exit);
-                    job.count = Loot.Count(item.stackCount, thief.GetStatValue(StatDefOf.CarryingCapacity), item.def.VolumePerUnit);
-                    Send(g, thief, job);
+                    int pocket = PocketCount(thief, item);
+                    Job job = pocket > 0 ? JobMaker.MakeJob(JobDefOf.TakeInventory, item) : JobMaker.MakeJob(JobDefOf.Steal, item, exit);
+                    job.count = pocket > 0 ? pocket : Loot.Count(item.stackCount, thief.GetStatValue(StatDefOf.CarryingCapacity), item.def.VolumePerUnit);
+                    Send(g, thief, job); // Eingestecktes trägt er mit dem Grundauftrag „Karte verlassen und sich wehren“ hinaus
                 }
                 else if (!digging && may && BreachFor(g, thief, best)) digging = true;
                 else if (digging && !(thief.GetLord()?.LordJob is LordJob_AssaultColony)) WaitAt(thief, g.Spot); // sein Grundauftrag wäre „Karte verlassen“
@@ -270,31 +287,75 @@ namespace TwitchCompanion.RimWorld
             List<Pawn> rest = idle.Where(p => p.CurJobDef != JobDefOf.Steal && !(p.GetLord()?.LordJob is LordJob_ExitMapBest)).ToList();
             if (rest.Count > 0) ReplaceLord(g, new LordJob_ExitMapBest(LocomotionUrgency.Jog, true, true), rest); // nichts (mehr) da
             foreach (Pawn p in idle.Where(p => p.CurJobDef == JobDefOf.Wait)) p.jobs.EndCurrentJob(JobCondition.InterruptForced);
-            g.Done = late || !standing.Any(p => p.CurJobDef == JobDefOf.Steal || p.carryTracker?.CarriedThing != null); // sonst könnte noch einer etwas verlieren
+            g.Done = late || !standing.Any(p => p.CurJobDef == JobDefOf.Steal || p.CurJobDef == JobDefOf.TakeInventory || p.carryTracker?.CarriedThing != null); // sonst könnte noch einer etwas verlieren
         }
 
+        private static int InPocket(Pawn p) => p.inventory == null ? 0 : p.inventory.innerContainer.Sum(t => t.stackCount);
+
+        /// <summary>Beute auf dem Arm oder in der Tasche.</summary>
+        private static bool HasLoot(Group g, Pawn p) => p.carryTracker?.CarriedThing != null || (g.PocketAtStart.TryGetValue(p, out int had) && InPocket(p) > had);
+
         /// <summary>
-        /// Protokoll je Dieb: aufgehoben, fallen gelassen, mitgenommen (Nutzer, 23.12.2026: Nehmen sie wirklich mit, was sie sollen?). Ohne Namen,
-        /// denn Angreifer heißen wie Zuschauer.
+        /// Wie viel davon ein Dieb einstecken kann, nach Gewicht; 0: nur auf dem Arm (Verpacktes wie Möbel, zu Schweres). Was er auf dem Arm
+        /// trägt, lässt er fallen, sobald er sich wehrt (Nutzer, 24.12.2026, Stream vom 23.12.2026: drei von drei ohne Beute).
+        /// </summary>
+        private static int PocketCount(Pawn p, Thing item) =>
+            item is MinifiedThing || item is Pawn || item is Corpse ? 0 : Math.Min(item.stackCount, MassUtility.CountToPickUpUntilOverEncumbered(p, item));
+
+        /// <summary>
+        /// Protokoll und Belohnung: aufgehoben, fallen gelassen, mitgenommen (Nutzer, 23.12.2026: Nehmen sie wirklich mit, was sie sollen?). Ohne
+        /// Namen im Log, denn Angreifer heißen wie Zuschauer.
         /// </summary>
         private static void NoteLoads(Group g)
         {
-            if (g.Motive != RaidMotive.Steal) return;
             for (int i = 0; i < g.Pawns.Count; i++)
             {
                 Pawn p = g.Pawns[i];
-                Thing thing = p.Spawned && !p.Dead ? p.carryTracker?.CarriedThing : null;
+                if (g.Escaped.Contains(p)) continue;
+                bool here = p.Spawned && !p.Dead, left = !p.Spawned && !p.Dead && !p.Downed && Find.WorldPawns.Contains(p);
+                string now = null;
+                if (here && p.carryTracker?.CarriedThing != null) now = p.carryTracker.CarriedThing.def.defName + " x" + p.carryTracker.CarriedThing.stackCount;
+                else if ((here || left) && g.Motive != RaidMotive.StealFuel && g.PocketAtStart.TryGetValue(p, out int had) && InPocket(p) > had) now = "Tasche x" + (InPocket(p) - had);
                 g.Carrying.TryGetValue(p, out string before);
                 string who = "Dieb " + (i + 1) + " von " + g.Initial + " ";
-                if (thing != null && before == null) Note(who + "trägt " + (g.Carrying[p] = thing.def.defName + " x" + thing.stackCount) + ".");
-                else if (thing == null && before != null)
+                if (left)
                 {
-                    g.Carrying.Remove(p);
-                    Note(who + (p.Dead || p.Downed ? "ist gefallen und verliert " : p.Spawned ? "lässt fallen: " : "verlässt die Karte mit ") + before + ".");
+                    if (now == null) now = before; // vom Arm: ist mit ihm von der Karte
+                    if (now == null) continue;
+                    g.Escaped.Add(p);
+                    if (g.Motive == RaidMotive.Steal) Note(who + "verlässt die Karte mit " + now + ".");
+                    Reward(g, p);
+                    continue;
                 }
+                if (now != null) g.Carrying[p] = now; else g.Carrying.Remove(p);
+                if (g.Motive != RaidMotive.Steal || (now == null) == (before == null)) continue;
+                Note(who + (now != null ? "hat " + now : p.Dead || p.Downed ? "ist gefallen und verliert " + before : "lässt fallen: " + before) + ".");
             }
         }
 
+        // ── Belohnung (Nutzer, 24.12.2026) ─────────────────────────────
+
+        /// <summary>Die Figur eines Zuschauers ist mit Beute von der Karte: Pfennig für ihn, für den Käufer als Anführer mehr.</summary>
+        private static void Reward(Group g, Pawn p)
+        {
+            if (g.Members == null || !g.Members.TryGetValue(p, out DulliMember m)) return;
+            int amount = m.Leader ? Settings.dulliLeaderBonus : Settings.dulliBonus;
+            if (amount <= 0) return;
+            bool paid = m.UserId != null && RicsEconomy.GiveCoins(m.UserId, m.Name, amount);
+            if (paid) RicsEconomy.SaveViewers();
+            // Wer inzwischen !privat eingeschaltet hat, bekommt seine Pfennig, aber sein Name steht nirgends.
+            string name = m.UserId != null && Bridge.PrivateUserIds.Contains(m.UserId) ? "ein Schlaumeier" : m.Name;
+            g.Winners.Add(new DulliWinner { Name = name, Leader = m.Leader, Pfennig = amount });
+            Messages.Message("💰 " + name + (m.Leader ? " (Anführer)" : string.Empty) + " entkommt mit " + DulliChat.Prize(g.Variant) + ": +" + amount + " Pfennig!", MessageTypeDefOf.NeutralEvent, false);
+            Note("Belohnung " + amount + " Pfennig" + (m.Leader ? " für den Anführer" : string.Empty) + (paid ? "." : " (Test, nicht ausgezahlt)."));
+        }
+
+        /// <summary>Der Trupp ist weg: Gewinner im Chat, in einer Zeile.</summary>
+        private static void Announce(Group g)
+        {
+            string text = DulliChat.Winners(g.Variant, g.Winners);
+            if (text != null && Settings.dulliChat && g.Members.Values.Any(m => m.UserId != null)) Bridge.SendToChat(text);
+        }
         /// <summary>Was auf der Karte der Kolonie gehört: im Lager oder im Heimatbereich; gibt es dort nichts, alles Sichtbare.</summary>
         private static List<Thing> FindLoot(Map map, Faction thieves)
         {

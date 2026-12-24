@@ -25,7 +25,7 @@ namespace TwitchCompanion.RimWorld.Core
         public const float DefaultPriceShare = 0.4f;
 
         /// <summary>
-        /// Beitrittsfenster für Kaninchen und Dulli-Trupp in Sekunden: 45 statt 90, danach geht es sofort los, damit die Kolonie
+        /// Beitrittsfenster für Kaninchen in Sekunden (Dulli-Trupp: <see cref="DulliChat.DefaultWindowSeconds"/>): 45 statt 90, danach geht es sofort los, damit die Kolonie
         /// nicht lange Zeit zur Vorbereitung hat (Nutzer, 17.12.2026).
         /// </summary>
         public const int DefaultWindowSeconds = 45;
@@ -59,6 +59,13 @@ namespace TwitchCompanion.RimWorld.Core
         public readonly string BuyerName;
         public readonly DateTime OpenUntilUtc;
         private readonly List<KeyValuePair<string, string>> _members = new List<KeyValuePair<string, string>>();
+
+        /// <summary>Twitch-ID eines Teilnehmers für die Belohnung; <c>null</c> ohne ID (Testknopf).</summary>
+        public string UserIdOf(string name)
+        {
+            string key = _members.FirstOrDefault(m => string.Equals(m.Value, name, StringComparison.OrdinalIgnoreCase)).Key;
+            return !string.IsNullOrEmpty(key) && key.All(char.IsDigit) ? key : null;
+        }
 
         public RabbitAttack(string buyerUserId, string buyerName, DateTime nowUtc, TimeSpan window)
         {

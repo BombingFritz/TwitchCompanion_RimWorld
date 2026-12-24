@@ -137,7 +137,7 @@ namespace TwitchCompanion.RimWorld.Tests
         [InlineData(266f, 1f, 1, DulliVariant.Nackidei, 3)]      // Bedrohung wie im Stream: Trupp mindestens 3
         [InlineData(266f, 1f, 20, DulliVariant.Nackidei, 4)]     // Bedrohung begrenzt (266 / 55)
         [InlineData(266f, 1f, 20, DulliVariant.Tattergreise, 5)] // langsam, daher einer mehr
-        [InlineData(266f, 1f, 20, DulliVariant.Kegelclub, 4)]
+        [InlineData(266f, 1f, 20, DulliVariant.Kegelclub, 3)]    // seit 24.12.2026 kräftig und im Rausch (266 / 75)
         [InlineData(266f, 1f, 20, DulliVariant.Genies, 3)]       // bewaffnet, daher am wenigsten
         [InlineData(266f, 0.5f, 20, DulliVariant.Nackidei, 2)]   // Stärke-Faktor halbiert
         [InlineData(50f, 1f, 4, DulliVariant.Nackidei, 1)]       // trägt nur einen

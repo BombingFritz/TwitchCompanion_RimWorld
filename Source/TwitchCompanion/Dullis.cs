@@ -22,6 +22,10 @@ namespace TwitchCompanion.RimWorld
 
         public static RabbitAttack Current { get; private set; }
         public static string LastAttack { get; private set; }
+        // Schon beim Kauf ausgelost, damit die Einladung den Trupp nennt (Nutzer, 24.12.2026).
+        private static DulliVariant _variant;
+        private static Map _map;
+        private static bool _reminded;
 
         private static CompanionSettings Settings => TwitchCompanionMod.Settings;
 
@@ -42,18 +46,23 @@ namespace TwitchCompanion.RimWorld
             if (Current != null) return "Es ist schon ein Dulli-Trupp unterwegs: mit !joinraid mitmachen.";
             if (Rabbits.Current != null) return "Gerade läuft ein Kaninchen-Angriff. Dullis bitte später.";
             if (Rabbits.RaidWindowActive) return "Gerade läuft ein Twitch-Raid. Dullis bitte später.";
-            if (HomeMap == null) return "Gerade keine Kolonie geladen.";
+            Map home = HomeMap;
+            if (home == null) return "Gerade keine Kolonie geladen.";
             TimeSpan wait = KillerRabbits.Cooldown(Settings.LastDulliUtc, now, TimeSpan.FromMinutes(Math.Max(0, Settings.dulliCooldownMinutes)));
             if (wait > TimeSpan.Zero) return "Der nächste Dulli-Trupp ist in " + Math.Max(1, (int)Math.Ceiling(wait.TotalMinutes)) + " min möglich.";
             int? price = Price;
             if (price == null) return "Preis unbekannt (RICS-Rasseneinstellungen fehlen).";
             if (!RicsEconomy.TakeCoins(line, price.Value)) return "Zu wenig Pfennig: Ein Dulli-Trupp kostet " + price.Value + ".";
 
-            Current = new RabbitAttack(line.UserId, line.NameForRics, now, TimeSpan.FromSeconds(Math.Max(15, Settings.dulliWindowSeconds)));
+            Current = new RabbitAttack(line.UserId, line.NameForRics, now, TimeSpan.FromSeconds(WindowSeconds));
+            _map = home;
+            _variant = PickVariant(home);
+            _reminded = false;
             Settings.MarkDulli(now);
             KarmaKeeper.Record(KarmaAction.DulliPurchase, line, 0); // Zuschauer −10; die Kolonie zählt beim Angriff je Dulli
-            Messages.Message("🤪 " + line.NameForRics + " schickt einen zufälligen Dulli-Trupp! Wer mit !joinraid in den nächsten "
-                + Math.Max(15, Settings.dulliWindowSeconds) + " s mitmacht, ist dabei.", MessageTypeDefOf.ThreatSmall, false);
+            string invite = DulliChat.Invite(_variant, line.NameForRics, WindowSeconds, Settings.dulliBonus, Settings.dulliLeaderBonus);
+            Messages.Message(invite, MessageTypeDefOf.ThreatSmall, false);
+            if (Settings.dulliChat) Bridge.SendToChat(invite);
             Log.Message(LogPrefix + "Dulli-Trupp gekauft (" + price.Value + " Pfennig), Beitrittsfenster offen.");
             return "Dulli-Trupp gekauft (" + price.Value + " Pfennig).";
         }
@@ -67,15 +76,24 @@ namespace TwitchCompanion.RimWorld
             return "🤪 Dabei! (" + attack.Count + " Dullis gemeldet)";
         }
 
+        private static int WindowSeconds => Math.Max(15, Settings.dulliWindowSeconds);
+
         public static bool WindowOpen => Current != null && Current.IsOpen(DateTime.UtcNow);
 
         /// <summary>Im Hauptthread, aus <see cref="Bridge.MainThreadTick"/>.</summary>
         public static void Tick()
         {
             RabbitAttack attack = Current;
-            if (attack == null || attack.IsOpen(DateTime.UtcNow)) return;
+            if (attack == null) return;
+            DateTime now = DateTime.UtcNow;
+            if (DulliChat.RemindNow(attack.OpenUntilUtc, now, WindowSeconds, _reminded))
+            {
+                _reminded = true;
+                if (Settings.dulliChat) Bridge.SendToChat(DulliChat.Reminder(_variant, (int)Math.Ceiling((attack.OpenUntilUtc - now).TotalSeconds), attack.Count));
+            }
+            if (attack.IsOpen(now)) return;
             Current = null;
-            try { Spawn(attack); }
+            try { Spawn(attack, _variant, test: false); }
             catch (Exception ex) { LastAttack = DateTime.Now.ToString("HH:mm") + ": Fehler: " + ex.Message; Log.Warning(LogPrefix + "Dulli-Trupp: " + ex); }
         }
 
@@ -87,7 +105,7 @@ namespace TwitchCompanion.RimWorld
         {
             var attack = new RabbitAttack(null, "Testdulli", DateTime.UtcNow, TimeSpan.FromSeconds(1));
             for (int i = 1; i <= Math.Max(0, Settings.dulliTestJoiners); i++) attack.Join(null, "Testmitmacher " + i, DateTime.UtcNow); // simulierte Mitmacher
-            try { Spawn(attack, variant); }
+            try { Spawn(attack, variant, test: true); }
             catch (Exception ex) { LastAttack = DateTime.Now.ToString("HH:mm") + ": Fehler: " + ex.Message; Log.Warning(LogPrefix + "Dulli-Test: " + ex); }
         }
 
@@ -101,10 +119,15 @@ namespace TwitchCompanion.RimWorld
                 .Select(v => DulliTroop.ShortName(v) + " " + DulliTroop.Size(points, Settings.dulliStrengthFactor, 1, v)));
         }
 
-        private static void Spawn(RabbitAttack attack, DulliVariant? forced = null)
+        private static DulliVariant PickVariant(Map map) =>
+            DulliTroop.Pick(IsWinter(map), DateTime.Now.Month == 12, GenieXenotype != null, map.mapPawns.SpawnedColonyAnimals.Any(a => !a.Dead && a.RaceProps.Animal), Rng,
+                RaidGoals.HasWildlife(map), RaidGoals.HasOre(map));
+
+        private static XenotypeDef GenieXenotype => ModsConfig.BiotechActive ? DefDatabase<XenotypeDef>.GetNamedSilentFail("Genie") : null;
+
+        private static void Spawn(RabbitAttack attack, DulliVariant variant, bool test)
         {
-            bool test = forced.HasValue;
-            Map map = HomeMap;
+            Map map = !test && _map != null && Find.Maps.Contains(_map) ? _map : HomeMap; // nach dem Laden eines anderen Spielstands gibt es sie nicht mehr
             Faction faction = EnemyFaction();
             if (map == null || faction == null || !RCellFinder.TryFindRandomPawnEntryCell(out IntVec3 entry, map, CellFinder.EdgeRoadChance_Hostile))
             {
@@ -112,16 +135,13 @@ namespace TwitchCompanion.RimWorld
                 Log.Warning(LogPrefix + LastAttack);
                 return;
             }
-            bool winter = IsWinter(map);
-            bool december = DateTime.Now.Month == 12;
-            XenotypeDef genie = ModsConfig.BiotechActive ? DefDatabase<XenotypeDef>.GetNamedSilentFail("Genie") : null;
-            bool hasAnimals = map.mapPawns.SpawnedColonyAnimals.Any(a => !a.Dead && a.RaceProps.Animal);
-            DulliVariant variant = forced ?? DulliTroop.Pick(winter, december, genie != null, hasAnimals, Rng, RaidGoals.HasWildlife(map), RaidGoals.HasOre(map));
+            XenotypeDef genie = GenieXenotype;
 
             float points = StorytellerUtility.DefaultThreatPointsNow(map);
             int size = DulliTroop.Size(points, Settings.dulliStrengthFactor, attack.Count, variant);
             List<string> names = attack.Attackers(size, Rng);
             var pawns = new List<Pawn>();
+            var members = new Dictionary<Pawn, RaidGoals.DulliMember>();
             for (int i = 0; i < size; i++)
             {
                 try
@@ -131,6 +151,7 @@ namespace TwitchCompanion.RimWorld
                     Outfit(p, variant, i == 0, points);
                     GenSpawn.Spawn(p, CellFinder.RandomClosewalkCellNear(entry, map, 6), map);
                     pawns.Add(p);
+                    if (i < names.Count) members[p] = new RaidGoals.DulliMember { Name = names[i], UserId = attack.UserIdOf(names[i]), Leader = i == 0 }; // der Käufer steht vorn
                 }
                 catch (Exception ex) { Log.Warning(LogPrefix + "Dulli nicht erzeugt: " + ex.Message); }
             }
@@ -142,7 +163,7 @@ namespace TwitchCompanion.RimWorld
             LordJob job = mapTroop ? RaidGoals.LeaveMap(motive) : motive == RaidMotive.Steal ? RaidGoals.StealUntilFound(faction)
                 : new LordJob_AssaultColony(faction, canKidnap: motive == RaidMotive.Kidnap, canTimeoutOrFlee: true, canSteal: false);
             Lord lord = LordMaker.MakeNewLord(faction, job, map, pawns);
-            RaidGoals.Track(map, faction, lord, pawns, motive, Kidnapping.SourceOf(variant), attack.BuyerName);
+            RaidGoals.Track(map, faction, lord, pawns, motive, Kidnapping.SourceOf(variant), attack.BuyerName, members, variant);
             if (!test) KarmaKeeper.Record(KarmaAction.DulliPurchase, null, pawns.Count);
 
             // Wie bei einem Raid: großer Brief (pausiert nach den Spieleinstellungen) und Erklärung, worum es sich handelt.
@@ -168,7 +189,8 @@ namespace TwitchCompanion.RimWorld
             // Wände und Türen tragen alle Trupps mit „Mine“ ab (#81).
             request.ValidatorPreGear = x => !x.WorkTagIsDisabled(WorkTags.Mining);
             // Manche Vorgeschichten schließen Gewalt oder Bergbau aus; dann meldet das Spiel beim Schießen bzw. Schürfen einen Fehler.
-            if (mapTroop) request.MustBeCapableOfViolence = true;
+            bool beer = variant == DulliVariant.Weihnachtsmarkt || variant == DulliVariant.Kegelclub;
+            if (mapTroop || beer) request.MustBeCapableOfViolence = true;
             if (variant == DulliVariant.Wilderer) request.ValidatorPreGear = x => !x.WorkTagIsDisabled(WorkTags.Shooting);
             if (variant == DulliVariant.Raubzwerge)
                 request.FixedGender = Gender.Male; // Bart
@@ -176,6 +198,7 @@ namespace TwitchCompanion.RimWorld
             Pawn p = PawnGenerator.GeneratePawn(request);
             SkillRecord mining = p.skills?.GetSkill(SkillDefOf.Mining);
             if (mining != null && mining.Level < Breaching.MinMining) mining.Level = Breaching.MinMining;
+            if (beer) MakeHigh(p);
             if (variant == DulliVariant.Wichtel) MakeElf(p);
             if (variant == DulliVariant.Tierschutz) MakeActivist(p);
             if (variant == DulliVariant.Wilderer) SetSkill(p, SkillDefOf.Shooting, Rng.Next(14, 19));
@@ -204,6 +227,20 @@ namespace TwitchCompanion.RimWorld
                 GeneDef def = DefDatabase<GeneDef>.GetNamedSilentFail(gene);
                 if (def != null && !p.genes.HasActiveGene(def)) p.genes.AddGene(def, xenogene: true);
             }
+        }
+
+        /// <summary>
+        /// Weihnachtsmarkt und Kegelclub: kräftig, ordentliche Nahkämpfer und im Drogenrausch (Nutzer, 24.12.2026; im Stream zu schwach). Go-Juice
+        /// ist die Kampfdroge des Spiels: kaum Schmerz, deutlich schneller.
+        /// </summary>
+        private static void MakeHigh(Pawn p)
+        {
+            if (p.story != null) p.story.bodyType = BodyTypeDefOf.Hulk;
+            SetSkill(p, SkillDefOf.Melee, Rng.Next(10, 14));
+            HediffDef high = DefDatabase<HediffDef>.GetNamedSilentFail("GoJuiceHigh");
+            if (high == null || p.health.hediffSet.HasHediff(high)) return;
+            Hediff h = p.health.AddHediff(high);
+            h.Severity = 1f;
         }
 
         private static void SetSkill(Pawn p, SkillDef def, int level)

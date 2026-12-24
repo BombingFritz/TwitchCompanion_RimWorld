@@ -3,6 +3,14 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Neu und geändert (Dulli-Trupp nach dem Stream vom 23.12.2026, Nutzer 24.12.2026)
+- **Einladung im Chat:** Der Bot nennt beim Kauf den Trupp und den Anführer und lädt zum Mitmachen ein (`!joinraid`, jetzt 60 statt 45 s), erinnert 20 s vor Schluss und nennt danach, wer mit Beute entkam. Bisher stand die Einladung nur kurz im Spiel. Abschaltbar.
+- **Belohnung:** Bringt die eigene Figur etwas von der Karte, gibt es 600 Pfennig, für den Käufer als Anführer 900 (einstellbar). Mitmachen kostet kein Karma mehr.
+- **Weihnachtsmarkt und Kegelclub** kommen im Drogenrausch (Go-Juice), kräftig und als ordentliche Nahkämpfer.
+- **Mindestens halbe Stärke:** Auch ohne Mitmacher kommt mindestens die Hälfte dessen, was die Bedrohung trägt (aufgefüllt höchstens bis 20). Wilderer, Raubzwerge und Amerikaner behalten ihre eigenen Grenzen.
+- **Diebe stecken ihre Beute ein.** Auf dem Arm ließen sie sie fallen, sobald sie sich wehrten. Verpacktes wie Möbel bleibt auf dem Arm.
+### Behoben (Spam-Verwarnungen)
+- Verwarnungen „im Chat“ erschienen nur im Spiel, wenn Antworten sonst im Spiel stehen. Jetzt gehen sie wirklich in den Chat.
 ### Behoben (Diebe, Tierschutz-Aktivisten, Entführer; Nutzer 23.12.2026, #81)
 - Kommen sie nicht an ihr Ziel, brechen sie jetzt durch Türen und Wände, wie die Amerikaner. Das gilt für Wichtel, Tattergreise, Weihnachtsmarkt, Kegelclub, Tierschutz-Aktivisten, Nackideis, Genies und Twitch-Raids, die jemanden entführen wollen.
 - Fällt die Tür hinter einem Dieb zu, bricht er zuerst hinaus. Vorher hob er die Beute immer wieder auf und ließ sie fallen.

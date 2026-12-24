@@ -7,7 +7,7 @@ Einstieg für eine neue Sitzung. Stand: 20.12.2026, Version 0.2.0; ergänzt am 2
 2. `docs/SPIELTEST.md`, bevor etwas im Spiel geprüft wird: Anleitung, automatischer Test, häufige Fehler.
 
 ## Laufende Arbeit: Branch `diebe-durchbruch` (#81, Stand 23.12.2026)
-Durchbruch für Diebe, Tierschutz-Aktivisten und Entführer: im Testspiel geprüft (`ARCHITEKTUR.md`, „RimWorld-Stand“). Rückweg auf `a01ae5d` auf dem Streaming-PC: Doppelklick auf „Rueckweg - getestete Mod einsetzen“ im Testordner. Offen: Branch veröffentlichen, PR, Rückmeldung aus dem Stream. Szenen für Türen, Wände und Gehege liegen beim Szenen-Werkzeug im Testordner.
+Durchbruch für Diebe, Tierschutz-Aktivisten und Entführer: im Testspiel geprüft (`ARCHITEKTUR.md`, „RimWorld-Stand“). Rückweg auf `a01ae5d` auf dem Streaming-PC: Doppelklick auf „Rueckweg - getestete Mod einsetzen“ im Testordner. Lief im Stream vom 23.12.2026. Danach auf demselben Branch die Wünsche vom 24.12.2026 zum Dulli-Trupp (Einladung im Chat, Belohnung, Rausch, Mindestgröße, Beute einstecken): **noch nicht im Spiel getestet**, erst nach Freigabe des PCs. Zu prüfen: Chatzeilen an der Attrappe, Auszahlung, Dieb unter Angriff mit Beute in der Tasche und auf dem Arm, Rausch, Größe. Danach installieren, Branch veröffentlichen, PR. Szenen für Türen, Wände und Gehege liegen beim Szenen-Werkzeug im Testordner.
 
 ## Was seit dem 18.12.2026 dazukam
 - Stehlen, Entführen und Lösegeld funktionieren im Spiel (PR #71), Schoki zurück (PR #72), „Schlaumeier“ für `!privat` (PR #74, #57), Wilderer und Raubzwerge (PR #75, #73).

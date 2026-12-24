@@ -114,6 +114,17 @@ namespace TwitchCompanion.RimWorld
             Outgoing.Add(t, DateTime.UtcNow);
         }
 
+        /// <summary>
+        /// Gezielt in den Chat, auch wenn Antworten sonst nur im Spiel erscheinen (Einladung zum Dulli-Trupp, Spam-Verwarnung). Nur wenn auch
+        /// Befehle laufen, also in der Kategorie RimWorld.
+        /// </summary>
+        public static void SendToChat(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return;
+            if (Settings.testMode || Link == null) { Log.Message(LogPrefix + "Chat ← " + text); return; }
+            if (Link.GateOpen) Link.EnqueueSend(text);
+        }
+
         private static readonly List<string> Captured = new List<string>();
         private static bool _capturing;
         private static int _mainThreadId = -1;
@@ -360,7 +371,7 @@ namespace TwitchCompanion.RimWorld
                     // Verwarnungen in der Vorgabe im Chat, auch wenn Antworten sonst nur im Spiel erscheinen (Nutzer, 14.12.2026):
                     // Wer spammt, schaut oft nicht auf das Stream-Bild.
                     string warning = SpamGuard.Message(Spam.StrikesOf(line.UserId));
-                    if (Settings.spamWarningsInChat) EnqueueOutgoing("@" + line.Login + " " + warning);
+                    if (Settings.spamWarningsInChat) SendToChat("@" + line.Login + " " + warning); // EnqueueOutgoing landete nur im Spiel
                     else Reply(line, warning);
                     return;
                 }
