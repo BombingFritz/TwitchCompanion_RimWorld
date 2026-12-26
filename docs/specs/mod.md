@@ -247,6 +247,23 @@ Kleiner, kaufbarer negativer Angriff, gebaut wie das Killerkaninchen (Klasse `Du
 - **Soziale Meinung** (Nutzer, 13.12.2026): Hat der Absender selbst eine Figur, mögen sich beide ein wenig mehr: gegenseitig +1 Meinung für 7 Tage (`TC_GreetingSocial`), höchstens einmal je Spieltag und Paar; tägliche Grüße stapeln sich bis +7. Die eigene Figur findet die Mod über die Twitch-ID (wie die Ziele), erst ersatzweise über den Namen. Die Antwort sagt, ob die Meinung gestiegen ist oder erst am nächsten Spieltag wieder steigt; im Log steht das Ergebnis ohne Namen (Stream vom 16.12.2026: „hat einmal geklappt, einmal nicht“, ohne sichtbaren Grund).
 - Einblendung im Spiel mit beiden Namen; im Log ohne Namen.
 
+## Kriegsschrei (Nutzer, 17.12.2026; #68)
+- **Kauf** mit `$Grrr` (ab zwei „r“, auch `$GRRRRR!!!`), `$Kriegsschrei` oder `!buy Grrr` an RICS vorbei. Vorgaben: 50 Pfennig, je Zuschauer alle 5 min, mindestens 5 s Abstand zwischen zwei Schreien. Bezahlt wird erst, wenn eine Figur schreien kann. Zahlen Vorschlag von Claude; Preis, Wartezeit und Lautstärke einstellbar.
+- **Wer schreit:** zuerst eine Figur auf der Karte, die nicht zur Kolonie gehört und wie der Käufer heißt (Killerkaninchen, Dulli-Trupp, Raider, auch „Der böse …“, Gast); sonst sein Kolonist, gefunden über die Twitch-ID, ersatzweise über den Namen in RICS. Bewusstlose schreien nicht. Es zählt nur die Karte im Bild: Auf einer anderen Karte, in einer Karawane oder bei offener Weltkarte wäre nichts zu hören, dann wird nichts bezahlt.
+- **Stimme:** Ein Grundschrei wird in Tonhöhe und Lautstärke verändert (`Core/WarCries.cs`); höher ist zugleich schneller.
+
+| Merkmal | Tonhöhe | Lautstärke |
+|---|---|---|
+| Frau | × 1,25 | – |
+| Kind / ab 60 Jahren | × 1,4 / × 0,92 | – / × 0,8 |
+| dick oder Koloss / dünn | × 0,85 / × 1,12 | × 1,2 / – |
+| Weichei / Psychopath, Blutrünstig, Schläger | – | × 0,6 / × 1,25 |
+| Killerkaninchen | 1,9 | – |
+| Zufall | ± 5 % | ± 10 % |
+
+- **Ton:** `SoundDef` `TC_WarCry`, alle Dateien aus `Sounds/TwitchCompanion/Kriegsschrei`; weitere Grundschreie nur dort ablegen und in `LIZENZ.md` eintragen. Bis 60 Felder Abstand der Kamera volle Lautstärke, danach leiser.
+- **Wirkung:** nur Geräusch und Sprechblase, kein Karma, jederzeit (nicht nur im Kampf). Im Log ohne Namen.
+
 ## Karma (Feature-Issue #24, Nutzer 22.11.2026)
 Zwei Ebenen. Alle Zahlen sind Vorschläge von Claude und in den Einstellungen unter „Karma“ (Schwellen, Halbwertszeit, Chance) bzw. in `KarmaRules` festgelegt.
 

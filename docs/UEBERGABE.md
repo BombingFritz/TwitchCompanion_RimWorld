@@ -7,11 +7,11 @@ Einstieg für eine neue Sitzung. Stand: 20.12.2026, Version 0.2.0; ergänzt am 2
 2. `docs/SPIELTEST.md`, bevor etwas im Spiel geprüft wird: Anleitung, automatischer Test, häufige Fehler.
 
 ## Laufende Arbeit: Branch `kriegsschrei` (#68, Stand 26.12.2026)
-Noch nichts gebaut. #81 und die Wünsche vom 24.12.2026 sind gemergt (PR #85) und auf dem Streaming-PC installiert; Beobachtung im Stream steht aus.
-- **Grundschrei** vom Nutzer ausgesucht: „Battlecry.wav“ von spookymodem, https://freesound.org/people/spookymodem/sounds/249807/, CC0 (auf der Seite geprüft am 26.12.2026). Stereo, 44,1 kHz, 16 Bit, 2,4 s; der Schrei liegt zwischen 0,4 und 1,8 s, der Rest ist Stille. Vor der Aufnahme schneiden, auf Mono umrechnen, lauter machen und in `LIZENZ.md` eintragen.
-- **Bauplan (Vorschlag, noch nicht bestätigt):** Kauf wie beim Gruß an RICS vorbei; Tonhöhe und Lautstärke nach Geschlecht, Alter, Körperbau und Eigenschaften laut Tabelle in #68; Sprechblase, keine Wirkung im Spiel, Karma neutral. Befehl, Preis und Wartezeit nennt der Nutzer noch oder bekommt sie als einstellbare Vorgabe genannt.
-- **Neuer Ordner `Sounds`:** in `mod-paket.yml` und in `trupp-test.ps1` (`-EigeneDll`) mitkopieren, sonst fehlt der Ton im Paket.
-- **Spieltests nur auf Zuruf** des Nutzers (26.12.2026).
+Kriegsschrei gebaut (`specs/mod.md`, „Kriegsschrei“), **im Spiel noch nicht geprüft**. Spieltests nur auf Zuruf des Nutzers (26.12.2026). Zu prüfen:
+- Lädt das Spiel den Ton ohne Fehlerzeile, und spielt es ihn ab (Testknopf, Kauf)?
+- Kauf gegen die Attrappe: eigener Kolonist, Killerkaninchen mit dem Namen des Käufers, ohne Figur, Wartezeit, zu wenig Pfennig; bezahlt wird nur bei einem Schrei.
+
+Danach installieren, Branch veröffentlichen, PR. #81 und die Wünsche vom 24.12.2026 sind gemergt (PR #85) und auf dem Streaming-PC installiert; Beobachtung im Stream steht aus.
 
 ## Was seit dem 18.12.2026 dazukam
 - Stehlen, Entführen und Lösegeld funktionieren im Spiel (PR #71), Schoki zurück (PR #72), „Schlaumeier“ für `!privat` (PR #74, #57), Wilderer und Raubzwerge (PR #75, #73).

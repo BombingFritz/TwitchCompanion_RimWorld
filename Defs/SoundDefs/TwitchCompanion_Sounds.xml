@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- Kriegsschrei ($Grrr, #68). Weitere Grundschreie: einfach in den Ordner legen, das Spiel wählt zufällig einen aus.
+       Tonhöhe und Lautstärke je Figur setzt die Mod (Core/WarCries.cs). Weit hörbar, damit der Käufer ihn im Stream auch mitbekommt. -->
+  <SoundDef>
+    <defName>TC_WarCry</defName>
+    <context>MapOnly</context>
+    <maxVoices>4</maxVoices>
+    <subSounds>
+      <li>
+        <grains>
+          <li Class="AudioGrain_Folder">
+            <clipFolderPath>TwitchCompanion/Kriegsschrei</clipFolderPath>
+          </li>
+        </grains>
+        <volumeRange>50~50</volumeRange>
+        <pitchRange>1~1</pitchRange>
+        <distRange>60~200</distRange>
+        <sustainLoop>False</sustainLoop>
+      </li>
+    </subSounds>
+  </SoundDef>
+</Defs>

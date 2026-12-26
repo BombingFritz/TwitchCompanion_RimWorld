@@ -24,6 +24,7 @@ Diese Seite beschreibt, unter welcher Lizenz die Mod steht, worauf sie aufbaut u
 | RimWorld-Referenzen | NuGet `Krafs.Rimworld.Ref` | nur zum Bauen, nicht mitgeliefert |
 | .NET-Framework-Referenzen | NuGet `Microsoft.NETFramework.ReferenceAssemblies` | MIT; nur zum Bauen |
 | Testwerkzeuge | NuGet `xunit`, `xunit.runner.visualstudio`, `Microsoft.NET.Test.Sdk` | Apache-2.0 bzw. MIT; nur für Tests, nicht mitgeliefert |
+| Grundschrei `Sounds/TwitchCompanion/Kriegsschrei/Kriegsschrei1.wav` (#68) | [„Battlecry.wav“](https://freesound.org/people/spookymodem/sounds/249807/) von spookymodem, freesound.org, ausgewählt vom Nutzer | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), auf der Seite geprüft am 26.12.2026; mitgeliefert, bearbeitet: Stille abgeschnitten, Mono, lauter. Nennung freiwillig |
 
 Fremder Code: keiner bisher. Die deutsche Sprachdatei übersetzt Texte aus RICS (AGPL-3.0) und steht wie die Mod unter AGPL-3.0.
 
@@ -48,6 +49,7 @@ RICS soll durch eigenen, neu geschriebenen Code ersetzt werden (ADR 0002, #82). 
 | Karma | Zuschauer-Karma in RICS ändern, Karma der Kolonie führen | Zuschauer-Karma liegt wie bisher in RICS (`viewers.json`); das Kolonie-Karma ist eine Zahl im Spielstand ohne Personendaten. Der Brief „Karma“ nennt den Käufer eines neuen Kolonisten mit dessen Karma-Stufe |
 | Killer-Kaninchen (im Spiel) | kaufbarer Angriff, Beitritt mit `!joinraid` | Namen von Käufer und Beitretenden (ohne `!privat`, deren Befehle ignoriert die Mod) erscheinen im Spiel als Namen der Kaninchen und im Brief; nur im Spielstand |
 | Dulli-Trupp und Gruß (im Spiel) | kaufbarer kleiner Angriff, Gruß an einen Kolonisten | Dulli-Trupp: Namen von Käufer und Beitretenden im Brief und an den Angreifern (ohne `!privat`, die nehmen nicht teil); seit 24.12.2026 schreibt der Bot über den Server in den Chat, wer den Trupp anführt und wer mit Beute entkam (abschaltbar), und schreibt die Belohnung in RICS gut; Twitch-ID dafür nur im Arbeitsspeicher, solange der Trupp da ist. Gruß: Name des Absenders im Gedanken des Kolonisten (im Spielstand) und in der Einblendung; im Log ohne Namen |
+| Kriegsschrei (im Spiel) | Figur des Käufers schreit | Twitch-ID und Zeitpunkt des letzten Kaufs nur im Arbeitsspeicher (Wartezeit); Sprechblase und Log ohne Namen; wer `!privat` ist, nimmt nicht teil |
 | Entführung und Lösegeld (im Spiel) | Lösegeld für entführte Kolonisten im Chat sammeln | Name des Kolonisten im Brief und im Namen „Der entführte …“; Beiträge je Zuschauer (ID, Login, Pfennig) nur im Arbeitsspeicher bis zur Rückzahlung; im Log ohne Namen |
 | Log (`Player.log`) im Normalbetrieb | Verbindungsstatus, Fehler | keine Namen und kein Chattext von der Mod; `!privat`-Umschalten nur als Anzahl |
 | RICS-Dateien (von RICS selbst) | Zuschauer, Coins, Karma, Kolonisten | wie bisher in RICS; Zuschauer mit `!privat` werden nicht eingetragen |

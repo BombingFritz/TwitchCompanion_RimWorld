@@ -43,6 +43,12 @@ Regeln dafür:
 4. **Grenze 300** zwischen Schrotflinte und Sturmgewehr: passt sie zu deiner Kolonie? Die Einstellungen zeigen die aktuelle Bedrohung.
 5. **Geschenk ohne Chemfuel:** Kommt der Witz im Stream an, oder wirkt der kurze Auftritt am Kartenrand zu blass?
 
+### Offene Tests für den Nutzer, Kriegsschrei (#68)
+1. **Stimmen durchhören** (Entwicklermodus, Figur auswählen, Mod-Einstellungen, Testknopf): Klingen Mann, Frau, Kind, Alte und Dicke verschieden genug, und ist es lustig?
+2. **Lautstärke im Stream:** neben Musik und deiner Stimme gut hörbar, ohne zu erschrecken? Regler in den Einstellungen.
+3. **Preis und Wartezeit** (50 Pfennig, 5 min je Zuschauer): zu oft oder zu selten?
+4. **Reicht ein Grundschrei**, oder wird er nach dem zehnten Mal langweilig? Weitere Dateien lassen sich einfach dazulegen.
+
 ## Einrichten (einmalig)
 - **Eigener Datenordner**, nie der echte: einen Ordner anlegen und die echte `Config` hineinkopieren. Das Spiel legt den Rest selbst an. Der Ordner gehört nicht in einen Temp-Ordner; dort löscht ihn Windows irgendwann.
 - **Steam muss laufen**, sonst fehlen die Workshop-Mods Harmony und RICS. RimWorld selbst darf nicht laufen.
@@ -53,7 +59,7 @@ Regeln dafür:
 ```
 powershell -ExecutionPolicy Bypass -File tools\spieltest\trupp-test.ps1 -Trupp Raubzwerge -Spiel "<RimWorld-Ordner>" -Testordner "<Testordner>"
 ```
-- `-Trupp` ist `Raubzwerge`, `Wilderer` oder `Amerikaner`. `-EigeneDll` setzt für die Dauer des Tests die selbst gebaute Mod ein (DLL, `Defs`, `Languages`) und danach die vorherige zurück. Bricht der Test hart ab, liegt die vorherige unter `_Mod-vor-test` im Testordner; das Skript startet dann nicht, bis sie zurückgelegt ist.
+- `-Trupp` ist `Raubzwerge`, `Wilderer` oder `Amerikaner`. `-EigeneDll` setzt für die Dauer des Tests die selbst gebaute Mod ein (DLL, `Defs`, `Languages`, `Sounds`) und danach die vorherige zurück. Bricht der Test hart ab, liegt die vorherige unter `_Mod-vor-test` im Testordner; das Skript startet dann nicht, bis sie zurückgelegt ist.
 - `-Chemfuel` (für die Amerikaner) kauft vorher 150 Chemfuel im Laden von RICS. Ohne den Schalter prüft der Test das Buch.
 - Ablauf: Einstellungen im Testordner sichern und anpassen (keine Abklingzeit, 15 s Beitrittsfenster, keine Abstimmungen, alle 6000 Ticks ein Speicherstand), Attrappe und Schnelltest-Karte starten, `$Dullitrupp` kaufen, bis die Variante kommt, Speicherstände und Log auswerten, alles zurücksetzen.
 - Ergebnis: je Prüfung `ok` oder `FEHLER`; der Exitcode ist die Zahl der Fehler. Dauer etwa 5 bis 20 Minuten, weil die Variante ausgelost wird.

@@ -48,7 +48,7 @@ try {
         if (Test-Path $sicherung) { throw "Dort liegt noch die Mod eines abgebrochenen Tests: $sicherung. Erst zurücklegen." }
         Move-Item $mod $sicherung
         [void](New-Item -ItemType Directory $mod)
-        foreach ($n in 'About', '1.6', 'Defs', 'Languages', 'LoadFolders.xml', 'LICENSE') { Copy-Item (Join-Path $script:Lauf.Repo $n) $mod -Recurse }
+        foreach ($n in 'About', '1.6', 'Defs', 'Languages', 'Sounds', 'LoadFolders.xml', 'LICENSE') { Copy-Item (Join-Path $script:Lauf.Repo $n) $mod -Recurse }
     }
     if ($Chemfuel) {
         Copy-Item $laden "$laden.vor-test" -Force
