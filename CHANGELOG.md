@@ -3,6 +3,11 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Neu (Kriegsschrei, Nutzer 17.12.2026, #68)
+- **`$Grrr`** (auch mit mehr „r“, oder `$Kriegsschrei`) lässt die eigene Figur hörbar schreien, mit Sprechblase. Ist gerade ein Angreifer mit dem Namen des Käufers da (Killerkaninchen, Dulli-Trupp, Twitch-Raid), schreit der.
+- Die Stimme passt zur Figur: Frauen, Kinder und Dünne höher, Alte und Dicke tiefer, Weicheier leiser, Blutrünstige lauter, Kaninchen sehr hoch.
+- 50 Pfennig, je Zuschauer höchstens alle 5 min, kein Karma, keine Wirkung im Spiel. Preis, Wartezeit und Lautstärke sind einstellbar, mit Testknopf für die ausgewählte Figur.
+- Grundschrei: „Battlecry.wav“ von spookymodem (freesound.org, CC0).
 ### Neu und geändert (Dulli-Trupp nach dem Stream vom 23.12.2026, Nutzer 24.12.2026)
 - **Einladung im Chat:** Der Bot nennt beim Kauf den Trupp und den Anführer und lädt zum Mitmachen ein (`!joinraid`, jetzt 60 statt 45 s), erinnert 20 s vor Schluss und nennt danach, wer mit Beute entkam. Bisher stand die Einladung nur kurz im Spiel. Abschaltbar.
 - **Belohnung:** Bringt die eigene Figur etwas von der Karte, gibt es 600 Pfennig, für den Käufer als Anführer 900 (einstellbar).

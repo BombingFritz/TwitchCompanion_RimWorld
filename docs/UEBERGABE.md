@@ -6,8 +6,8 @@ Einstieg für eine neue Sitzung. Stand: 20.12.2026, Version 0.2.0; ergänzt am 2
 1. `AGENTS.md` (Regeln), dann `docs/specs/mod.md`, `docs/ARCHITEKTUR.md`, `docs/OFFEN.md`, `docs/BUGS.md`.
 2. `docs/SPIELTEST.md`, bevor etwas im Spiel geprüft wird: Anleitung, automatischer Test, häufige Fehler.
 
-## Laufende Arbeit: Branch `diebe-durchbruch` (#81, Stand 23.12.2026)
-Durchbruch für Diebe, Tierschutz-Aktivisten und Entführer: im Testspiel geprüft (`ARCHITEKTUR.md`, „RimWorld-Stand“). Rückweg auf `a01ae5d` auf dem Streaming-PC: Doppelklick auf „Rueckweg - getestete Mod einsetzen“ im Testordner. Lief im Stream vom 23.12.2026. Danach auf demselben Branch die Wünsche vom 24.12.2026 zum Dulli-Trupp (Einladung im Chat, Belohnung, Rausch, Mindestgröße, Beute einstecken): am 26.12.2026 im Testspiel geprüft (`ARCHITEKTUR.md`). Als Nächstes: PR, dann Beobachtung im Stream. Szenen für Türen, Wände und Gehege liegen beim Szenen-Werkzeug im Testordner.
+## Laufende Arbeit: Branch `kriegsschrei` (#68, Stand 26.12.2026)
+Kriegsschrei gebaut (`specs/mod.md`, „Kriegsschrei“) und im Testspiel geprüft (`ARCHITEKTUR.md`). Als Nächstes: PR, dann beurteilt der Nutzer Klang, Lautstärke und Preis (`SPIELTEST.md`). Spieltests nur auf Zuruf des Nutzers (26.12.2026). #81 und die Wünsche vom 24.12.2026 sind gemergt (PR #85); Beobachtung im Stream steht aus.
 
 ## Was seit dem 18.12.2026 dazukam
 - Stehlen, Entführen und Lösegeld funktionieren im Spiel (PR #71), Schoki zurück (PR #72), „Schlaumeier“ für `!privat` (PR #74, #57), Wilderer und Raubzwerge (PR #75, #73).

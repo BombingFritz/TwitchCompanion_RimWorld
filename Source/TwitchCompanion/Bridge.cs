@@ -430,6 +430,11 @@ namespace TwitchCompanion.RimWorld
                 Reply(line, WithBalance(Greeting.Buy(line, greetRest), line));
                 return;
             }
+            if (word == "buy" && WarCries.IsPurchase(line.Text)) // Kriegsschrei (#68)
+            {
+                Reply(line, WithBalance(WarCry.Buy(line), line));
+                return;
+            }
             if (word == "joinraid" && Dullis.WindowOpen)
             {
                 Reply(line, Dullis.Join(line));
