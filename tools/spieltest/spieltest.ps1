@@ -64,7 +64,7 @@ function Set-Testeinstellungen {
     Copy-Item $script:Prefs "$($script:Prefs).vor-test" -Force
     $script:Lauf.Gesichert = $true
     $x = [IO.File]::ReadAllText($script:ModConfig)
-    foreach ($w in @(@('dulliCooldownMinutes', '0'), @('dulliWindowSeconds2', '15'), @('dulliStrengthFactor', '1'), @('eventVotes', 'False'))) { $x = Set-XmlWert $x $w[0] $w[1] }
+    foreach ($w in @(@('dulliCooldownMinutes', '0'), @('dulliWindowSeconds3', '15'), @('dulliStrengthFactor', '1'), @('eventVotes', 'False'))) { $x = Set-XmlWert $x $w[0] $w[1] }
     [IO.File]::WriteAllText($script:ModConfig, $x, $script:Utf8)
     $p = [IO.File]::ReadAllText($script:Prefs) -replace '<autosaveIntervalDays>[^<]*<', '<autosaveIntervalDays>0.1<' -replace '<runInBackground>[^<]*<', '<runInBackground>True<'
     [IO.File]::WriteAllText($script:Prefs, $p, $script:Utf8)

@@ -45,6 +45,7 @@ namespace TwitchCompanion.RimWorld
         private static string _serverOverride;
         private static float _nextPrefixCheck;
         private static bool _activityResetDone;
+        private static DateTime _nextShopCheckUtc;
         private static bool _lastLive;
         /// <summary>Spiel, für das die Privat-Liste schon geprüft ist.</summary>
         private static Game _privacyGame;
@@ -114,6 +115,17 @@ namespace TwitchCompanion.RimWorld
             Outgoing.Add(t, DateTime.UtcNow);
         }
 
+        /// <summary>
+        /// Gezielt in den Chat, auch wenn Antworten sonst nur im Spiel erscheinen (Einladung zum Dulli-Trupp, Spam-Verwarnung). Nur wenn auch
+        /// Befehle laufen, also in der Kategorie RimWorld.
+        /// </summary>
+        public static void SendToChat(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return;
+            if (Settings.testMode || Link == null) { Log.Message(LogPrefix + "Chat ← " + text); return; }
+            if (Link.GateOpen) Link.EnqueueSend(text);
+        }
+
         private static readonly List<string> Captured = new List<string>();
         private static bool _capturing;
         private static int _mainThreadId = -1;
@@ -152,6 +164,26 @@ namespace TwitchCompanion.RimWorld
         {
             _mainThreadId = Thread.CurrentThread.ManagedThreadId;
             while (BackgroundLog.TryDequeue(out string msg)) Log.Message(LogPrefix + msg);
+
+            // RICS lädt seinen Laden etwas später als das Spiel, deshalb bis zum Erfolg alle 10 s.
+            if (!Settings.shopLimitsRaised && Settings.enabled && RicsApi.Available && Find.TickManager != null && DateTime.UtcNow >= _nextShopCheckUtc)
+            {
+                _nextShopCheckUtc = DateTime.UtcNow.AddSeconds(10);
+                try
+                {
+                    if (RicsEconomy.RaiseShopLimits(ShopSelection.Default) is int raised)
+                    {
+                        Settings.shopLimitsRaised = true;
+                        Settings.Write();
+                        Log.Message(LogPrefix + "Laden: " + raised + " Mengengrenzen auf mindestens einen halben Stapel angehoben.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Settings.shopLimitsRaised = true; // nur in diesem Lauf nicht weiter versuchen; ohne Write kommt es beim nächsten Start wieder
+                    Log.Warning(LogPrefix + "Mengengrenzen im Laden: " + (ex.InnerException ?? ex).Message);
+                }
+            }
 
             if (!_activityResetDone && RicsApi.Available && Find.TickManager != null)
             {
@@ -360,7 +392,7 @@ namespace TwitchCompanion.RimWorld
                     // Verwarnungen in der Vorgabe im Chat, auch wenn Antworten sonst nur im Spiel erscheinen (Nutzer, 14.12.2026):
                     // Wer spammt, schaut oft nicht auf das Stream-Bild.
                     string warning = SpamGuard.Message(Spam.StrikesOf(line.UserId));
-                    if (Settings.spamWarningsInChat) EnqueueOutgoing("@" + line.Login + " " + warning);
+                    if (Settings.spamWarningsInChat) SendToChat("@" + line.Login + " " + warning); // EnqueueOutgoing landete nur im Spiel
                     else Reply(line, warning);
                     return;
                 }

@@ -203,7 +203,7 @@ namespace TwitchCompanion.RimWorld.Core
             {
                 case DulliVariant.Tattergreise: return 45f;       // langsam durch Rückenprobleme
                 case DulliVariant.Weihnachtsmarkt:
-                case DulliVariant.Kegelclub: return 65f;          // Bier als Waffe
+                case DulliVariant.Kegelclub: return 75f;          // Bier als Waffe, seit 24.12.2026 kräftig und im Rausch (vorher 65)
                 case DulliVariant.Genies: return 85f;             // Messer oder Keule
                 case DulliVariant.Tierschutz: return 30f;         // Nahkampf 0, viele (Nutzer: „recht groß“)
                 // Wichtel sind seit dem 12.12.2026 schmal, zart und schwach im Nahkampf; mit 55 kamen bei Bedrohung 118 nur 2 statt
@@ -238,8 +238,31 @@ namespace TwitchCompanion.RimWorld.Core
                 default: return "Wichtel";
             }
         }
+        /// <summary>Name in Chatnachrichten, im Dativ („ein Dulli-Trupp mit …“).</summary>
+        public static string ChatName(DulliVariant v)
+        {
+            switch (v)
+            {
+                case DulliVariant.Nackidei: return "Nackideis";
+                case DulliVariant.Tattergreise: return "Tattergreisen";
+                case DulliVariant.Weihnachtsmarkt: return "Weihnachtsmarktbesuchern";
+                case DulliVariant.Kegelclub: return "Kegelbrüdern";
+                case DulliVariant.Tierschutz: return "Tierschutz-Aktivisten";
+                case DulliVariant.Raubzwerge: return "Raubzwergen";
+                case DulliVariant.Amerikaner: return "Amerikanern";
+                case DulliVariant.Wichtel: return "Weihnachtswichteln";
+                case DulliVariant.Wilderer: return "Wilderern";
+                default: return ShortName(v); // Genies
+            }
+        }
+
         /// <summary>Ein Trupp hat mindestens so viele, wenn die Bedrohung es trägt; fehlende Namen vergibt das Spiel.</summary>
         public const int MinTroop = 3;
+        /// <summary>
+        /// Auch ohne Mitmacher kommt mindestens die Hälfte dessen, was die Bedrohung trägt (Nutzer, 24.12.2026: „halbstark“); so aufgefüllt
+        /// wird höchstens bis zu dieser Zahl, sonst käme in einer reichen Kolonie eine Hundertschaft Wichtel.
+        /// </summary>
+        public const int MaxFill = 20;
         /// <summary>Wilderer sind immer zu zweit oder zu dritt (Nutzer, 19.12.2026).</summary>
         public const int MinPoachers = 2, MaxPoachers = 3;
         /// <summary>Raubzwerge kommen als Bande, auch bei kleiner Bedrohung: Sie wollen nur schürfen (Nutzer, 19.12.2026).</summary>
@@ -270,14 +293,18 @@ namespace TwitchCompanion.RimWorld.Core
             return v[rng.Next(v.Count)];
         }
 
-        /// <summary>Größe: so viele, wie die Bedrohung trägt; mindestens alle Namen bis dahin, mindestens <see cref="MinTroop"/>, wenn es trägt; mindestens 1.</summary>
+        /// <summary>
+        /// Größe: höchstens, was die Bedrohung trägt; mindestens alle Namen bis dahin, die Hälfte (<see cref="MaxFill"/>) und
+        /// <see cref="MinTroop"/>, wenn es trägt; mindestens 1.
+        /// </summary>
         public static int Size(float threatPoints, float strengthFactor, int names, DulliVariant variant)
         {
             int byPoints = (int)Math.Floor(Math.Max(0f, threatPoints) * Math.Max(0f, strengthFactor) / CombatPower(variant));
             if (variant == DulliVariant.Wilderer) return Math.Max(MinPoachers, Math.Min(MaxPoachers, byPoints));
             if (variant == DulliVariant.Raubzwerge) return Math.Max(MinDwarves, Math.Min(MaxDwarves, byPoints));
             if (variant == DulliVariant.Amerikaner) return Math.Max(MinAmericans, Math.Min(MaxAmericans, byPoints));
-            int wanted = Math.Max(Math.Max(1, names), MinTroop);
+            int half = Math.Min(MaxFill, (byPoints + 1) / 2);
+            int wanted = Math.Max(Math.Max(names, half), MinTroop);
             return Math.Max(1, Math.Min(wanted, byPoints));
         }
 
@@ -311,10 +338,10 @@ namespace TwitchCompanion.RimWorld.Core
                     return "Ein Seniorenausflug, umgeleitet von " + by + "! Die Herrschaften haben Rücken und kommen nur im Schneckentempo voran, "
                         + "aber jemand hat ihnen erzählt, bei euch gäbe es Kaffee und Kuchen. Sie nehmen mit, was sie tragen können – am liebsten Essen.\n\nZiel: Vorräte stehlen.";
                 case DulliVariant.Weihnachtsmarkt:
-                    return "Angriff einer fröhlichen Weihnachtsmarktbesuchertruppe, eingeladen von " + by + "! Die Stimmung ist bestens, die Waffen sind improvisiert: Bierflaschen. "
+                    return "Angriff einer fröhlichen Weihnachtsmarktbesuchertruppe, eingeladen von " + by + "! Die Stimmung ist bestens, und das liegt nicht nur am Glühwein: Sie spüren keinen Schmerz und sind erstaunlich flott. Die Waffen sind improvisiert: Bierflaschen. "
                         + "Sie haben es auf eure Vorräte abgesehen, vor allem auf alles, was man trinken kann.\n\nZiel: Vorräte stehlen.";
                 case DulliVariant.Kegelclub:
-                    return "Der Kegelclub „Alle Neune“ ist auf Vereinsausflug – und " + by + " hat ihnen den Weg zu euch beschrieben. Bewaffnet mit Bierflaschen und bester Laune "
+                    return "Der Kegelclub „Alle Neune“ ist auf Vereinsausflug – und " + by + " hat ihnen den Weg zu euch beschrieben. Bewaffnet mit Bierflaschen, bester Laune und etwas, das bestimmt kein Traubenzucker war, "
                         + "wollen sie die Vereinskasse auffüllen, und zwar mit euren Vorräten.\n\nZiel: Vorräte stehlen.";
                 case DulliVariant.Genies:
                     return "Angriff der Genies, angeworben von " + by + "! Ein Trupp Hochbegabter in Hemd und Hose, bewaffnet mit Messern und Keulen, die sie bestimmt nur für Experimente brauchen. "

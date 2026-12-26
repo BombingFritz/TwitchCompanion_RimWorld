@@ -36,7 +36,15 @@ namespace TwitchCompanion.RimWorld
             public Pawn TargetAnimal;
             /// <summary>Tierschutz: Das Tier gehört schon ihnen, ist aber noch auf der Karte.</summary>
             public bool AnimalTaken;
-            public IntVec3 GuardedAt;
+            /// <summary>Diebe: was jeder gerade trägt, fürs Protokoll.</summary>
+            public readonly Dictionary<Pawn, string> Carrying = new Dictionary<Pawn, string>();
+            /// <summary>Diebe: wie viele Stück jeder schon bei der Ankunft in der Tasche hatte (Wichtel: Schoki); mehr ist Beute.</summary>
+            public readonly Dictionary<Pawn, int> PocketAtStart = new Dictionary<Pawn, int>();
+            /// <summary>Dulli-Trupp: welche Figur welchem Zuschauer gehört, für die Belohnung (Nutzer, 24.12.2026).</summary>
+            public Dictionary<Pawn, DulliMember> Members;
+            public DulliVariant Variant;
+            public readonly HashSet<Pawn> Escaped = new HashSet<Pawn>();
+            public readonly List<DulliWinner> Winners = new List<DulliWinner>();
             /// <summary>Der Trupp holt gerade Opfer; schon verschleppt sind <see cref="Taken"/>.</summary>
             public bool Grabbing;
             public int Taken;
@@ -56,6 +64,13 @@ namespace TwitchCompanion.RimWorld
             public readonly HashSet<Thing> Walls = new HashSet<Thing>();
             /// <summary>Amerikaner: wo gerade einer arbeitet; dort warten die anderen.</summary>
             public IntVec3 Spot;
+        }
+
+        /// <summary>Ein Zuschauer im Dulli-Trupp; ohne <see cref="UserId"/> (Testknopf) gibt es keine Pfennig.</summary>
+        public sealed class DulliMember
+        {
+            public string UserId, Name;
+            public bool Leader;
         }
 
         /// <summary>Laufende Lösegeld-Sammlung.</summary>
@@ -82,19 +97,21 @@ namespace TwitchCompanion.RimWorld
         // ── Anmelden ───────────────────────────────────────────────────
 
         /// <summary>Einen Trupp mit Ziel anmelden (Dulli-Trupp oder Twitch-Raid).</summary>
-        public static void Track(Map map, Faction faction, Lord lord, List<Pawn> pawns, RaidMotive motive, KidnapSource source, string kidnappers)
+        public static void Track(Map map, Faction faction, Lord lord, List<Pawn> pawns, RaidMotive motive, KidnapSource source, string kidnappers,
+            Dictionary<Pawn, DulliMember> members = null, DulliVariant variant = default)
         {
             if (map == null || pawns == null || pawns.Count == 0 || motive == RaidMotive.Assault) return;
             var g = new Group
             {
                 Map = map, Faction = faction, Lord = lord, Pawns = pawns.ToList(), Motive = motive, Source = source, Kidnappers = kidnappers,
-                Initial = pawns.Count, VictimTarget = Kidnapping.VictimTarget(pawns.Count),
+                Initial = pawns.Count, VictimTarget = Kidnapping.VictimTarget(pawns.Count), StartTick = Find.TickManager.TicksGame, Members = members, Variant = variant,
             };
+            foreach (Pawn p in g.Pawns) g.PocketAtStart[p] = InPocket(p);
             if (motive == RaidMotive.StealAnimal)
             {
-                g.TargetAnimal = PickAnimal(map);
+                g.TargetAnimal = PickAnimal(g, g.Pawns);
                 if (g.TargetAnimal == null) { g.Motive = RaidMotive.Steal; ReplaceLord(g, StealUntilFound(faction)); }
-                else GuardAnimal(g);
+                else { SeparateOrders(g); CheckAnimalThieves(g, g.Pawns, g.StartTick); } // sofort, sonst gingen sie gleich wieder
             }
             Groups.Add(g);
             foreach (Pawn p in g.Pawns) ByPawn[p.thingIDNumber] = g;
@@ -111,8 +128,7 @@ namespace TwitchCompanion.RimWorld
         public static void Tick()
         {
             ForgetOldGame();
-            TickMapTroops();
-            TickAnimalGrab();
+            TickGroups();
             DateTime now = DateTime.UtcNow;
             if (now < _nextCheckUtc) return;
             _nextCheckUtc = now.AddSeconds(1);
@@ -120,10 +136,11 @@ namespace TwitchCompanion.RimWorld
 
             foreach (Group g in Groups.ToList())
             {
-                try { Check(g); }
-                catch (Exception ex) { g.Done = true; Log.Warning(LogPrefix + "Ziel eines Trupps: " + ex.Message); }
                 // Auch fertige Trupps bleiben angemeldet, bis alle weg sind: P16 erkennt die Entführer erst, wenn sie die Karte verlassen.
-                if (g.Pawns.All(p => p.Dead || !p.Spawned || p.Downed)) Groups.Remove(g);
+                if (!g.Pawns.All(p => p.Dead || !p.Spawned || p.Downed)) continue;
+                Groups.Remove(g);
+                try { NoteLoads(g); GiveBack(g); Announce(g); }
+                catch (Exception ex) { Log.Warning(LogPrefix + "Trupp " + g.Motive + " abmelden: " + ex); }
             }
             if (Groups.Count == 0 && ByPawn.Count > 0) ByPawn.Clear();
 
@@ -148,11 +165,28 @@ namespace TwitchCompanion.RimWorld
             Note("Spielstand geladen: Lösegeld-Sammlung entfällt, " + contributors + " Beiträge zurückgezahlt.");
         }
 
-        private static void Check(Group g)
+        /// <summary>In jedem Bild; nach Spielzeit geprüft, sonst hinge das Verhalten vom Tempo ab. Diebe seltener, weil sie den ganzen Bestand durchsehen.</summary>
+        private static void TickGroups()
         {
-            if (g.Done || IsMapTroop(g)) return;
+            if (Groups.Count == 0 || Find.TickManager == null) return;
+            int now = Find.TickManager.TicksGame;
+            foreach (Group g in Groups.Where(x => now >= x.NextTick).ToList())
+            {
+                g.NextTick = now + (g.Motive == RaidMotive.Steal || g.Motive == RaidMotive.Kidnap ? StealCheckTicks : MapTroopCheckTicks);
+                try
+                {
+                    NoteLoads(g);
+                    if (g.Done) continue;
+                    if (IsMapTroop(g)) CheckMapTroop(g, now);
+                    else Check(g, now);
+                }
+                catch (Exception ex) { g.Done = true; Log.Warning(LogPrefix + "Trupp " + g.Motive + ": " + ex); }
+            }
+        }
+
+        private static void Check(Group g, int now)
+        {
             List<Pawn> standing = g.Pawns.Where(p => p.Spawned && !p.Dead && !p.Downed && p.Map == g.Map).ToList();
-            if (g.AnimalTaken) { CheckTakenAnimal(g, standing); return; }
             if (standing.Count == 0) { g.Done = true; return; }
             switch (g.Motive)
             {
@@ -160,24 +194,18 @@ namespace TwitchCompanion.RimWorld
                     List<Pawn> downed = g.Map.mapPawns.FreeColonistsSpawned.Where(p => p.Downed && !p.Dead).ToList();
                     if (g.Grabbing) { SendKidnappers(g, standing, downed); break; }
                     if (!Kidnapping.ShouldGrab(downed.Count, g.VictimTarget, standing.Count, g.Initial)) break;
-                    if (SendKidnappers(g, standing, downed) == 0) break; // Opfer nicht erreichbar (z. B. hinter Türen): weiter kämpfen
+                    if (SendKidnappers(g, standing, downed) == 0) break; // Opfer nicht erreichbar: einer bricht durch, die übrigen kämpfen weiter
                     g.Grabbing = true;
-                    ReplaceLord(g, new LordJob_Kidnap(), standing.Where(p => p.CurJobDef != JobDefOf.Kidnap).ToList()); // die übrigen decken den Abzug
+                    // Die übrigen gehen mit und wehren sich. Nicht LordJob_Kidnap: Damit nimmt sich jeder selbst noch jemanden, der in der Nähe liegt,
+                    // und zwei Genies verschleppten zwei statt einem (Spieltest, 23.12.2026).
+                    ReplaceLord(g, new LordJob_ExitMapBest(LocomotionUrgency.Jog, true, true), standing.Where(p => p.CurJobDef != JobDefOf.Kidnap).ToList());
                     Note("Trupp wechselt zum Entführen (" + downed.Count + " am Boden).");
                     break;
                 case RaidMotive.Steal:
-                    SendThieves(g, standing);
+                    SendThieves(g, standing, now);
                     break;
                 case RaidMotive.StealAnimal:
-                    Pawn animal = g.TargetAnimal;
-                    if (animal == null || animal.Dead || !animal.Spawned || animal.Map != g.Map || animal.Faction != Faction.OfPlayer)
-                    {
-                        g.TargetAnimal = PickAnimal(g.Map);
-                        if (g.TargetAnimal == null) { ReplaceLord(g, new LordJob_ExitMapBest(LocomotionUrgency.Jog, false, true), standing); g.Done = true; return; }
-                        GuardAnimal(g);
-                        return;
-                    }
-                    if (!animal.Position.InHorDistOf(g.GuardedAt, 4f)) GuardAnimal(g);
+                    CheckAnimalThieves(g, standing, now);
                     break;
             }
         }
@@ -214,12 +242,17 @@ namespace TwitchCompanion.RimWorld
         private static void Send(Group g, Pawn pawn, Job job)
         {
             LeaveLord(pawn);
-            LordMaker.MakeNewLord(g.Faction, new LordJob_ExitMapBest(LocomotionUrgency.Jog, false, true), g.Map, new List<Pawn> { pawn });
+            // Mit „sich wehren“ bricht der Grundauftrag beim ersten Treffer den laufenden Auftrag ab, und was jemand auf dem Arm trägt, fällt zu
+            // Boden (Stream vom 23.12.2026, Spieltest vom 26.12.2026). Träger laufen deshalb weiter; wer einsteckt, darf sich wehren.
+            bool onArm = job.def == JobDefOf.Steal || job.def == JobDefOf.Kidnap;
+            LordMaker.MakeNewLord(g.Faction, new LordJob_ExitMapBest(LocomotionUrgency.Jog, true, !onArm), g.Map, new List<Pawn> { pawn });
             pawn.jobs.StartJob(job, JobCondition.InterruptForced);
         }
 
         /// <summary>So viele Stücke prüft ein Dieb je Sekunde höchstens auf Erreichbarkeit.</summary>
         private const int MaxLootChecked = 40;
+        /// <summary>So oft werden Diebe und Entführer geprüft (eine Sekunde bei einfachem Tempo).</summary>
+        private const int StealCheckTicks = 60;
 
         private static bool CanCarry(Pawn p) => !p.InMentalState && p.health.capacities.CapableOf(PawnCapacityDefOf.Manipulation);
 
@@ -227,28 +260,105 @@ namespace TwitchCompanion.RimWorld
 
         /// <summary>
         /// Jedem Dieb ohne Beute das Wertvollste geben, das er erreicht. <c>LordJob_Steal</c> des Spiels sucht nur 7 bzw. 12 Felder um den
-        /// Dieb herum und nur ab 320 Silber; am Kartenrand liegt nichts, und alle zogen leer ab (Spieltest vom 19.12.2026).
+        /// Dieb herum und nur ab 320 Silber; am Kartenrand liegt nichts, und alle zogen leer ab (Spieltest vom 19.12.2026). Ist nichts frei
+        /// zugänglich, bricht einer durch (Nutzer, 23.12.2026, #81); wer noch nicht losgeschickt war, greift solange weiter an.
         /// </summary>
-        private static void SendThieves(Group g, List<Pawn> standing)
+        private static void SendThieves(Group g, List<Pawn> standing, int now)
         {
-            List<Pawn> idle = standing.Where(p => p.CurJobDef != JobDefOf.Steal && p.carryTracker?.CarriedThing == null && CanCarry(p)).ToList();
+            List<Pawn> idle = standing.Where(p => p.CurJobDef != JobDefOf.Steal && p.CurJobDef != JobDefOf.TakeInventory && !HasLoot(g, p) && CanCarry(p)).ToList();
             if (idle.Count == 0) return;
-            List<Thing> loot = FindLoot(g.Map, g.Faction);
+            bool late = now - g.StartTick > Breaching.GiveUpTicks;
+            List<Thing> loot = late ? new List<Thing>() : FindLoot(g.Map, g.Faction);
+            bool digging = Digging(standing), may = MayBreach(g);
             foreach (Pawn thief in idle)
             {
-                Thing item = loot.Take(MaxLootChecked).FirstOrDefault(t => thief.CanReserve(t) && thief.CanReach(t, PathEndMode.ClosestTouch, Danger.Deadly));
-                if (item == null || !RCellFinder.TryFindBestExitSpot(thief, out IntVec3 exit)) continue;
-                loot.Remove(item);
-                Job job = JobMaker.MakeJob(JobDefOf.Steal, item, exit);
-                job.count = Loot.Count(item.stackCount, thief.GetStatValue(StatDefOf.CarryingCapacity), item.def.VolumePerUnit);
-                Send(g, thief, job);
+                if (thief.CurJobDef == JobDefOf.Mine) continue;
+                List<Thing> best = loot.Take(MaxLootChecked).Where(t => thief.CanReserve(t)).ToList();
+                Thing item = best.FirstOrDefault(t => FreeWay(thief, t));
+                if (item != null && RCellFinder.TryFindBestExitSpot(thief, out IntVec3 exit))
+                {
+                    loot.Remove(item);
+                    int pocket = PocketCount(thief, item);
+                    Job job = pocket > 0 ? JobMaker.MakeJob(JobDefOf.TakeInventory, item) : JobMaker.MakeJob(JobDefOf.Steal, item, exit);
+                    job.count = pocket > 0 ? pocket : Loot.Count(item.stackCount, thief.GetStatValue(StatDefOf.CarryingCapacity), item.def.VolumePerUnit);
+                    Send(g, thief, job); // Eingestecktes trägt er mit dem Grundauftrag „Karte verlassen und sich wehren“ hinaus
+                }
+                else if (!digging && may && BreachFor(g, thief, best)) digging = true;
+                else if (digging && !(thief.GetLord()?.LordJob is LordJob_AssaultColony)) WaitAt(thief, g.Spot); // sein Grundauftrag wäre „Karte verlassen“
             }
-            if (loot.Count > 0) return; // noch etwas da, nur nicht erreichbar: weiter angreifen, nächste Sekunde wieder versuchen
-            List<Pawn> rest = idle.Where(p => p.CurJobDef != JobDefOf.Steal).ToList();
-            if (rest.Count > 0) ReplaceLord(g, new LordJob_ExitMapBest(LocomotionUrgency.Jog, false, true), rest); // nichts (mehr) da
-            g.Done = true;
+            if (loot.Count > 0) return; // noch etwas da: weiter versuchen
+            List<Pawn> rest = idle.Where(p => p.CurJobDef != JobDefOf.Steal && !(p.GetLord()?.LordJob is LordJob_ExitMapBest)).ToList();
+            if (rest.Count > 0) ReplaceLord(g, new LordJob_ExitMapBest(LocomotionUrgency.Jog, true, true), rest); // nichts (mehr) da
+            foreach (Pawn p in idle.Where(p => p.CurJobDef == JobDefOf.Wait)) p.jobs.EndCurrentJob(JobCondition.InterruptForced);
+            g.Done = late || !standing.Any(p => p.CurJobDef == JobDefOf.Steal || p.CurJobDef == JobDefOf.TakeInventory || p.carryTracker?.CarriedThing != null); // sonst könnte noch einer etwas verlieren
         }
 
+        private static int InPocket(Pawn p) => p.inventory == null ? 0 : p.inventory.innerContainer.Sum(t => t.stackCount);
+
+        /// <summary>Beute auf dem Arm oder in der Tasche.</summary>
+        private static bool HasLoot(Group g, Pawn p) => p.carryTracker?.CarriedThing != null || (g.PocketAtStart.TryGetValue(p, out int had) && InPocket(p) > had);
+
+        /// <summary>
+        /// Wie viel davon ein Dieb einstecken kann, nach Gewicht; 0: nur auf dem Arm (Verpacktes wie Möbel, zu Schweres). Was er auf dem Arm
+        /// trägt, lässt er fallen, sobald er sich wehrt (Nutzer, 24.12.2026, Stream vom 23.12.2026: drei von drei ohne Beute).
+        /// </summary>
+        private static int PocketCount(Pawn p, Thing item) =>
+            item is MinifiedThing || item is Pawn || item is Corpse ? 0 : Math.Min(item.stackCount, MassUtility.CountToPickUpUntilOverEncumbered(p, item));
+
+        /// <summary>
+        /// Protokoll und Belohnung: aufgehoben, fallen gelassen, mitgenommen (Nutzer, 23.12.2026: Nehmen sie wirklich mit, was sie sollen?). Ohne
+        /// Namen im Log, denn Angreifer heißen wie Zuschauer.
+        /// </summary>
+        private static void NoteLoads(Group g)
+        {
+            for (int i = 0; i < g.Pawns.Count; i++)
+            {
+                Pawn p = g.Pawns[i];
+                if (g.Escaped.Contains(p)) continue;
+                bool here = p.Spawned && !p.Dead, left = !p.Spawned && !p.Dead && !p.Downed && Find.WorldPawns.Contains(p);
+                string now = null;
+                if (here && p.carryTracker?.CarriedThing != null) now = p.carryTracker.CarriedThing.def.defName + " x" + p.carryTracker.CarriedThing.stackCount;
+                else if ((here || left) && g.Motive != RaidMotive.StealFuel && g.PocketAtStart.TryGetValue(p, out int had) && InPocket(p) > had) now = "Tasche x" + (InPocket(p) - had);
+                g.Carrying.TryGetValue(p, out string before);
+                string who = "Dieb " + (i + 1) + " von " + g.Initial + " ";
+                if (left)
+                {
+                    if (now == null) now = before; // vom Arm: ist mit ihm von der Karte
+                    if (now == null) continue;
+                    g.Escaped.Add(p);
+                    if (g.Motive == RaidMotive.Steal) Note(who + "verlässt die Karte mit " + now + ".");
+                    Reward(g, p);
+                    continue;
+                }
+                if (now != null) g.Carrying[p] = now; else g.Carrying.Remove(p);
+                if (g.Motive != RaidMotive.Steal || (now == null) == (before == null)) continue;
+                Note(who + (now != null ? "hat " + now : p.Dead || p.Downed ? "ist gefallen und verliert " + before : "lässt fallen: " + before) + ".");
+            }
+        }
+
+        // ── Belohnung (Nutzer, 24.12.2026) ─────────────────────────────
+
+        /// <summary>Die Figur eines Zuschauers ist mit Beute von der Karte: Pfennig für ihn, für den Käufer als Anführer mehr.</summary>
+        private static void Reward(Group g, Pawn p)
+        {
+            if (g.Members == null || !g.Members.TryGetValue(p, out DulliMember m)) return;
+            int amount = m.Leader ? Settings.dulliLeaderBonus : Settings.dulliBonus;
+            if (amount <= 0) return;
+            bool paid = m.UserId != null && RicsEconomy.GiveCoins(m.UserId, m.Name, amount);
+            if (paid) RicsEconomy.SaveViewers();
+            // Wer inzwischen !privat eingeschaltet hat, bekommt seine Pfennig, aber sein Name steht nirgends.
+            string name = m.UserId != null && Bridge.PrivateUserIds.Contains(m.UserId) ? "ein Schlaumeier" : m.Name;
+            g.Winners.Add(new DulliWinner { Name = name, Leader = m.Leader, Pfennig = amount });
+            Messages.Message("💰 " + name + (m.Leader ? " (Anführer)" : string.Empty) + " entkommt mit " + DulliChat.Prize(g.Variant) + ": +" + amount + " Pfennig!", MessageTypeDefOf.NeutralEvent, false);
+            Note("Belohnung " + amount + " Pfennig" + (m.Leader ? " für den Anführer" : string.Empty) + (paid ? "." : " (Test, nicht ausgezahlt)."));
+        }
+
+        /// <summary>Der Trupp ist weg: Gewinner im Chat, in einer Zeile.</summary>
+        private static void Announce(Group g)
+        {
+            string text = DulliChat.Winners(g.Variant, g.Winners);
+            if (text != null && Settings.dulliChat && g.Members.Values.Any(m => m.UserId != null)) Bridge.SendToChat(text);
+        }
         /// <summary>Was auf der Karte der Kolonie gehört: im Lager oder im Heimatbereich; gibt es dort nichts, alles Sichtbare.</summary>
         private static List<Thing> FindLoot(Map map, Faction thieves)
         {
@@ -272,7 +382,7 @@ namespace TwitchCompanion.RimWorld
             foreach (Pawn victim in downed)
             {
                 if (sent >= needed) break;
-                Pawn grabber = standing.Where(p => p.CurJobDef != JobDefOf.Kidnap && CanCarry(p) && p.CanReserve(victim) && p.CanReach(victim, PathEndMode.ClosestTouch, Danger.Deadly))
+                Pawn grabber = standing.Where(p => p.CurJobDef != JobDefOf.Kidnap && CanCarry(p) && p.CanReserve(victim) && FreeWay(p, victim))
                     .OrderBy(p => p.Position.DistanceToSquared(victim.Position)).FirstOrDefault();
                 if (grabber == null || !RCellFinder.TryFindBestExitSpot(grabber, out IntVec3 exit)) continue;
                 Job job = JobMaker.MakeJob(JobDefOf.Kidnap, victim, exit);
@@ -280,79 +390,79 @@ namespace TwitchCompanion.RimWorld
                 Send(g, grabber, job);
                 sent++;
             }
+            // Opfer hinter Türen oder Wänden: Einer bricht durch, wenn es noch keiner tut (#81).
+            if (sent == 0 && needed > 0 && MayBreach(g) && !Digging(standing))
+                standing.Where(p => p.CurJobDef != JobDefOf.Kidnap && CanCarry(p)).OrderBy(p => p.Position.DistanceToSquared(downed[0].Position)).ToList().Any(p => BreachFor(g, p, downed));
             return sent;
         }
 
         // ── Tier stehlen ───────────────────────────────────────────────
 
-        private static Pawn PickAnimal(Map map) =>
-            map?.mapPawns.SpawnedColonyAnimals.Where(a => !a.Dead && !a.Downed && a.RaceProps.Animal).OrderBy(a => a.BodySize).ThenBy(_ => Rng.Next()).FirstOrDefault();
-
-        private static void GuardAnimal(Group g)
+        /// <summary>Das kleinste Tier, das sie erreichen; ein eingesperrtes nur, wenn es keine anderen gibt (#81).</summary>
+        private static Pawn PickAnimal(Group g, List<Pawn> standing)
         {
-            g.GuardedAt = g.TargetAnimal.Position;
-            ReplaceLord(g, new LordJob_DefendPoint(g.GuardedAt, 1.5f, 2f, false, false));
+            Pawn scout = standing.FirstOrDefault(p => p.Spawned && CanCarry(p));
+            return Breaching.Animal(g.Map.mapPawns.SpawnedColonyAnimals.Where(a => !a.Dead && a.RaceProps.Animal), g.TargetAnimal,
+                a => scout != null && FreeWay(scout, a), a => a.BodySize);
         }
 
         /// <summary>
-        /// In jedem Bild: Steht einer neben dem Tier, gehört es ihnen. Bei einer Prüfung je Sekunde schlugen die „Tierschützer“ vorher selbst
-        /// darauf ein, denn für das Spiel ist es ein Gegner (Nutzer, 20.12.2026).
+        /// Einer holt das Tier und trägt es hinaus, die übrigen gehen mit. Tragen statt treiben: Weidetiere kommen nicht über Zäune, kein Tier
+        /// öffnet eine fremde Tür. Es gehört ihnen erst, wenn einer es auf dem Arm hat; vorher galt es schon durch die Stallwand hindurch als
+        /// geschnappt, blieb im Stall und gehörte der feindlichen Fraktion (Nutzer, 23.12.2026, #81).
         /// </summary>
-        private static void TickAnimalGrab()
+        private static void CheckAnimalThieves(Group g, List<Pawn> standing, int now)
         {
-            foreach (Group g in Groups.Where(x => x.Motive == RaidMotive.StealAnimal && !x.Done && !x.AnimalTaken).ToList())
+            Pawn carrier = g.TargetAnimal == null ? null : standing.FirstOrDefault(p => p.carryTracker?.CarriedThing == g.TargetAnimal);
+            if (carrier != null)
             {
-                Pawn animal = g.TargetAnimal;
-                if (animal == null || animal.Dead || !animal.Spawned || animal.Map != g.Map || animal.Faction != Faction.OfPlayer) continue; // Check sucht ein neues
-                List<Pawn> standing = g.Pawns.Where(p => p.Spawned && !p.Dead && !p.Downed && p.Map == g.Map).ToList();
-                if (!standing.Any(p => p.Position.InHorDistOf(animal.Position, 2.5f))) continue;
-                try { TakeAnimal(g, animal, standing); }
-                catch (Exception ex) { g.Done = true; Log.Warning(LogPrefix + "Tier mitnehmen: " + ex); }
-            }
-        }
-
-        private static void TakeAnimal(Group g, Pawn animal, List<Pawn> standing)
-        {
-            string name = animal.LabelShortCap;
-            animal.SetFaction(g.Faction, null);
-            standing.Add(animal);
-            ReplaceLord(g, new LordJob_ExitMapBest(LocomotionUrgency.Sprint, false, true), standing);
-            g.AnimalTaken = true;
-            foreach (Pawn p in standing.Where(x => x.CurJobDef == JobDefOf.AttackMelee && x.CurJob.targetA.Thing == animal).ToList())
-                p.jobs.EndCurrentJob(JobCondition.InterruptForced); // sonst prügeln sie weiter
-            CheckTakenAnimal(g, standing.Where(p => p != animal).ToList());
-            Find.LetterStack.ReceiveLetter("Tier „befreit“!", "Die Tierschutz-Aktivisten haben " + name + " geschnappt und rennen davon. Haltet sie auf, bevor sie die Karte verlassen!",
-                LetterDefOf.NegativeEvent, new LookTargets(animal));
-            Note("Tier geschnappt.");
-        }
-
-        /// <summary>
-        /// Liegt das Tier am Boden, trägt es einer hinaus; sonst bliebe es verletzt und mit fremder Fraktion liegen (Nutzer, 20.12.2026). Ist
-        /// keiner mehr da, der es holen könnte, gehört es wieder der Kolonie.
-        /// </summary>
-        private static void CheckTakenAnimal(Group g, List<Pawn> standing)
-        {
-            Pawn animal = g.TargetAnimal;
-            if (standing.Any(p => p.CurJobDef == JobDefOf.Kidnap)) return; // einer holt oder trägt es
-            if (animal == null || animal.Dead || !animal.Spawned) { g.Done = true; return; }
-            bool allFell = g.Pawns.All(p => p.Dead || p.Downed);
-            if (standing.Count == 0 && (animal.Downed || allFell))
-            {
-                g.Done = true;
-                animal.SetFaction(Faction.OfPlayer, null);
-                Messages.Message("Die Tierschutz-Aktivisten sind weg, " + animal.LabelShortCap + " gehört wieder euch.", animal, MessageTypeDefOf.PositiveEvent, false);
-                Note("Tier zurückgelassen, gehört wieder der Kolonie.");
+                if (!g.AnimalTaken) TakeAnimal(g, g.TargetAnimal);
+                foreach (Pawn p in standing.Where(p => p != carrier && p.CurJobDef == JobDefOf.Wait)) p.jobs.EndCurrentJob(JobCondition.InterruptForced); // alle gehen
                 return;
             }
-            if (!animal.Downed) return;
-            Pawn carrier = standing.Where(p => CanCarry(p) && p.CanReserve(animal) && p.CanReach(animal, PathEndMode.ClosestTouch, Danger.Deadly))
-                .OrderBy(p => p.Position.DistanceToSquared(animal.Position)).FirstOrDefault();
-            if (carrier == null || !RCellFinder.TryFindBestExitSpot(carrier, out IntVec3 exit)) return;
+            if (g.AnimalTaken && (g.TargetAnimal == null || g.TargetAnimal.Dead || !g.TargetAnimal.Spawned)) { Leave(g, standing); return; } // weg oder tot
+            if (now - g.StartTick > Breaching.GiveUpTicks) { GiveBack(g); Leave(g, standing); return; }
+            if (!g.AnimalTaken) g.TargetAnimal = PickAnimal(g, standing);
+            Pawn animal = g.TargetAnimal;
+            if (animal == null) { Leave(g, standing); return; }
+
+            Pawn busy = standing.FirstOrDefault(p => (p.CurJobDef == JobDefOf.Steal && p.CurJob.targetA.Thing == animal) || p.CurJobDef == JobDefOf.Mine);
+            if (busy == null)
+            {
+                List<Pawn> near = standing.Where(CanCarry).OrderBy(p => p.Position.DistanceToSquared(animal.Position)).ToList();
+                busy = near.FirstOrDefault(p => p.CanReserve(animal) && FreeWay(p, animal) && Carry(g, p, animal, 1));
+                if (busy != null) g.Spot = animal.Position;
+                else if (MayBreach(g)) busy = near.FirstOrDefault(p => BreachFor(g, p, new[] { animal }));
+            }
+            if (busy == null) return; // Grundauftrag: Karte verlassen; nach der nächsten Prüfung neuer Versuch
+            foreach (Pawn p in standing.Where(p => p != busy && !p.InMentalState)) WaitAt(p, busy.CurJobDef == JobDefOf.Mine ? g.Spot : animal.Position);
+        }
+
+        private static void Leave(Group g, List<Pawn> standing)
+        {
+            g.Done = true;
+            foreach (Pawn p in standing.Where(p => p.CurJobDef == JobDefOf.Wait || p.CurJobDef == JobDefOf.Mine)) p.jobs.EndCurrentJob(JobCondition.InterruptForced);
+        }
+
+        private static void TakeAnimal(Group g, Pawn animal)
+        {
+            g.AnimalTaken = true;
+            string name = animal.LabelShortCap;
+            animal.SetFaction(g.Faction, null);
+            Find.LetterStack.ReceiveLetter("Tier „befreit“!", "Die Tierschutz-Aktivisten haben " + name + " geschnappt und tragen es davon. Haltet sie auf, bevor sie die Karte verlassen!",
+                LetterDefOf.NegativeEvent, new LookTargets(animal));
+            Note("Tier geschnappt (" + animal.def.defName + ").");
+        }
+
+        /// <summary>Ein zurückgelassenes Tier gehört wieder der Kolonie, ob verletzt oder gesund.</summary>
+        private static void GiveBack(Group g)
+        {
+            Pawn animal = g.TargetAnimal;
+            if (!g.AnimalTaken || animal == null || animal.Dead || !animal.Spawned || animal.Faction != g.Faction) return;
             LeaveLord(animal);
-            Job job = JobMaker.MakeJob(JobDefOf.Kidnap, animal, exit);
-            job.count = 1;
-            Send(g, carrier, job);
-            Note("Tier liegt am Boden, einer trägt es hinaus.");
+            animal.SetFaction(Faction.OfPlayer, null);
+            Messages.Message("Die Tierschutz-Aktivisten sind weg, " + animal.LabelShortCap + " gehört wieder euch.", animal, MessageTypeDefOf.PositiveEvent, false);
+            Note("Tier zurückgelassen, gehört wieder der Kolonie.");
         }
 
         // ── Entführung und Lösegeld ────────────────────────────────────

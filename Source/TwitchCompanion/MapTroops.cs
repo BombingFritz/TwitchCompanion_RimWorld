@@ -36,15 +36,14 @@ namespace TwitchCompanion.RimWorld
         private static bool IsMapTroop(Group g) => IsMapTroop(g.Motive);
 
         /// <summary>
-        /// Grundauftrag: Karte verlassen und sich dabei wehren. Alles andere gibt die Mod einzeln vor. Amerikaner graben sich notfalls auch hinaus,
+        /// Grundauftrag: Karte verlassen und sich dabei wehren. Alles andere gibt die Mod einzeln vor. Wer Beute aus der Kolonie holt, gräbt sich notfalls auch hinaus,
         /// falls die Kolonie das Loch hinter ihnen zumauert.
         /// </summary>
         public static LordJob LeaveMap(RaidMotive motive, LocomotionUrgency urgency = LocomotionUrgency.Jog) =>
-            new LordJob_ExitMapBest(urgency, motive == RaidMotive.StealFuel, true);
+            new LordJob_ExitMapBest(urgency, motive != RaidMotive.Poach && motive != RaidMotive.MineOre, true);
 
         private static void StartMapTroop(Group g)
         {
-            g.StartTick = Find.TickManager.TicksGame;
             if (g.Motive == RaidMotive.MineOre)
             {
                 foreach (Pawn p in g.Pawns) g.FieldsLeft[p] = OreVeins.Fields(Rng);
@@ -61,19 +60,6 @@ namespace TwitchCompanion.RimWorld
         private static void SeparateOrders(Group g)
         {
             foreach (Pawn p in g.Pawns) ReplaceLord(g, LeaveMap(g.Motive), new List<Pawn> { p });
-        }
-
-        /// <summary>In jedem Bild; jeder Trupp kommt nach <see cref="MapTroopCheckTicks"/> Ticks Spielzeit wieder dran.</summary>
-        private static void TickMapTroops()
-        {
-            if (Groups.Count == 0 || Find.TickManager == null) return;
-            int now = Find.TickManager.TicksGame;
-            foreach (Group g in Groups.Where(x => !x.Done && IsMapTroop(x) && now >= x.NextTick).ToList())
-            {
-                g.NextTick = now + MapTroopCheckTicks;
-                try { CheckMapTroop(g, now); }
-                catch (Exception ex) { g.Done = true; Log.Warning(LogPrefix + g.Motive + ": " + ex); }
-            }
         }
 
         private static void CheckMapTroop(Group g, int now)
@@ -165,7 +151,7 @@ namespace TwitchCompanion.RimWorld
                 if (prey.Dead)
                 {
                     Corpse corpse = prey.Corpse;
-                    if (corpse != null && corpse.Spawned && p.CanReserve(corpse) && p.CanReach(corpse, PathEndMode.ClosestTouch, Danger.Deadly) && Carry(p, corpse, 1))
+                    if (corpse != null && corpse.Spawned && p.CanReserve(corpse) && p.CanReach(corpse, PathEndMode.ClosestTouch, Danger.Deadly) && Carry(g, p, corpse, 1))
                     {
                         Note("Wilderer nimmt seine Beute mit.");
                         return;
@@ -202,12 +188,12 @@ namespace TwitchCompanion.RimWorld
             return true;
         }
 
-        private static bool Carry(Pawn p, Thing thing, int count)
+        private static bool Carry(Group g, Pawn p, Thing thing, int count)
         {
             if (!CanCarry(p) || !RCellFinder.TryFindBestExitSpot(p, out IntVec3 exit)) return false;
             Job job = JobMaker.MakeJob(JobDefOf.Steal, thing, exit);
             job.count = count;
-            Order(p, job);
+            Send(g, p, job);
             return true;
         }
 

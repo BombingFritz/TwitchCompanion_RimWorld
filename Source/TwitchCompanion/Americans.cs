@@ -20,9 +20,6 @@ namespace TwitchCompanion.RimWorld
         private const int LookTicks = 600;
         /// <summary>Spätestens dann ziehen sie ab (16 Spielstunden; sie sind langsam).</summary>
         private const int FuelTicks = 40000;
-        /// <summary>So viele Stapel prüft einer je Durchgang höchstens auf einen Weg durch die Wand.</summary>
-        private const int MaxBreachTargets = 3;
-
         private static void CheckAmericans(Group g, List<Pawn> standing, List<Pawn> colonists, int now)
         {
             bool late = now - g.StartTick > FuelTicks;
@@ -49,7 +46,7 @@ namespace TwitchCompanion.RimWorld
                 if (Defend(g, p, colonists, now, false) || Busy(p)) continue;
                 if (TakeFuel(g, p, fuel)) continue;
                 bool othersBusy = standing.Any(x => x != p && !x.InMentalState && x.carryTracker?.CarriedThing == null && Busy(x));
-                if (!othersBusy && Breach(g, p, fuel)) continue;
+                if (!othersBusy && BreachFor(g, p, BestFuel(p, fuel))) continue;
                 // Einer bricht durch oder nimmt sich gerade vom selben Stapel, oder Diebe eines anderen Trupps haben ihn reserviert: hingehen und
                 // warten (Spieltest, 20.12.2026). Sonst ist nichts mehr zu holen, und der Grundauftrag gilt.
                 Thing reserved = fuel.Where(t => t.Spawned && !p.CanReserve(t)).OrderBy(t => t.Position.DistanceToSquared(p.Position)).FirstOrDefault();
@@ -95,39 +92,9 @@ namespace TwitchCompanion.RimWorld
         private static bool TakeFuel(Group g, Pawn p, List<Thing> fuel)
         {
             Thing stack = BestFuel(p, fuel).FirstOrDefault(t => p.CanReach(t, PathEndMode.ClosestTouch, Danger.Deadly));
-            if (stack == null || !Carry(p, stack, Load(p, stack))) return false;
+            if (stack == null || !Carry(g, p, stack, Load(p, stack))) return false;
             g.Spot = stack.Position;
             return true;
-        }
-
-        /// <summary>
-        /// Kein freier Weg zum Chemfuel: Das erste Hindernis auf dem leichtesten Weg hindurch abtragen, Tür, Wand oder Fels (Nutzer, 20.12.2026:
-        /// „Wände durchbrechen, um daran zu kommen, ist ok“). Mit „Mine“ arbeiten sich auch die Pioniere des Spiels durch Wände.
-        /// </summary>
-        private static bool Breach(Group g, Pawn p, List<Thing> fuel)
-        {
-            TraverseParms through = TraverseParms.For(p, Danger.Deadly, TraverseMode.PassAllDestroyableThings);
-            foreach (Thing target in BestFuel(p, fuel).OrderBy(t => t.Position.DistanceToSquared(p.Position)).Take(MaxBreachTargets))
-            {
-                if (!g.Map.reachability.CanReach(p.Position, target, PathEndMode.Touch, through)) continue;
-                using (PawnPath path = g.Map.pathFinder.FindPathNow(p.Position, target, through, null, PathEndMode.Touch))
-                {
-                    IntVec3 before = p.Position;
-                    Thing wall = path.Found ? path.FirstBlockingBuilding(out before, p) : null;
-                    if (wall == null || !p.CanReserve(wall) || (!g.Walls.Contains(wall) && g.Walls.Count >= FuelRun.MaxWalls)) continue;
-                    if (g.Walls.Add(wall))
-                    {
-                        if (g.Walls.Count == 1) Messages.Message("Die Amerikaner wollen durch die Wand!", new LookTargets(wall), MessageTypeDefOf.ThreatSmall, false);
-                        Note("Amerikaner brechen durch: " + wall.def.defName + ".");
-                    }
-                    Job job = JobMaker.MakeJob(JobDefOf.Mine, wall);
-                    job.ignoreDesignations = true;
-                    Order(p, job);
-                    g.Spot = before;
-                    return true;
-                }
-            }
-            return false;
         }
 
         /// <summary>Kein Chemfuel in der Kolonie: Geschenk ablegen und friedlich gehen.</summary>
