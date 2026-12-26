@@ -101,6 +101,7 @@ Für Fälle, die der automatische Test nicht herbeiführt (Chemfuel hinter Wänd
 | **Fehler in jedem Bild** | Takt lief nach gescheitertem Start weiter | Log wächst sehr schnell | automatisch (Fehlerzeilen) |
 
 | **Gemeinsame Gruppe, einer fällt weg** | Amerikaner ließen ihr Chemfuel fallen, Wilderer ihr Wild, als ein anderer starb: Das Spiel vergibt der Gruppe (`Lord`) neue Aufgaben und bricht alle Aufträge ab | Beute liegt nach dem Verlust wieder auf der Karte | von Hand |
+| **Selbstverteidigung bricht den Auftrag ab** | Träger ließen alles fallen, sobald sie getroffen wurden (Stream vom 23.12.2026); ohne Gegner fiel es in keinem Test auf | Diebe immer auch unter Angriff testen | von Hand (Kampfszene) |
 | **Nur reserviert statt nicht da** | Amerikaner gingen leer heim, weil ein anderer Trupp derselben Fraktion den Stapel reserviert hatte | mehrere Trupps gleichzeitig auf der Karte | automatisch (`-Chemfuel`), aber nur zufällig |
 | **Warten am Kartenrand** | Drei von vier Amerikanern gingen heim, bevor sie losgelaufen waren | Trupp schrumpft in den ersten Ticks | von Hand (Wandszene) |
 

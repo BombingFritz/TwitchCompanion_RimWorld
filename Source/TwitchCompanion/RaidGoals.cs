@@ -242,7 +242,10 @@ namespace TwitchCompanion.RimWorld
         private static void Send(Group g, Pawn pawn, Job job)
         {
             LeaveLord(pawn);
-            LordMaker.MakeNewLord(g.Faction, new LordJob_ExitMapBest(LocomotionUrgency.Jog, true, true), g.Map, new List<Pawn> { pawn });
+            // Mit „sich wehren“ bricht der Grundauftrag beim ersten Treffer den laufenden Auftrag ab, und was jemand auf dem Arm trägt, fällt zu
+            // Boden (Stream vom 23.12.2026, Spieltest vom 26.12.2026). Träger laufen deshalb weiter; wer einsteckt, darf sich wehren.
+            bool onArm = job.def == JobDefOf.Steal || job.def == JobDefOf.Kidnap;
+            LordMaker.MakeNewLord(g.Faction, new LordJob_ExitMapBest(LocomotionUrgency.Jog, true, !onArm), g.Map, new List<Pawn> { pawn });
             pawn.jobs.StartJob(job, JobCondition.InterruptForced);
         }
 
@@ -427,7 +430,7 @@ namespace TwitchCompanion.RimWorld
             if (busy == null)
             {
                 List<Pawn> near = standing.Where(CanCarry).OrderBy(p => p.Position.DistanceToSquared(animal.Position)).ToList();
-                busy = near.FirstOrDefault(p => p.CanReserve(animal) && FreeWay(p, animal) && Carry(p, animal, 1));
+                busy = near.FirstOrDefault(p => p.CanReserve(animal) && FreeWay(p, animal) && Carry(g, p, animal, 1));
                 if (busy != null) g.Spot = animal.Position;
                 else if (MayBreach(g)) busy = near.FirstOrDefault(p => BreachFor(g, p, new[] { animal }));
             }

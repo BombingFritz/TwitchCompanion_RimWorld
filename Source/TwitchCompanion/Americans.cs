@@ -92,7 +92,7 @@ namespace TwitchCompanion.RimWorld
         private static bool TakeFuel(Group g, Pawn p, List<Thing> fuel)
         {
             Thing stack = BestFuel(p, fuel).FirstOrDefault(t => p.CanReach(t, PathEndMode.ClosestTouch, Danger.Deadly));
-            if (stack == null || !Carry(p, stack, Load(p, stack))) return false;
+            if (stack == null || !Carry(g, p, stack, Load(p, stack))) return false;
             g.Spot = stack.Position;
             return true;
         }

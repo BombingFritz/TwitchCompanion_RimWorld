@@ -151,7 +151,7 @@ namespace TwitchCompanion.RimWorld
                 if (prey.Dead)
                 {
                     Corpse corpse = prey.Corpse;
-                    if (corpse != null && corpse.Spawned && p.CanReserve(corpse) && p.CanReach(corpse, PathEndMode.ClosestTouch, Danger.Deadly) && Carry(p, corpse, 1))
+                    if (corpse != null && corpse.Spawned && p.CanReserve(corpse) && p.CanReach(corpse, PathEndMode.ClosestTouch, Danger.Deadly) && Carry(g, p, corpse, 1))
                     {
                         Note("Wilderer nimmt seine Beute mit.");
                         return;
@@ -188,12 +188,12 @@ namespace TwitchCompanion.RimWorld
             return true;
         }
 
-        private static bool Carry(Pawn p, Thing thing, int count)
+        private static bool Carry(Group g, Pawn p, Thing thing, int count)
         {
             if (!CanCarry(p) || !RCellFinder.TryFindBestExitSpot(p, out IntVec3 exit)) return false;
             Job job = JobMaker.MakeJob(JobDefOf.Steal, thing, exit);
             job.count = count;
-            Order(p, job);
+            Send(g, p, job);
             return true;
         }
 

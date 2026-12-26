@@ -8,7 +8,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - **Belohnung:** Bringt die eigene Figur etwas von der Karte, gibt es 600 Pfennig, für den Käufer als Anführer 900 (einstellbar).
 - **Weihnachtsmarkt und Kegelclub** kommen im Drogenrausch (Go-Juice), kräftig und als ordentliche Nahkämpfer.
 - **Mindestens halbe Stärke:** Auch ohne Mitmacher kommt mindestens die Hälfte dessen, was die Bedrohung trägt (aufgefüllt höchstens bis 20). Wilderer, Raubzwerge und Amerikaner behalten ihre eigenen Grenzen.
-- **Diebe stecken ihre Beute ein.** Auf dem Arm ließen sie sie fallen, sobald sie sich wehrten. Verpacktes wie Möbel bleibt auf dem Arm.
+- **Diebe stecken ihre Beute ein.** Auf dem Arm ließen sie sie fallen, sobald sie sich wehrten. Verpacktes wie Möbel bleibt auf dem Arm. Wer etwas auf dem Arm trägt (Möbel, Tier, Kolonist, Wild, Chemfuel), läuft weiter, statt sich zu wehren und es fallen zu lassen.
 ### Geändert (Laden, Nutzer 24.12.2026)
 - Je Kauf gibt es jetzt mindestens einen halben Stapel des Spiels, z. B. 75 statt 2 Rausch und 13 statt 3 Dosenbrot. Ein schon eingerichteter Laden wird beim ersten Start einmalig angehoben; höhere eigene Grenzen bleiben.
 ### Behoben (Spam-Verwarnungen)
