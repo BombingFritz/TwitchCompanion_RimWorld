@@ -7,11 +7,7 @@ Einstieg für eine neue Sitzung. Stand: 20.12.2026, Version 0.2.0; ergänzt am 2
 2. `docs/SPIELTEST.md`, bevor etwas im Spiel geprüft wird: Anleitung, automatischer Test, häufige Fehler.
 
 ## Laufende Arbeit: Branch `kriegsschrei` (#68, Stand 26.12.2026)
-Kriegsschrei gebaut (`specs/mod.md`, „Kriegsschrei“), **im Spiel noch nicht geprüft**. Spieltests nur auf Zuruf des Nutzers (26.12.2026). Zu prüfen:
-- Lädt das Spiel den Ton ohne Fehlerzeile, und spielt es ihn ab (Testknopf, Kauf)?
-- Kauf gegen die Attrappe: eigener Kolonist, Killerkaninchen mit dem Namen des Käufers, ohne Figur, Wartezeit, zu wenig Pfennig; bezahlt wird nur bei einem Schrei.
-
-Danach installieren, Branch veröffentlichen, PR. #81 und die Wünsche vom 24.12.2026 sind gemergt (PR #85) und auf dem Streaming-PC installiert; Beobachtung im Stream steht aus.
+Kriegsschrei gebaut (`specs/mod.md`, „Kriegsschrei“) und im Testspiel geprüft (`ARCHITEKTUR.md`). Als Nächstes: PR, dann beurteilt der Nutzer Klang, Lautstärke und Preis (`SPIELTEST.md`). Spieltests nur auf Zuruf des Nutzers (26.12.2026). #81 und die Wünsche vom 24.12.2026 sind gemergt (PR #85); Beobachtung im Stream steht aus.
 
 ## Was seit dem 18.12.2026 dazukam
 - Stehlen, Entführen und Lösegeld funktionieren im Spiel (PR #71), Schoki zurück (PR #72), „Schlaumeier“ für `!privat` (PR #74, #57), Wilderer und Raubzwerge (PR #75, #73).
