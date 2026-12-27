@@ -49,9 +49,9 @@ namespace TwitchCompanion.RimWorld
             Current = new RabbitAttack(line.UserId, line.NameForRics, now, TimeSpan.FromSeconds(Math.Max(15, Settings.rabbitWindowSeconds)));
             Settings.MarkRabbit(now);
             KarmaKeeper.Record(KarmaAction.RabbitPurchase, line, 0); // Zuschauer −20; die Kolonie zählt beim Angriff je Kaninchen
-            string text = "🐇 " + line.NameForRics + " hetzt ein Killerkaninchen auf die Kolonie! Wer mit !joinraid in den nächsten "
-                + Math.Max(15, Settings.rabbitWindowSeconds) + " s mitmacht, greift als Kaninchen mit an.";
-            Messages.Message(text, MessageTypeDefOf.ThreatSmall, false);
+            string invite = KillerRabbits.Invite(line.NameForRics, Math.Max(15, Settings.rabbitWindowSeconds));
+            Messages.Message(invite, MessageTypeDefOf.ThreatSmall, false);
+            if (Settings.rabbitChat) Bridge.SendToChat(invite);
             Log.Message(LogPrefix + "Killerkaninchen gekauft (" + price.Value + " Pfennig), Beitrittsfenster offen.");
             return "Killerkaninchen gekauft (" + price.Value + " Pfennig).";
         }

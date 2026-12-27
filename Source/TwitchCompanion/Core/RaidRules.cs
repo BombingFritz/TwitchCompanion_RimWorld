@@ -73,7 +73,7 @@ namespace TwitchCompanion.RimWorld.Core
         public static string Invite(RaidMode mode, int seconds) =>
             (mode == RaidMode.Peaceful ? "🕊️ Gleich kommt friedlicher Besuch! Wer mitkommen will" : "⚔️ Gleich wird geraidet! Wer mitraiden will")
             + ", schreibt !joinraid in den Chat und nimmt teil, wenn noch Platz ist. Zeit: "
-            + (seconds >= 120 ? seconds / 60 + " Minuten." : seconds + " Sekunden.");
+            + (seconds >= 120 && seconds % 60 == 0 ? seconds / 60 + " Minuten." : seconds + " Sekunden.");
 
         /// <summary>Ergebnis der Abstimmung: eindeutiger Sieger nach Stimmen, sonst halbe Stärke (Gleichstand, abgebrochen, keine Stimmen).</summary>
         public static RaidMode FromVote(PollResult result)

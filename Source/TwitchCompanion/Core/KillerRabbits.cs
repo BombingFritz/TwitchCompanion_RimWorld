@@ -48,6 +48,11 @@ namespace TwitchCompanion.RimWorld.Core
             return Math.Max(1, Math.Min(Math.Max(1, names), byPoints));
         }
 
+        /// <summary>Einladung im Spiel und im Chat (Nutzer, 27.12.2026).</summary>
+        public static string Invite(string buyer, int seconds) =>
+            "🐇 " + buyer + " hetzt ein Killerkaninchen auf die Kolonie! Schreibt in den nächsten " + seconds
+            + " Sekunden !joinraid und greift als Kaninchen mit an, wenn noch Platz ist!";
+
         /// <summary>Wartezeit bis zum nächsten Kauf; <see cref="TimeSpan.Zero"/>, wenn frei.</summary>
         public static TimeSpan Cooldown(DateTime? lastAttackUtc, DateTime nowUtc, TimeSpan gap) => PawnGate.Remaining(lastAttackUtc, nowUtc, gap);
     }

@@ -10,6 +10,15 @@ namespace TwitchCompanion.RimWorld.Tests
     {
         private static readonly DateTime T0 = new DateTime(2026, 11, 22, 20, 0, 0, DateTimeKind.Utc);
 
+        /// <summary>Einladung im Chat (Nutzer, 27.12.2026).</summary>
+        [Fact]
+        public void EinladungNenntKaeuferFristBefehlUndPlatz()
+        {
+            string s = KillerRabbits.Invite("Anna", 45);
+            foreach (string part in new[] { "Anna", "45 Sekunden", "!joinraid", "wenn noch Platz ist" }) Assert.Contains(part, s);
+            Assert.InRange(KillerRabbits.Invite(new string((char)120, 25), 600).Length, 1, 400);
+        }
+
         [Theory]
         [InlineData("$Killerkaninchen", true)]
         [InlineData("$killerkaninchen", true)]

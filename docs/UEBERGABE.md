@@ -7,7 +7,7 @@ Einstieg für eine neue Sitzung. Stand: 20.12.2026, Version 0.2.0; ergänzt am 2
 2. `docs/SPIELTEST.md`, bevor etwas im Spiel geprüft wird: Anleitung, automatischer Test, häufige Fehler.
 
 ## Laufende Arbeit: Branch `raid-einladung` (Stand 27.12.2026)
-Der Bot lädt beim Twitch-Raid im Chat zum Mitraiden ein (`specs/mod.md`, „Twitch-Raid“, „Einladung im Chat“); gebaut, **im Spiel noch nicht geprüft**. Zu prüfen gegen die Attrappe: Raid löst genau eine Einladung aus, ein zweiter Raid im offenen Fenster keine, ein Folgeraid unter 10 min die friedliche Fassung. Spieltests nur auf Zuruf des Nutzers (26.12.2026).
+Der Bot lädt beim Twitch-Raid und beim Killerkaninchen im Chat zum Mitmachen ein (`specs/mod.md`, „Einladung im Chat“); gebaut, **im Spiel noch nicht geprüft**. Zu prüfen gegen die Attrappe: Raid löst genau eine Einladung aus, ein zweiter Raid im offenen Fenster keine, ein Folgeraid unter 10 min die friedliche Fassung, ein gekauftes Kaninchen genau eine Einladung. Spieltests nur auf Zuruf des Nutzers (26.12.2026).
 
 Kriegsschrei (#68, PR #86) und #81 (PR #85) sind gemergt und auf dem Streaming-PC installiert; Beobachtung im Stream steht aus.
 
