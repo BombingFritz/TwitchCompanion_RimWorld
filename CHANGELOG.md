@@ -3,6 +3,9 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Neu (Einladung beim Streamer-Raid, Nutzer 27.12.2026)
+- Kommt ein Twitch-Raid an, schreibt der Bot in den Chat, wie man mitmacht: „Gleich wird geraidet! Wer mitraiden will, schreibt !joinraid in den Chat und nimmt teil, wenn noch Platz ist.“ Dazu die Zeit bis zum Angriff. Bisher stand die Einladung nur im Spiel. Bei einem friedlichen Folgeraid lädt er zum Besuch ein. Abschaltbar.
+- Auch die Einladung zum Dulli-Trupp sagt jetzt „wenn noch Platz ist“.
 ### Neu (Kriegsschrei, Nutzer 17.12.2026, #68)
 - **`$Grrr`** (auch mit mehr „r“, oder `$Kriegsschrei`) lässt die eigene Figur hörbar schreien, mit Sprechblase. Ist gerade ein Angreifer mit dem Namen des Käufers da (Killerkaninchen, Dulli-Trupp, Twitch-Raid), schreit der.
 - Die Stimme passt zur Figur: Frauen, Kinder und Dünne höher, Alte und Dicke tiefer, Weicheier leiser, Blutrünstige lauter, Kaninchen sehr hoch.
