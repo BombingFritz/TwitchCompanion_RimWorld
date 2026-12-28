@@ -77,6 +77,23 @@ namespace TwitchCompanion.RimWorld.Tests
         public void AbstimmungEndetVorDemBeitrittsfenster(int window, int expected) =>
             Assert.Equal(expected, RaidRules.VoteSeconds(window));
 
+        /// <summary>Einladung im Chat (Nutzer, 27.12.2026).</summary>
+        [Fact]
+        public void EinladungNenntBefehlPlatzUndZeit()
+        {
+            Assert.Equal("⚔️ Gleich wird geraidet! Wer mitraiden will, schreibt !joinraid in den Chat und nimmt teil, wenn noch Platz ist. Zeit: 4 Minuten.",
+                RaidRules.Invite(RaidMode.Hostile, 240));
+            Assert.Contains("geraidet", RaidRules.Invite(RaidMode.Half, 240));
+            Assert.Contains("geraidet", RaidRules.Invite(RaidMode.Vote, 240));
+            Assert.EndsWith("Zeit: 90 Sekunden.", RaidRules.Invite(RaidMode.Hostile, 90));
+            Assert.EndsWith("Zeit: 2 Minuten.", RaidRules.Invite(RaidMode.Hostile, 120));
+            Assert.EndsWith("Zeit: 150 Sekunden.", RaidRules.Invite(RaidMode.Hostile, 150)); // nicht auf 2 Minuten runden
+            string visit = RaidRules.Invite(RaidMode.Peaceful, 240);
+            Assert.Contains("friedlicher Besuch", visit);
+            Assert.DoesNotContain("raidet", visit);
+            Assert.Contains("!joinraid", visit);
+        }
+
         [Fact]
         public void AbstimmungInDenTwitchGrenzen()
         {

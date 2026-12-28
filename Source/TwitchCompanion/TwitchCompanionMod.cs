@@ -61,12 +61,16 @@ namespace TwitchCompanion.RimWorld
         public bool eventTwitchPoll = true;
         /// <summary>Eingehende Twitch-Raids im Spiel (RICS-Raid mit Beitrittsfenster, Server-PR #83).</summary>
         public bool twitchRaids = true;
+        /// <summary>Der Bot lädt im Chat zum Mitraiden ein (Nutzer, 27.12.2026).</summary>
+        public bool raidChat = true;
         /// <summary>Wer in den letzten Minuten vor dem Raid geplaudert hat, tritt dem Raid automatisch bei.</summary>
         /// <summary>Stärke des Twitch-Raids: kämpfende Raider = Bedrohungspunkte × Faktor / 45 (Issue #31).</summary>
         public float raidStrengthFactor = 1f;
 
         // Killer-Kaninchen (Nutzer, 22.11.2026); Fenster, Abstand und Stärke Vorschlag von Claude.
         public bool rabbitsEnabled = true;
+        /// <summary>Der Bot lädt im Chat zum Mitmachen ein (Nutzer, 27.12.2026).</summary>
+        public bool rabbitChat = true;
         public float rabbitPriceShare = KillerRabbits.DefaultPriceShare;
         public int rabbitWindowSeconds = KillerRabbits.DefaultWindowSeconds;
         public int rabbitCooldownMinutes = 20;
@@ -206,8 +210,10 @@ namespace TwitchCompanion.RimWorld
             Scribe_Values.Look(ref eventOverlay, "eventOverlay", true);
             Scribe_Values.Look(ref eventTwitchPoll, "eventTwitchPoll", true);
             Scribe_Values.Look(ref twitchRaids, "twitchRaids", true);
+            Scribe_Values.Look(ref raidChat, "raidChat", true);
             Scribe_Values.Look(ref raidStrengthFactor, "raidStrengthFactor", 1f);
             Scribe_Values.Look(ref rabbitsEnabled, "rabbitsEnabled", true);
+            Scribe_Values.Look(ref rabbitChat, "rabbitChat", true);
             // Neue Schlüssel nach dem Stream vom 16.12.2026 (Kaninchen 50 → 40 %, Fenster 90 → 45 s), damit die neuen Vorgaben greifen.
             Scribe_Values.Look(ref rabbitPriceShare, "rabbitPriceShare2", KillerRabbits.DefaultPriceShare);
             Scribe_Values.Look(ref rabbitWindowSeconds, "rabbitWindowSeconds2", KillerRabbits.DefaultWindowSeconds);
@@ -398,6 +404,7 @@ namespace TwitchCompanion.RimWorld
             list.CheckboxLabeled("Eingehende Raids im Spiel", ref Settings.twitchRaids,
                 "Der Server meldet einen Raid, die Mod öffnet das RICS-Beitrittsfenster; mit dabei ist nur, wer !joinraid schreibt. Der Anführer heißt wie der raidende Kanal. "
                 + "Wer schon einen Kolonisten hat, heißt im Raid „Der böse …“ und ist Feind seines Kolonisten.");
+            list.CheckboxLabeled("  Im Chat einladen", ref Settings.raidChat, "Der Bot schreibt, sobald das Beitrittsfenster offen ist, wie man mit !joinraid mitmacht.");
             list.Label("  Folgeraid nach einem Angriff: bis " + (int)RaidRules.PeacefulWithin.TotalMinutes + " min friedlich (Besuch), bis "
                 + (int)RaidRules.HalfWithin.TotalMinutes + " min halbe Stärke, bis " + (int)RaidRules.VoteWithin.TotalMinutes + " min stimmt der Chat ab (ohne Ergebnis halbe Stärke).");
             if (Raids.LastAttackUtc.HasValue) list.Label("  Letzter Angriff: " + Raids.LastAttackUtc.Value.ToLocalTime().ToString("HH:mm"));
@@ -449,6 +456,7 @@ namespace TwitchCompanion.RimWorld
             list.GapLine();
             list.Label("Killerkaninchen ($Killerkaninchen, Mitmachen mit !joinraid)");
             list.CheckboxLabeled("  kaufbar", ref Settings.rabbitsEnabled);
+            list.CheckboxLabeled("  Im Chat einladen", ref Settings.rabbitChat, "Der Bot schreibt beim Kauf, wer das Kaninchen schickt und wie man mit !joinraid mitmacht.");
             list.Label("  Preis: " + (int)Math.Round(Settings.rabbitPriceShare * 100) + " % eines neuen Kolonisten = " + (Rabbits.Price?.ToString() ?? "?") + " Pfennig");
             Settings.rabbitPriceShare = (float)Math.Round(list.Slider(Settings.rabbitPriceShare, 0.1f, 2f) * 20f) / 20f;
             list.TextFieldNumericLabeled("  Beitrittsfenster (s)", ref Settings.rabbitWindowSeconds, ref _rabbitWindowBuffer, 15, 600);

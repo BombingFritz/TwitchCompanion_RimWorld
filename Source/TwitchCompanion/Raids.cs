@@ -72,6 +72,7 @@ namespace TwitchCompanion.RimWorld
                 if (mode != RaidMode.Hostile || minimum != null)
                     Messages.Message("Twitch-Raid von " + who + ": kommt " + RaidRules.Label(mode) + since + "." + (minimum != null ? " " + minimum : string.Empty),
                         MessageTypeDefOf.NeutralEvent, false);
+                if (Settings.raidChat) Bridge.SendToChat(RaidRules.Invite(mode, JoinWindowSeconds)); // die Einladung von RICS steht nur im Spiel
                 if (mode == RaidMode.Vote) StartVote(who);
             }
             catch (Exception ex)

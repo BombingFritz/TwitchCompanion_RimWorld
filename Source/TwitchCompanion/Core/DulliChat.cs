@@ -41,7 +41,7 @@ namespace TwitchCompanion.RimWorld.Core
 
         public static string Invite(DulliVariant v, string buyer, int seconds, int bonus, int leaderBonus) =>
             "🤪 Ein Dulli-Trupp mit " + DulliTroop.ChatName(v) + " ist unterwegs! Anführer: " + buyer + ". Schreibt in den nächsten " + seconds
-            + " Sekunden !joinraid und greift mit an!" + (bonus > 0 || leaderBonus > 0
+            + " Sekunden !joinraid und greift mit an, wenn noch Platz ist!" + (bonus > 0 || leaderBonus > 0
                 ? " Wer mit " + Prize(v) + " entkommt, kassiert " + bonus + " Pfennig, der Anführer " + leaderBonus + "." : string.Empty);
 
         public static string Reminder(DulliVariant v, int secondsLeft, int members) =>
