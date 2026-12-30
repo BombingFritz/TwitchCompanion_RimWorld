@@ -6,9 +6,10 @@ Einstieg für eine neue Sitzung. Stand: 20.12.2026, Version 0.2.0; ergänzt am 2
 1. `AGENTS.md` (Regeln), dann `docs/specs/mod.md`, `docs/ARCHITEKTUR.md`, `docs/OFFEN.md`, `docs/BUGS.md`.
 2. `docs/SPIELTEST.md`, bevor etwas im Spiel geprüft wird: Anleitung, automatischer Test, häufige Fehler.
 
-## Laufende Arbeit: Branch `raid-einladung` (Stand 27.12.2026)
-Der Bot lädt beim Twitch-Raid und beim Killerkaninchen im Chat zum Mitmachen ein (`specs/mod.md`, „Einladung im Chat“); gebaut und am 27.12.2026 im Spiel gegen die Attrappe geprüft (Ergebnis in `ARCHITEKTUR.md`), auf dem Streaming-PC installiert (`9e269c2`). Offen: PR, Beobachtung im Stream. Spieltests nur auf Zuruf des Nutzers (26.12.2026).
+## Laufende Arbeit: Branch `kriegsschrei-comic` (Stand 30.12.2026)
+Kriegsschrei nach dem Anhören durch den Nutzer geändert (`specs/mod.md`, „Kriegsschrei“): zwei Stimmen, leiser, 10 min Wartezeit. Gebaut und mit Unit-Tests geprüft, **im Spiel noch nicht geprüft, nicht installiert**. Der Nutzer beurteilt den Klang. Spieltests nur auf seinen Zuruf (26.12.2026); dabei auch Käufe, Raid und Trupp mit RICS 1.59 prüfen.
 
+Einladung im Chat bei Raid und Kaninchen (PR #87) ist gemergt und installiert.
 Kriegsschrei (#68, PR #86) und #81 (PR #85) sind gemergt und auf dem Streaming-PC installiert; Beobachtung im Stream steht aus.
 
 ## Was seit dem 18.12.2026 dazukam

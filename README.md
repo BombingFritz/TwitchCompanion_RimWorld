@@ -6,7 +6,7 @@ RimWorld-Mod, die die Mod **RICS** ([CAP] Rimworld Interactive Chat Service) an 
 
 ## Voraussetzungen
 - RimWorld 1.6 oder 1.7, Harmony
-- [RICS](https://github.com/ekudram/-cap-RimworldInteractiveChatServices/releases) 1.56 bis 1.58 (zuletzt mit 1.58 geprüft), **ohne** eingetragenen Twitch-Token; in RICS „Twitch-Raids“ an
+- [RICS](https://github.com/ekudram/-cap-RimworldInteractiveChatServices/releases) 1.56 bis 1.59 (zuletzt mit 1.59 geprüft), **ohne** eingetragenen Twitch-Token; in RICS „Twitch-Raids“ an
 - Twitch Companion JS server auf demselben PC: ab `main` `cc6da34` (Chat-Brücke, Abstimmung, Raids, Scope `channel:manage:polls`), für die Stream-Kartei ab `d3a4ccc` mit eingerichtetem und eingeschaltetem Modul „Stream-Kartei“
 
 ## Installieren

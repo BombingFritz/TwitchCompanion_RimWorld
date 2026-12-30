@@ -82,7 +82,7 @@ namespace TwitchCompanion.RimWorld
         /// <summary>Kriegsschrei (Nutzer, 17.12.2026; #68).</summary>
         public bool warCryEnabled = true;
         public int warCryPrice = WarCries.DefaultPrice, warCryCooldownMinutes = WarCries.DefaultCooldownMinutes;
-        public float warCryVolume = 1f;
+        public float warCryVolume = WarCries.DefaultVolume;
         /// <summary>Dulli-Trupp (Nutzer, 12.12.2026).</summary>
         public bool dullisEnabled = true;
         public float dulliPriceShare = DulliTroop.DefaultPriceShare;
@@ -225,7 +225,7 @@ namespace TwitchCompanion.RimWorld
             Scribe_Values.Look(ref warCryEnabled, "warCryEnabled", true);
             Scribe_Values.Look(ref warCryPrice, "warCryPrice", WarCries.DefaultPrice);
             Scribe_Values.Look(ref warCryCooldownMinutes, "warCryCooldownMinutes", WarCries.DefaultCooldownMinutes);
-            Scribe_Values.Look(ref warCryVolume, "warCryVolume", 1f);
+            Scribe_Values.Look(ref warCryVolume, "warCryVolume", WarCries.DefaultVolume);
             Scribe_Values.Look(ref dullisEnabled, "dullisEnabled", true);
             // Neue Schlüssel nach dem Stream vom 16.12.2026 (Dulli-Trupp 60 → 75 %, Fenster 90 → 45 s).
             Scribe_Values.Look(ref dulliPriceShare, "dulliPriceShare2", DulliTroop.DefaultPriceShare);
@@ -502,7 +502,7 @@ namespace TwitchCompanion.RimWorld
             list.TextFieldNumericLabeled("  Preis (Pfennig)", ref Settings.warCryPrice, ref _cryPriceBuffer, 1, 100000);
             list.TextFieldNumericLabeled("  Je Zuschauer höchstens alle … min", ref Settings.warCryCooldownMinutes, ref _cryCooldownBuffer, 0, 600);
             list.Label("  Lautstärke: " + (int)Math.Round(Settings.warCryVolume * 100) + " %");
-            Settings.warCryVolume = (float)Math.Round(list.Slider(Settings.warCryVolume, 0f, 2f) * 20f) / 20f;
+            Settings.warCryVolume = (float)Math.Round(list.Slider(Mathf.Clamp01(Settings.warCryVolume), 0f, 1f) * 20f) / 20f;
             if ((Prefs.DevMode || Settings.testMode) && Current.Game != null)
             {
                 Pawn chosen = Find.Selector.SingleSelectedThing as Pawn;

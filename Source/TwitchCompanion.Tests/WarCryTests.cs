@@ -42,7 +42,40 @@ namespace TwitchCompanion.Tests
             float thin = WarCries.Pitch(new CryTraits { Age = CryAge.Adult, Build = CryBuild.Thin }, 0);
             float rabbit = WarCries.Pitch(new CryTraits { Animal = true }, 0);
             Assert.Equal(1f, man);
-            Assert.True(big < old && old < man && man < thin && thin < woman && woman < child && child < rabbit);
+            Assert.Equal(1f, woman);
+            Assert.True(big < old && old < man && man < thin && woman < child && child < rabbit);
+        }
+
+        [Fact]
+        public void Frauen_klingen_immer_hoeher_als_Maenner()
+        {
+            float highestMan = 0, lowestWoman = 99;
+            foreach (CryAge age in new[] { CryAge.Adult, CryAge.Old })
+                foreach (CryBuild build in Enum.GetValues(typeof(CryBuild)))
+                    foreach (float luck in new[] { -1f, 1f })
+                    {
+                        var m = new CryTraits { Age = age, Build = build };
+                        var w = new CryTraits { Female = true, Age = age, Build = build };
+                        Assert.Equal(CryVoice.Low, WarCries.Voice(m));
+                        Assert.Equal(CryVoice.High, WarCries.Voice(w));
+                        highestMan = Math.Max(highestMan, WarCries.BasePitch(CryVoice.Low) * WarCries.Pitch(m, luck));
+                        lowestWoman = Math.Min(lowestWoman, WarCries.BasePitch(CryVoice.High) * WarCries.Pitch(w, luck));
+                    }
+            Assert.True(highestMan < lowestWoman);
+        }
+
+        [Fact]
+        public void Kinder_und_Kaninchen_haben_die_hohe_Stimme()
+        {
+            Assert.Equal(CryVoice.High, WarCries.Voice(new CryTraits { Age = CryAge.Child }));
+            Assert.Equal(CryVoice.High, WarCries.Voice(new CryTraits { Animal = true }));
+        }
+
+        [Fact]
+        public void Vorgaben_des_Nutzers()
+        {
+            Assert.Equal(10, WarCries.DefaultCooldownMinutes);
+            Assert.InRange(WarCries.DefaultVolume, 0.2f, 0.3f);
         }
 
         [Fact]

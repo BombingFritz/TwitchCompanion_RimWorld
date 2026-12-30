@@ -28,8 +28,7 @@ namespace TwitchCompanion.RimWorld
             if (!Settings.warCryEnabled) return "Kriegsschreie gibt es gerade nicht.";
             Map map = Current.Game == null ? null : Find.CurrentMap;
             if (map == null || WorldRendererUtility.WorldSelected) return "Gerade ist keine Karte im Bild, nichts bezahlt.";
-            SoundDef sound = Sound;
-            if (sound == null) return "Kriegsschrei nicht möglich (Mod-Dateien unvollständig).";
+            if (SoundOf(CryVoice.Low) == null || SoundOf(CryVoice.High) == null) return "Kriegsschrei nicht möglich (Mod-Dateien unvollständig).";
 
             DateTime now = DateTime.UtcNow;
             string viewer = line.UserId ?? line.Login;
@@ -46,19 +45,16 @@ namespace TwitchCompanion.RimWorld
             int price = Math.Max(1, Settings.warCryPrice);
             if (!RicsEconomy.TakeCoins(line, price)) return "Zu wenig Pfennig: Ein Kriegsschrei kostet " + price + ".";
             Cooldown.Mark(viewer, now, perViewer);
-            string voice = Shout(pawn, sound);
+            string voice = Shout(pawn);
             Log.Message(LogPrefix + "Kriegsschrei (" + price + " Pfennig), " + voice + "."); // ohne Namen (LIZENZ.md)
             return "Kriegsschrei! (" + price + " Pfennig)";
         }
 
         /// <summary>Testknopf: die ausgewählte Figur schreit, ohne Pfennig und Wartezeit. Liefert Tonhöhe und Lautstärke.</summary>
-        public static string Test(Pawn pawn)
-        {
-            SoundDef sound = Sound;
-            return sound == null ? "Ton fehlt (Mod-Dateien unvollständig)" : Shout(pawn, sound);
-        }
+        public static string Test(Pawn pawn) =>
+            SoundOf(WarCries.Voice(TraitsOf(pawn))) == null ? "Ton fehlt (Mod-Dateien unvollständig)" : Shout(pawn);
 
-        private static SoundDef Sound => DefDatabase<SoundDef>.GetNamedSilentFail("TC_WarCry");
+        private static SoundDef SoundOf(CryVoice voice) => DefDatabase<SoundDef>.GetNamedSilentFail(voice == CryVoice.High ? "TC_WarCryHigh" : "TC_WarCryLow");
 
         /// <summary>
         /// Zuerst ein Angreifer oder Gast mit dem Namen des Käufers (Killerkaninchen, Dulli-Trupp, Twitch-Raid), denn der ist nur kurz da;
@@ -88,17 +84,18 @@ namespace TwitchCompanion.RimWorld
                 || string.Equals(nick, RaidRules.EvilName(name), StringComparison.OrdinalIgnoreCase));
         }
 
-        private static string Shout(Pawn pawn, SoundDef sound)
+        private static string Shout(Pawn pawn)
         {
             CryTraits traits = TraitsOf(pawn);
             float pitch = WarCries.Pitch(traits, Rand.Range(-1f, 1f));
             float volume = WarCries.Volume(traits, Rand.Range(-1f, 1f));
             SoundInfo info = SoundInfo.InMap(new TargetInfo(pawn.Position, pawn.Map));
             info.pitchFactor = pitch;
-            info.volumeFactor = volume * Mathf.Clamp(Settings.warCryVolume, 0f, 2f);
-            sound.PlayOneShot(info);
+            info.volumeFactor = volume * Mathf.Clamp01(Settings.warCryVolume);
+            CryVoice voice = WarCries.Voice(traits);
+            SoundOf(voice).PlayOneShot(info);
             MoteMaker.ThrowText(pawn.DrawPos + new Vector3(0f, 0f, 0.7f), pawn.Map, WarCries.Bubble(volume), new Color(1f, 0.6f, 0.2f), 3.5f);
-            return "Tonhöhe " + pitch.ToString("0.00", CultureInfo.InvariantCulture) + ", Lautstärke " + volume.ToString("0.00", CultureInfo.InvariantCulture);
+            return (voice == CryVoice.High ? "hohe" : "tiefe") + " Stimme, Tonhöhe " + pitch.ToString("0.00", CultureInfo.InvariantCulture) + ", Lautstärke " + volume.ToString("0.00", CultureInfo.InvariantCulture);
         }
 
         private static CryTraits TraitsOf(Pawn p)

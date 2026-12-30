@@ -13,6 +13,9 @@ namespace TwitchCompanion.RimWorld.Core
 
     public enum CryBuild { Thin, Normal, Big }
 
+    /// <summary>Welcher Grundschrei: tief für Männer, hoch für Frauen, Kinder und Tiere (Nutzer, 30.12.2026: Männer und Frauen klangen fast gleich).</summary>
+    public enum CryVoice { Low, High }
+
     /// <summary>Merkmale einer Figur, die ihre Stimme prägen.</summary>
     public struct CryTraits
     {
@@ -28,15 +31,17 @@ namespace TwitchCompanion.RimWorld.Core
     }
 
     /// <summary>
-    /// Kriegsschrei. Ein Grundschrei wird je Figur in Tonhöhe und Lautstärke verändert (Nutzer, 17.12.2026). Höher heißt im Spiel
-    /// zugleich schneller. Alle Zahlen, Preis und Wartezeit sind Vorschläge von Claude.
+    /// Kriegsschrei. Zwei Grundschreie, einer tief, einer hoch, werden je Figur in Tonhöhe und Lautstärke verändert (Nutzer, 17. und
+    /// 30.12.2026). Höher heißt im Spiel zugleich schneller. Wartezeit und Lautstärke vom Nutzer, Preis und Stimmfaktoren von Claude.
     /// </summary>
     public static class WarCries
     {
         public const string DisplayName = "Kriegsschrei";
         public const int DefaultPrice = 50;
-        /// <summary>Wartezeit je Zuschauer in Minuten.</summary>
-        public const int DefaultCooldownMinutes = 5;
+        /// <summary>Wartezeit je Zuschauer in Minuten (Nutzer, 30.12.2026).</summary>
+        public const int DefaultCooldownMinutes = 10;
+        /// <summary>Vorgabe des Lautstärkereglers (Nutzer, 30.12.2026: 20 bis 30 % passen).</summary>
+        public const float DefaultVolume = 0.25f;
         /// <summary>Mindestabstand zwischen zwei Schreien verschiedener Zuschauer, damit sie sich nicht überlagern.</summary>
         public const int GapSeconds = 5;
 
@@ -52,15 +57,19 @@ namespace TwitchCompanion.RimWorld.Core
             return !string.IsNullOrEmpty(item) && (Growl.IsMatch(item) || Names.Contains(item));
         }
 
-        /// <summary>Tonhöhe als Faktor; <paramref name="luck"/> von −1 bis 1 ergibt ±5 %.</summary>
+        public static CryVoice Voice(CryTraits t) => t.Animal || t.Female || t.Age == CryAge.Child ? CryVoice.High : CryVoice.Low;
+
+        /// <summary>So viel höher als die Aufnahme ist der Grundschrei in der Tondatei selbst.</summary>
+        public static float BasePitch(CryVoice voice) => voice == CryVoice.High ? 2.15f : 1.3f;
+
+        /// <summary>Tonhöhe als Faktor auf den Grundschrei aus <see cref="Voice"/>; <paramref name="luck"/> von −1 bis 1 ergibt ±5 %.</summary>
         public static float Pitch(CryTraits t, float luck)
         {
-            float p = 1f; // der Grundschrei ist eine tiefe Männerstimme
-            if (t.Animal) p = 1.9f;
+            float p = 1f;
+            if (t.Animal) p = 1.5f;
             else
             {
-                if (t.Female) p *= 1.25f;
-                if (t.Age == CryAge.Child) p *= 1.4f;
+                if (t.Age == CryAge.Child) p *= 1.2f;
                 else if (t.Age == CryAge.Old) p *= 0.92f;
                 if (t.Build == CryBuild.Big) p *= 0.85f;
                 else if (t.Build == CryBuild.Thin) p *= 1.12f;

@@ -46,8 +46,8 @@ Regeln dafür:
 ### Offene Tests für den Nutzer, Kriegsschrei (#68)
 1. **Stimmen durchhören** (Entwicklermodus, Figur auswählen, Mod-Einstellungen, Testknopf): Klingen Mann, Frau, Kind, Alte und Dicke verschieden genug, und ist es lustig?
 2. **Lautstärke im Stream:** neben Musik und deiner Stimme gut hörbar, ohne zu erschrecken? Regler in den Einstellungen.
-3. **Preis und Wartezeit** (50 Pfennig, 5 min je Zuschauer): zu oft oder zu selten?
-4. **Reicht ein Grundschrei**, oder wird er nach dem zehnten Mal langweilig? Weitere Dateien lassen sich einfach dazulegen.
+3. **Preis und Wartezeit** (50 Pfennig, 10 min je Zuschauer): zu oft oder zu selten?
+4. **Reicht je ein Grundschrei** (tief und hoch), oder wird er nach dem zehnten Mal langweilig? Weitere Dateien lassen sich einfach dazulegen.
 
 ## Einrichten (einmalig)
 - **Eigener Datenordner**, nie der echte: einen Ordner anlegen und die echte `Config` hineinkopieren. Das Spiel legt den Rest selbst an. Der Ordner gehört nicht in einen Temp-Ordner; dort löscht ihn Windows irgendwann.

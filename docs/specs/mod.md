@@ -250,20 +250,19 @@ Kleiner, kaufbarer negativer Angriff, gebaut wie das Killerkaninchen (Klasse `Du
 - Einblendung im Spiel mit beiden Namen; im Log ohne Namen.
 
 ## Kriegsschrei (Nutzer, 17.12.2026; #68)
-- **Kauf** mit `$Grrr` (ab zwei „r“, auch `$GRRRRR!!!`), `$Kriegsschrei` oder `!buy Grrr` an RICS vorbei. Vorgaben: 50 Pfennig, je Zuschauer alle 5 min, mindestens 5 s Abstand zwischen zwei Schreien. Bezahlt wird erst, wenn eine Figur schreien kann. Zahlen Vorschlag von Claude; Preis, Wartezeit und Lautstärke einstellbar.
+- **Kauf** mit `$Grrr` (ab zwei „r“, auch `$GRRRRR!!!`), `$Kriegsschrei` oder `!buy Grrr` an RICS vorbei. Vorgaben: 50 Pfennig, je Zuschauer alle 10 min (Nutzer, 30.12.2026), mindestens 5 s Abstand zwischen zwei Schreien, Lautstärkeregler auf 25 % (Nutzer, 30.12.2026: 20 bis 30 % passen). Bezahlt wird erst, wenn eine Figur schreien kann. Übrige Zahlen Vorschlag von Claude; Preis, Wartezeit und Lautstärke einstellbar.
 - **Wer schreit:** zuerst eine Figur auf der Karte, die nicht zur Kolonie gehört und wie der Käufer heißt (Killerkaninchen, Dulli-Trupp, Raider, auch „Der böse …“, Gast); sonst sein Kolonist, gefunden über die Twitch-ID, ersatzweise über den Namen in RICS. Bewusstlose schreien nicht. Es zählt nur die Karte im Bild: Auf einer anderen Karte, in einer Karawane oder bei offener Weltkarte wäre nichts zu hören, dann wird nichts bezahlt.
-- **Stimme:** Ein Grundschrei wird in Tonhöhe und Lautstärke verändert (`Core/WarCries.cs`); höher ist zugleich schneller.
+- **Stimme** (Nutzer, 30.12.2026: höher, comichafter, Männer und Frauen klar verschieden): zwei Grundschreie aus derselben Aufnahme, beide mit leiernder Tonhöhe. Tief (1,3-fach) für Männer, am Ende abfallend; hoch (2,15-fach) für Frauen, Kinder und Kaninchen, am Ende ansteigend. Je Figur werden Tonhöhe und Lautstärke dann verändert (`Core/WarCries.cs`); höher ist zugleich schneller. Auch die tiefste Frau klingt höher als der höchste Mann.
 
 | Merkmal | Tonhöhe | Lautstärke |
 |---|---|---|
-| Frau | × 1,25 | – |
-| Kind / ab 60 Jahren | × 1,4 / × 0,92 | – / × 0,8 |
+| Kind / ab 60 Jahren | × 1,2 / × 0,92 | – / × 0,8 |
 | dick oder Koloss / dünn | × 0,85 / × 1,12 | × 1,2 / – |
 | Weichei / Psychopath, Blutrünstig, Schläger | – | × 0,6 / × 1,25 |
-| Killerkaninchen | 1,9 | – |
+| Killerkaninchen | 1,5 | – |
 | Zufall | ± 5 % | ± 10 % |
 
-- **Ton:** `SoundDef` `TC_WarCry`, alle Dateien aus `Sounds/TwitchCompanion/Kriegsschrei`; weitere Grundschreie nur dort ablegen und in `LIZENZ.md` eintragen. Bis 60 Felder Abstand der Kamera volle Lautstärke, danach leiser.
+- **Ton:** `SoundDef` `TC_WarCryLow` und `TC_WarCryHigh`, alle Dateien aus `Sounds/TwitchCompanion/Kriegsschrei/Tief` und `/Hoch`; weitere Grundschreie nur dort ablegen und in `LIZENZ.md` eintragen. Bis 60 Felder Abstand der Kamera volle Lautstärke, danach leiser.
 - **Wirkung:** nur Geräusch und Sprechblase, kein Karma, jederzeit (nicht nur im Kampf). Im Log ohne Namen.
 
 ## Karma (Feature-Issue #24, Nutzer 22.11.2026)
