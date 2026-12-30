@@ -4,7 +4,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 ## [Unveröffentlicht]
 ### Geändert (Kriegsschrei, Nutzer 30.12.2026, #68)
-- Der Schrei klingt höher und comichafter. Männer haben eine tiefe Stimme, Frauen, Kinder und Kaninchen eine eigene hohe.
+- Der Schrei klingt höher, schneller und comichafter. Männer haben eine tiefe Stimme, Frauen, Kinder und Kaninchen eine eigene hohe.
 - Leiser: Der Regler steht ab Werk auf 25 % und geht bis 100 %. Wartezeit je Zuschauer 10 statt 5 min.
 ### Geprüft (RICS 1.59)
 - Das Update vom 29.12.2026 ändert keine Stelle, an der die Mod hängt; alle Patches werden gesetzt.

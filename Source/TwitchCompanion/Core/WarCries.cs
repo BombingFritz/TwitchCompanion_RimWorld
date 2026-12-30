@@ -60,7 +60,7 @@ namespace TwitchCompanion.RimWorld.Core
         public static CryVoice Voice(CryTraits t) => t.Animal || t.Female || t.Age == CryAge.Child ? CryVoice.High : CryVoice.Low;
 
         /// <summary>So viel höher als die Aufnahme ist der Grundschrei in der Tondatei selbst.</summary>
-        public static float BasePitch(CryVoice voice) => voice == CryVoice.High ? 2.15f : 1.3f;
+        public static float BasePitch(CryVoice voice) => voice == CryVoice.High ? 3.01f : 1.82f; // darin 40 % schneller abgespielt (Nutzer, 30.12.2026)
 
         /// <summary>Tonhöhe als Faktor auf den Grundschrei aus <see cref="Voice"/>; <paramref name="luck"/> von −1 bis 1 ergibt ±5 %.</summary>
         public static float Pitch(CryTraits t, float luck)
