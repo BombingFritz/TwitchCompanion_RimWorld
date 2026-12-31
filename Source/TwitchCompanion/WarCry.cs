@@ -87,7 +87,7 @@ namespace TwitchCompanion.RimWorld
         private static string Shout(Pawn pawn)
         {
             CryTraits traits = TraitsOf(pawn);
-            float pitch = WarCries.Pitch(traits, Rand.Range(-1f, 1f));
+            float pitch = WarCries.Pitch(traits, Rand.Range(-1f, 1f), WarCries.Person(pawn.thingIDNumber));
             float volume = WarCries.Volume(traits, Rand.Range(-1f, 1f));
             SoundInfo info = SoundInfo.InMap(new TargetInfo(pawn.Position, pawn.Map));
             info.pitchFactor = pitch;
@@ -95,7 +95,25 @@ namespace TwitchCompanion.RimWorld
             CryVoice voice = WarCries.Voice(traits);
             SoundOf(voice).PlayOneShot(info);
             MoteMaker.ThrowText(pawn.DrawPos + new Vector3(0f, 0f, 0.7f), pawn.Map, WarCries.Bubble(volume), new Color(1f, 0.6f, 0.2f), 3.5f);
-            return (voice == CryVoice.High ? "hohe" : "tiefe") + " Stimme, Tonhöhe " + pitch.ToString("0.00", CultureInfo.InvariantCulture) + ", Lautstärke " + volume.ToString("0.00", CultureInfo.InvariantCulture);
+            string boost = Embolden(pawn, traits);
+            return (traits.Animal ? "Tier" : traits.Female ? "Frau" : "Mann") + ", " + (voice == CryVoice.High ? "hohe" : "tiefe") + " Stimme, Tonhöhe " + pitch.ToString("0.00", CultureInfo.InvariantCulture)
+                + ", Lautstärke " + volume.ToString("0.00", CultureInfo.InvariantCulture) + ", " + boost;
+        }
+
+        /// <summary>
+        /// Der Schrei macht die Figur kurz besser im Nahkampf, schneller und unempfindlicher (Nutzer, 31.12.2026). Werte in
+        /// <c>TC_WarCry</c>. Ein neuer Schrei beginnt die Zeit von vorn und verstärkt nichts.
+        /// </summary>
+        private static string Embolden(Pawn pawn, CryTraits traits)
+        {
+            int ticks = Math.Max(0, Settings.warCryBoostSeconds) * GenTicks.TicksPerRealSecond;
+            HediffDef def = DefDatabase<HediffDef>.GetNamedSilentFail("TC_WarCry");
+            if (ticks == 0 || def == null) return "ohne Wirkung";
+            Hediff fury = pawn.health.hediffSet.GetFirstHediffOfDef(def) ?? pawn.health.AddHediff(def);
+            if (fury == null) return "ohne Wirkung";
+            fury.Severity = WarCries.Boost(traits);
+            fury.TryGetComp<HediffComp_Disappears>()?.SetDuration(ticks);
+            return "Wirkung ×" + fury.Severity.ToString("0.0", CultureInfo.InvariantCulture) + " für " + Settings.warCryBoostSeconds + " s";
         }
 
         private static CryTraits TraitsOf(Pawn p)

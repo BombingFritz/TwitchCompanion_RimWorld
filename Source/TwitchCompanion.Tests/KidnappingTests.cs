@@ -101,7 +101,7 @@ namespace TwitchCompanion.RimWorld.Tests
             string text = Kidnapping.RansomLetter(source, "Bob", false, 600, "SpargelKanal");
             Assert.Contains(expected, text);
             Assert.Contains("600 Pfennig", text);
-            Assert.Contains("!lösegeld", text);
+            Assert.Contains("$lösegeld", text);
         }
 
         [Fact]

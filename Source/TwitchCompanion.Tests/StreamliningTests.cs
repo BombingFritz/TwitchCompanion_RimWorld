@@ -11,6 +11,21 @@ namespace TwitchCompanion.RimWorld.Tests
         private static readonly System.Collections.Generic.HashSet<string> Allowed = CommandFilter.ParseList(CommandFilter.DefaultAllowed);
 
         [Theory]
+        [InlineData("$joinraid", "!joinraid")]
+        [InlineData("$JoinRaid!", "!joinraid")]
+        [InlineData("$ joinraid", "!joinraid")]
+        [InlineData("$pawn", "!pawn")]
+        [InlineData("$joinqueue", "!joinqueue")]
+        [InlineData("$leave", "!leave")]
+        [InlineData("$lösegeld 50", "!lösegeld 50")]
+        [InlineData("!joinraid", "!joinraid")]
+        [InlineData("$Rausch 3", "$Rausch 3")]
+        [InlineData("$Grrr", "$Grrr")]
+        [InlineData("$", "$")]
+        [InlineData("", "")]
+        public void Befehle_gehen_auch_mit_Dollar(string text, string expected) => Assert.Equal(expected, CommandFilter.Canonical(text));
+
+        [Theory]
         [InlineData("$dosenbrot 2", false, true)]
         [InlineData("!buy beer", false, true)]
         [InlineData("!pawn", false, true)]

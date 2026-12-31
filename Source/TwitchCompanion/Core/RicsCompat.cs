@@ -67,7 +67,7 @@ namespace TwitchCompanion.RimWorld.Core
         /// <summary>Warnung beim Laden; <c>null</c>, wenn es nichts zu warnen gibt.</summary>
         public static string LoadWarning(int minRaiders) =>
             minRaiders > 1
-                ? "In RICS steht „Minimum raiders to trigger raid“ auf " + minRaiders + ": Twitch-Raids mit weniger Mitmachern (raidender Kanal plus !joinraid) fallen aus. "
+                ? "In RICS steht „Minimum raiders to trigger raid“ auf " + minRaiders + ": Twitch-Raids mit weniger Mitmachern (raidender Kanal plus $joinraid) fallen aus. "
                   + "Seit es kein automatisches Beitreten mehr gibt, reicht das oft nicht; für alle Raids in RICS auf 1 stellen und das RICS-Fenster schließen."
                 : null;
     }

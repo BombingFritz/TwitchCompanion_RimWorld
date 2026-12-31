@@ -39,11 +39,11 @@
   <RICS.CC.common.store.disabled>GESCHLOSSEN</RICS.CC.common.store.disabled>
 
   <!-- Kolonist -->
-  <RICS.CC.pawn.usage>So geht's: !pawn [Rasse] [Xenotyp] [Geschlecht] [Alter]</RICS.CC.pawn.usage>
-  <RICS.CC.pawn.handlist.usage>Listen: !pawn list races, !pawn list xenotypes human</RICS.CC.pawn.handlist.usage>
+  <RICS.CC.pawn.usage>So geht's: $pawn [Rasse] [Xenotyp] [Geschlecht] [Alter]</RICS.CC.pawn.usage>
+  <RICS.CC.pawn.handlist.usage>Listen: $pawn list races, $pawn list xenotypes human</RICS.CC.pawn.handlist.usage>
   <RICS.CC.mypawn.usage>!mypawn body, health, implants, gear, armor, kills, needs, relations, skills, stats, story, traits, work, owned, disown</RICS.CC.mypawn.usage>
   <RICS.CC.leave.nopawn>Du hast keinen Kolonisten.</RICS.CC.leave.nopawn>
-  <RICS.CC.leave.successs>✅ Du hast {0} {1} freigegeben. Neuer Kolonist: !pawn</RICS.CC.leave.successs>
+  <RICS.CC.leave.successs>✅ Du hast {0} {1} freigegeben. Neuer Kolonist: $pawn</RICS.CC.leave.successs>
   <RICS.CC.leave.yourpawn>deinen Kolonisten</RICS.CC.leave.yourpawn>
   <RICS.CC.leave.deceased>(verstorben)</RICS.CC.leave.deceased>
   <RICS.CC.leave.deadpawnletter>{0} hat die Verbindung zum verstorbenen {1} gelöst. Seine Geschichte in der Kolonie ist zu Ende.</RICS.CC.leave.deadpawnletter>
@@ -149,7 +149,7 @@
   <RICS.LBCH.Error>Lootbox hat nicht geklappt, bitte nochmal.</RICS.LBCH.Error>
 
   <!-- Warteschlange -->
-  <RICS.PQCH.AlreadyHasPawn>Du hast schon einen Kolonisten. Erst !leave.</RICS.PQCH.AlreadyHasPawn>
+  <RICS.PQCH.AlreadyHasPawn>Du hast schon einen Kolonisten. Erst $leave.</RICS.PQCH.AlreadyHasPawn>
   <RICS.PQCH.AlreadyInQueue>Du stehst schon in der Warteschlange (Platz {0}).</RICS.PQCH.AlreadyInQueue>
   <RICS.PQCH.JoinSuccess>✅ Angestellt auf Platz {0} von {1}. Der nächste freie Kolonist geht an die Person, die sich zuletzt angestellt hat.</RICS.PQCH.JoinSuccess>
   <RICS.PQCH.JoinFailed>Hat nicht geklappt, bitte nochmal.</RICS.PQCH.JoinFailed>
@@ -159,11 +159,11 @@
   <RICS.PQCH.Error.LeaveQueue>Hat nicht geklappt, bitte nochmal.</RICS.PQCH.Error.LeaveQueue>
   <RICS.PQCH.QueueStatusIn>Platz {0} von {1}.</RICS.PQCH.QueueStatusIn>
   <RICS.PQCH.QueueStatusNot>Du stehst nicht drin. Wartende: {0}</RICS.PQCH.QueueStatusNot>
-  <RICS.PQCH.NoPendingOffer>Kein Angebot für dich. Anstellen: !joinqueue</RICS.PQCH.NoPendingOffer>
-  <RICS.PQCH.AcceptAlreadyHasPawn>Du hast schon einen Kolonisten. Erst !leave.</RICS.PQCH.AcceptAlreadyHasPawn>
+  <RICS.PQCH.NoPendingOffer>Kein Angebot für dich. Anstellen: $joinqueue</RICS.PQCH.NoPendingOffer>
+  <RICS.PQCH.AcceptAlreadyHasPawn>Du hast schon einen Kolonisten. Erst $leave.</RICS.PQCH.AcceptAlreadyHasPawn>
   <RICS.Message.PawnAssigned>🎉 {0} gehört jetzt dir. Willkommen in der Kolonie!</RICS.Message.PawnAssigned>
   <RICS.PQCH.AcceptSuccess>🎉 @{0}, {1} gehört jetzt dir. Willkommen in der Kolonie!</RICS.PQCH.AcceptSuccess>
-  <RICS.PQCH.AcceptFailed>❌ Angebot abgelaufen. Neu anstellen: !joinqueue</RICS.PQCH.AcceptFailed>
+  <RICS.PQCH.AcceptFailed>❌ Angebot abgelaufen. Neu anstellen: $joinqueue</RICS.PQCH.AcceptFailed>
   <RICS.PQCH.AcceptError>Hat nicht geklappt, bitte nochmal.</RICS.PQCH.AcceptError>
   <RICS.PQCH.ErrorJoin>Hat nicht geklappt, bitte nochmal.</RICS.PQCH.ErrorJoin>
   <RICS.PQCH.ErrorLeave>Hat nicht geklappt, bitte nochmal.</RICS.PQCH.ErrorLeave>
@@ -221,11 +221,11 @@
   <RICS.BPCH.Gender.OnlyFemale>nur weiblich</RICS.BPCH.Gender.OnlyFemale>
   <RICS.BPCH.Gender.MaleOrFemale>männlich oder weiblich</RICS.BPCH.Gender.MaleOrFemale>
   <RICS.BPCH.Gender.Any>jedes Geschlecht</RICS.BPCH.Gender.Any>
-  <RICS.BPCH.Usage>So geht's: !pawn [Rasse] [Xenotyp] [Geschlecht] [Alter]</RICS.BPCH.Usage>
-  <RICS.BPCH.PickARaceHint>Kaufen: !pawn &lt;Rasse&gt;. Rassen: !races, Xenotypen: !xenotypes [Rasse]</RICS.BPCH.PickARaceHint>
+  <RICS.BPCH.Usage>So geht's: $pawn [Rasse] [Xenotyp] [Geschlecht] [Alter]</RICS.BPCH.Usage>
+  <RICS.BPCH.PickARaceHint>Kaufen: $pawn &lt;Rasse&gt;. Rassen: !races, Xenotypen: !xenotypes [Rasse]</RICS.BPCH.PickARaceHint>
   <RICS.BPCH.RaceNotFound.Suggestion>Meintest du: {0}?</RICS.BPCH.RaceNotFound.Suggestion>
   <RICS.BPCH.RaceNotFound.UseList>Rassen: !races</RICS.BPCH.RaceNotFound.UseList>
-  <RICS.BPCH.ParseError>Nicht verstanden. So geht's: !pawn [Rasse] [Xenotyp] [Geschlecht] [Alter]</RICS.BPCH.ParseError>
+  <RICS.BPCH.ParseError>Nicht verstanden. So geht's: $pawn [Rasse] [Xenotyp] [Geschlecht] [Alter]</RICS.BPCH.ParseError>
   <RICS.BPCH.Error.Purchase>Kauf hat nicht geklappt.</RICS.BPCH.Error.Purchase>
   <RICS.BPCH.NoRacesAvailable>Gerade keine Rasse käuflich.</RICS.BPCH.NoRacesAvailable>
   <RICS.BPCH.RacesList>Rassen: {0}</RICS.BPCH.RacesList>
@@ -238,7 +238,7 @@
   <RICS.BPCH.XenotypesForRace.More>(… {0} weitere)</RICS.BPCH.XenotypesForRace.More>
   <RICS.BPCH.NoXenotypesFound>Keine Xenotypen außer Baseliner.</RICS.BPCH.NoXenotypesFound>
   <RICS.BPCH.CommonXenotypes>Xenotypen: {0}</RICS.BPCH.CommonXenotypes>
-  <RICS.BPCH.CommonXenotypes.More>(und viele mehr, je Rasse: !pawn [Rasse])</RICS.BPCH.CommonXenotypes.More>
+  <RICS.BPCH.CommonXenotypes.More>(und viele mehr, je Rasse: $pawn [Rasse])</RICS.BPCH.CommonXenotypes.More>
   <RICS.BPCH.XenotypeListError>Liste gerade nicht abrufbar; eigene Xenotyp-Namen gehen trotzdem.</RICS.BPCH.XenotypeListError>
   <RICS.BPCH.MyPawn.HasPawn>{0} ist {1}. Gesundheit: {2}, Alter: {3}, Traits: {4}/{5}</RICS.BPCH.MyPawn.HasPawn>
   <RICS.BPCH.MyPawn.Status.AliveAndInColony>am Leben und in der Kolonie</RICS.BPCH.MyPawn.Status.AliveAndInColony>

@@ -33,6 +33,26 @@ namespace TwitchCompanion.RimWorld.Tests
             Assert.Equal(expected, TroopTemper.ShouldFlee(initial, standing, RaidMotive.StealFuel));
 
         [Fact]
+        public void Drei_Wilderer_haben_eine_schwere_MP()
+        {
+            for (int seed = 0; seed < 20; seed++)
+            {
+                var rng = new System.Random(seed);
+                var guns = new[] { PoacherGuns.Pick(0, rng), PoacherGuns.Pick(1, rng), PoacherGuns.Pick(2, rng) };
+                Assert.Equal(PoacherGuns.Close, guns[2]);
+                Assert.DoesNotContain(PoacherGuns.Close, new[] { guns[0], guns[1] });
+            }
+        }
+
+        [Fact]
+        public void Feuerschutz_nur_gegen_Verfolger_und_so_weit_die_Waffe_reicht()
+        {
+            Assert.Equal(0f, TroopTemper.CoverRange(TroopTemper.PoacherNear + 1f, 45f));
+            Assert.Equal(23f, TroopTemper.CoverRange(5f, 23f));
+            Assert.Equal(TroopTemper.PoacherReturnFire, TroopTemper.CoverRange(5f, 60f));
+        }
+
+        [Fact]
         public void OhneChemfuelNurGegenwehr()
         {
             Assert.True(TroopTemper.PeacefulRange(angry: false) < 0f);

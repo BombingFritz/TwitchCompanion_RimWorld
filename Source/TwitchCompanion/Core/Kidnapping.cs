@@ -119,7 +119,7 @@ namespace TwitchCompanion.RimWorld.Core
         /// <summary>Lösegeldbrief je Entführer (Nutzer, 12.12.2026: Text passend zum Trupp).</summary>
         public static string RansomLetter(KidnapSource source, string name, bool female, int amount, string kidnappers)
         {
-            string chat = "\n\nDer Chat kann mit !lösegeld <Betrag> zusammenlegen, " + (int)RansomWindow.TotalMinutes + " Minuten lang. Kommt nicht genug zusammen, bekommt jeder sein Geld zurück.";
+            string chat = "\n\nDer Chat kann mit $lösegeld <Betrag> zusammenlegen, " + (int)RansomWindow.TotalMinutes + " Minuten lang. Kommt nicht genug zusammen, bekommt jeder sein Geld zurück.";
             switch (source)
             {
                 case KidnapSource.Nackidei:

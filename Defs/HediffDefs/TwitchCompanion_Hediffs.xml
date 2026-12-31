@@ -21,4 +21,44 @@
       </li>
     </stages>
   </HediffDef>
+  <!-- Kriegsschrei ($Grrr, #68; Werte: Nutzer, 31.12.2026). Die Stufe setzt die Mod über den Schweregrad: 0,5 Weichei, 1 normal, 1,5 blutrünstig
+       oder Raufbold. Wie lange er wirkt, steht in den Einstellungen der Mod. -->
+  <HediffDef>
+    <defName>TC_WarCry</defName>
+    <label>war cry</label>
+    <description>Still fired up from a war cry: hits better in melee, runs faster and feels less pain.</description>
+    <hediffClass>HediffWithComps</hediffClass>
+    <defaultLabelColor>(1, 0.6, 0.2)</defaultLabelColor>
+    <scenarioCanAdd>false</scenarioCanAdd>
+    <isBad>false</isBad>
+    <everCurableByItem>false</everCurableByItem>
+    <initialSeverity>1</initialSeverity>
+    <maxSeverity>1.5</maxSeverity>
+    <comps>
+      <li Class="HediffCompProperties_Disappears">
+        <disappearsAfterTicks>1800</disappearsAfterTicks>
+        <showRemainingTime>true</showRemainingTime>
+      </li>
+      <li Class="HediffCompProperties_DisappearsOnDeath" />
+    </comps>
+    <stages>
+      <li>
+        <painFactor>0.9</painFactor>
+        <statOffsets><MeleeHitChance>1</MeleeHitChance></statOffsets>
+        <statFactors><MoveSpeed>1.1</MoveSpeed></statFactors>
+      </li>
+      <li>
+        <minSeverity>0.75</minSeverity>
+        <painFactor>0.8</painFactor>
+        <statOffsets><MeleeHitChance>2</MeleeHitChance></statOffsets>
+        <statFactors><MoveSpeed>1.2</MoveSpeed></statFactors>
+      </li>
+      <li>
+        <minSeverity>1.25</minSeverity>
+        <painFactor>0.7</painFactor>
+        <statOffsets><MeleeHitChance>3</MeleeHitChance></statOffsets>
+        <statFactors><MoveSpeed>1.3</MoveSpeed></statFactors>
+      </li>
+    </stages>
+  </HediffDef>
 </Defs>

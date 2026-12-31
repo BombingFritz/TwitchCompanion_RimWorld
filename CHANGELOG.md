@@ -3,7 +3,11 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
-### Geändert (Kriegsschrei, Nutzer 30.12.2026, #68)
+### Neu und geändert (nach dem Stream vom 30.12.2026, Nutzer 31.12.2026)
+- **Der Kriegsschrei wirkt:** 30 Sekunden lang trifft die Figur im Nahkampf besser (+2), läuft 20 % schneller und spürt 20 % weniger Schmerz. Blutrünstige, Psychopathen und Raufbolde bekommen das Anderthalbfache, Weicheier die Hälfte. Dauer einstellbar.
+- **Fünf Schreiarten** je Stimme statt einer, und jede Figur hat ihre eigene feste Tonhöhe. Bisher klangen alle fast gleich.
+- **Alle Befehle gehen mit `$`:** `$joinraid`, `$pawn`, `$joinqueue`, `$leave`, `$lösegeld`. Mit `!` gehen sie weiter. Einladungen und Hinweise nennen nur noch `$`.
+- **Wilderer ziehen gemeinsam ab:** Wer Beute hat, legt sie am Kartenrand ab, wartet und gibt den anderen Feuerschutz. Zu dritt hat einer eine schwere MP für nahe Gegner.### Geändert (Kriegsschrei, Nutzer 30.12.2026, #68)
 - Der Schrei klingt höher, schneller und comichafter. Männer haben eine tiefe Stimme, Frauen, Kinder und Kaninchen eine eigene hohe.
 - Leiser: Der Regler steht ab Werk auf 25 % und geht bis 100 %. Wartezeit je Zuschauer 10 statt 5 min.
 ### Geprüft (RICS 1.59)

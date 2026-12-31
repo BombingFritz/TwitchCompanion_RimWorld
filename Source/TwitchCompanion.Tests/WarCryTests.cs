@@ -49,7 +49,6 @@ namespace TwitchCompanion.Tests
         [Fact]
         public void Frauen_klingen_immer_hoeher_als_Maenner()
         {
-            float highestMan = 0, lowestWoman = 99;
             foreach (CryAge age in new[] { CryAge.Adult, CryAge.Old })
                 foreach (CryBuild build in Enum.GetValues(typeof(CryBuild)))
                     foreach (float luck in new[] { -1f, 1f })
@@ -58,10 +57,37 @@ namespace TwitchCompanion.Tests
                         var w = new CryTraits { Female = true, Age = age, Build = build };
                         Assert.Equal(CryVoice.Low, WarCries.Voice(m));
                         Assert.Equal(CryVoice.High, WarCries.Voice(w));
-                        highestMan = Math.Max(highestMan, WarCries.BasePitch(CryVoice.Low) * WarCries.Pitch(m, luck));
-                        lowestWoman = Math.Min(lowestWoman, WarCries.BasePitch(CryVoice.High) * WarCries.Pitch(w, luck));
+                        // Gleiches Alter, gleicher Körperbau: Auch der hellste Mann bleibt unter der tiefsten Frau.
+                        Assert.True(WarCries.BasePitch(CryVoice.Low) * WarCries.Pitch(m, 1f, 1f) < WarCries.BasePitch(CryVoice.High) * WarCries.Pitch(w, luck, -1f));
                     }
-            Assert.True(highestMan < lowestWoman);
+        }
+
+        [Fact]
+        public void Jede_Figur_hat_ihre_eigene_feste_Stimme()
+        {
+            var t = new CryTraits { Female = true, Age = CryAge.Adult, Build = CryBuild.Normal };
+            Assert.Equal(WarCries.Person(4711), WarCries.Person(4711));
+            var voices = new System.Collections.Generic.HashSet<int>();
+            float low = 9, high = 0;
+            for (int id = 250000; id < 250010; id++) // Nachbarn wie in einem Trupp
+            {
+                float p = WarCries.Person(id), pitch = WarCries.Pitch(t, 0, p);
+                Assert.InRange(p, -1f, 1f);
+                voices.Add((int)(pitch * 50));
+                low = Math.Min(low, pitch); high = Math.Max(high, pitch);
+            }
+            Assert.True(voices.Count >= 7);
+            Assert.True(high / low > 1.3f);
+        }
+
+        [Fact]
+        public void Wirkung_passt_zum_Wesen()
+        {
+            Assert.Equal(30, WarCries.DefaultBoostSeconds);
+            Assert.Equal(1f, WarCries.Boost(new CryTraits()));
+            Assert.Equal(1.5f, WarCries.Boost(new CryTraits { Fierce = true }));
+            Assert.Equal(0.5f, WarCries.Boost(new CryTraits { Meek = true }));
+            Assert.Equal(1f, WarCries.Boost(new CryTraits { Meek = true, Fierce = true }));
         }
 
         [Fact]

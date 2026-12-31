@@ -36,7 +36,7 @@ namespace TwitchCompanion.RimWorld
         {
             DateTime now = DateTime.UtcNow;
             if (!Settings.rabbitsEnabled) return "Killerkaninchen gibt es gerade nicht.";
-            if (Current != null) return "Es läuft schon ein Kaninchen-Angriff: mit !joinraid mitmachen.";
+            if (Current != null) return "Es läuft schon ein Kaninchen-Angriff: mit $joinraid mitmachen.";
             if (RaidWindowActive) return "Gerade läuft ein Twitch-Raid. Kaninchen bitte später.";
             if (Dullis.Current != null) return "Gerade ist ein Dulli-Trupp unterwegs. Kaninchen bitte später.";
             if (HomeMap == null) return "Gerade keine Kolonie geladen.";

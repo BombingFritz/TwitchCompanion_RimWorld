@@ -15,7 +15,7 @@ namespace TwitchCompanion.RimWorld.Tests
         public void EinladungNenntKaeuferFristBefehlUndPlatz()
         {
             string s = KillerRabbits.Invite("Anna", 45);
-            foreach (string part in new[] { "Anna", "45 Sekunden", "!joinraid", "wenn noch Platz ist" }) Assert.Contains(part, s);
+            foreach (string part in new[] { "Anna", "45 Sekunden", "$joinraid", "wenn noch Platz ist" }) Assert.Contains(part, s);
             Assert.InRange(KillerRabbits.Invite(new string((char)120, 25), 600).Length, 1, 400);
         }
 

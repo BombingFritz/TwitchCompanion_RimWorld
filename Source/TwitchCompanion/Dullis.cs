@@ -43,7 +43,7 @@ namespace TwitchCompanion.RimWorld
         {
             DateTime now = DateTime.UtcNow;
             if (!Settings.dullisEnabled) return "Dulli-Trupps gibt es gerade nicht.";
-            if (Current != null) return "Es ist schon ein Dulli-Trupp unterwegs: mit !joinraid mitmachen.";
+            if (Current != null) return "Es ist schon ein Dulli-Trupp unterwegs: mit $joinraid mitmachen.";
             if (Rabbits.Current != null) return "Gerade läuft ein Kaninchen-Angriff. Dullis bitte später.";
             if (Rabbits.RaidWindowActive) return "Gerade läuft ein Twitch-Raid. Dullis bitte später.";
             Map home = HomeMap;
@@ -148,7 +148,7 @@ namespace TwitchCompanion.RimWorld
                 {
                     Pawn p = Generate(variant, faction, genie, map);
                     if (i < names.Count) p.Name = p.Name is NameTriple t ? (Name)new NameTriple(t.First, names[i], t.Last) : new NameSingle(names[i]);
-                    Outfit(p, variant, i == 0, points);
+                    Outfit(p, variant, i, points);
                     GenSpawn.Spawn(p, CellFinder.RandomClosewalkCellNear(entry, map, 6), map);
                     pawns.Add(p);
                     if (i < names.Count) members[p] = new RaidGoals.DulliMember { Name = names[i], UserId = attack.UserIdOf(names[i]), Leader = i == 0 }; // der Käufer steht vorn
@@ -303,8 +303,9 @@ namespace TwitchCompanion.RimWorld
         }
 
         /// <summary>Ausrüstung je Variante: erst alles weg, dann nur, was dazugehört.</summary>
-        private static void Outfit(Pawn p, DulliVariant variant, bool first, float threatPoints)
+        private static void Outfit(Pawn p, DulliVariant variant, int index, float threatPoints)
         {
+            bool first = index == 0;
             p.equipment?.DestroyAllEquipment();
             p.inventory?.DestroyAll();
             p.apparel?.DestroyAll();
@@ -334,7 +335,7 @@ namespace TwitchCompanion.RimWorld
                 case DulliVariant.Wilderer:
                     Wear(p, "Apparel_CollarShirt"); Wear(p, "Apparel_Pants"); Wear(p, "Apparel_FlakVest");
                     Wear(p, "Apparel_Duster", new Color(0.33f, 0.38f, 0.22f)); Wear(p, "Apparel_CowboyHat", new Color(0.3f, 0.25f, 0.18f));
-                    Equip(p, new[] { "Gun_SniperRifle", "Gun_AssaultRifle", "Gun_BoltActionRifle" }[Rng.Next(3)]);
+                    Equip(p, PoacherGuns.Pick(index, Rng));
                     break;
                 case DulliVariant.Raubzwerge:
                     Wear(p, "Apparel_BasicShirt", new Color(0.45f, 0.2f, 0.12f)); Wear(p, "Apparel_Pants", new Color(0.3f, 0.24f, 0.18f));

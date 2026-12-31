@@ -33,6 +33,12 @@ namespace TwitchCompanion.RimWorld.Core
         public static float DwarfRange(bool angry) => angry ? DwarfAngry : DwarfNear;
 
         /// <summary>
+        /// Feuerschutz (Nutzer, 31.12.2026): Wer seine Beute schon am Kartenrand hat, schießt auch auf Kolonisten, die einem Kameraden näher als
+        /// <see cref="PoacherNear"/> kommen, so weit seine Waffe reicht. 0: kein Verfolger.
+        /// </summary>
+        public static float CoverRange(float distanceToComrade, float weaponRange) => distanceToComrade <= PoacherNear ? Math.Min(PoacherReturnFire, weaponRange) : 0f;
+
+        /// <summary>
         /// Wilderer ziehen ab, wenn die Hälfte ausfällt; Raubzwerge schon nach einem Drittel („fliehen früh“), mindestens einem;
         /// Amerikaner, sobald der Erste ausfällt (#77).
         /// </summary>
@@ -42,6 +48,17 @@ namespace TwitchCompanion.RimWorld.Core
             if (lost == 0) return false;
             return motive == RaidMotive.StealFuel || lost * (motive == RaidMotive.MineOre ? 3 : 2) >= initial;
         }
+    }
+
+    /// <summary>Womit Wilderer kommen.</summary>
+    public static class PoacherGuns
+    {
+        /// <summary>Für nahe Gegner; die Gewehre sind dort zu langsam (Stream vom 30.12.2026).</summary>
+        public const string Close = "Gun_HeavySMG";
+        private static readonly string[] Rifles = { "Gun_SniperRifle", "Gun_AssaultRifle", "Gun_BoltActionRifle" };
+
+        /// <summary>Waffe des <paramref name="index"/>-ten Wilderers (ab 0): Sind sie zu dritt, hat der dritte eine schwere MP (Nutzer, 31.12.2026).</summary>
+        public static string Pick(int index, Random rng) => index == 2 ? Close : Rifles[rng.Next(Rifles.Length)];
     }
 
     /// <summary>Amerikaner (Nutzer, 19. und 20.12.2026, #77): holen nur Chemfuel, notfalls durch die Wand.</summary>

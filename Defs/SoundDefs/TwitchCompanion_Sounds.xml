@@ -14,7 +14,7 @@
             <clipFolderPath>TwitchCompanion/Kriegsschrei/Tief</clipFolderPath>
           </li>
         </grains>
-        <volumeRange>50~50</volumeRange>
+        <repeatMode>NeverTwice</repeatMode><volumeRange>50~50</volumeRange>
         <pitchRange>1~1</pitchRange>
         <distRange>60~200</distRange>
         <sustainLoop>False</sustainLoop>
@@ -32,7 +32,7 @@
             <clipFolderPath>TwitchCompanion/Kriegsschrei/Hoch</clipFolderPath>
           </li>
         </grains>
-        <volumeRange>50~50</volumeRange>
+        <repeatMode>NeverTwice</repeatMode><volumeRange>50~50</volumeRange>
         <pitchRange>1~1</pitchRange>
         <distRange>60~200</distRange>
         <sustainLoop>False</sustainLoop>

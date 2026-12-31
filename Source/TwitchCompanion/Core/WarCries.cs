@@ -45,6 +45,11 @@ namespace TwitchCompanion.RimWorld.Core
         /// <summary>Mindestabstand zwischen zwei Schreien verschiedener Zuschauer, damit sie sich nicht überlagern.</summary>
         public const int GapSeconds = 5;
 
+        /// <summary>So lange wirkt der Schrei (Nutzer, 31.12.2026), in Sekunden bei einfachem Spieltempo; 0 schaltet die Wirkung ab.</summary>
+        public const int DefaultBoostSeconds = 30;
+        /// <summary>Spanne der eigenen Stimme: So viel höher oder tiefer kann eine Figur dauerhaft klingen (Nutzer, 31.12.2026: alle klangen gleich).</summary>
+        public const float PersonSpread = 1.22f;
+
         public const float MinPitch = 0.6f, MaxPitch = 2.2f, MinVolume = 0.3f, MaxVolume = 1.7f;
 
         private static readonly Regex Growl = new Regex("^g+r{2,}[gh]*$", RegexOptions.CultureInvariant);
@@ -62,8 +67,20 @@ namespace TwitchCompanion.RimWorld.Core
         /// <summary>So viel höher als die Aufnahme ist der Grundschrei in der Tondatei selbst.</summary>
         public static float BasePitch(CryVoice voice) => voice == CryVoice.High ? 3.01f : 1.82f; // darin 40 % schneller abgespielt (Nutzer, 30.12.2026)
 
-        /// <summary>Tonhöhe als Faktor auf den Grundschrei aus <see cref="Voice"/>; <paramref name="luck"/> von −1 bis 1 ergibt ±5 %.</summary>
-        public static float Pitch(CryTraits t, float luck)
+        /// <summary>Eigene Stimme einer Figur von −1 (tief) bis 1 (hoch); dieselbe Nummer ergibt immer dieselbe Stimme.</summary>
+        public static float Person(int id) => unchecked((uint)id * 2654435761u) / (float)uint.MaxValue * 2f - 1f;
+
+        /// <summary>
+        /// Stärke der Wirkung: Blutrünstige und Raufbolde anderthalbfach, Weicheier halb (Nutzer, 31.12.2026). Zugleich der Schweregrad des
+        /// Zustands <c>TC_WarCry</c>, dessen Stufen die Werte enthalten.
+        /// </summary>
+        public static float Boost(CryTraits t) => t.Fierce == t.Meek ? 1f : t.Fierce ? 1.5f : 0.5f;
+
+        /// <summary>
+        /// Tonhöhe als Faktor auf den Grundschrei aus <see cref="Voice"/>; <paramref name="luck"/> von −1 bis 1 ergibt ±5 %,
+        /// <paramref name="person"/> (<see cref="Person"/>) bis zu <see cref="PersonSpread"/>.
+        /// </summary>
+        public static float Pitch(CryTraits t, float luck, float person = 0f)
         {
             float p = 1f;
             if (t.Animal) p = 1.5f;
@@ -74,6 +91,7 @@ namespace TwitchCompanion.RimWorld.Core
                 if (t.Build == CryBuild.Big) p *= 0.85f;
                 else if (t.Build == CryBuild.Thin) p *= 1.12f;
             }
+            p *= (float)Math.Pow(PersonSpread, Clamp(person, -1f, 1f));
             return Clamp(p * (1f + 0.05f * Clamp(luck, -1f, 1f)), MinPitch, MaxPitch);
         }
 
