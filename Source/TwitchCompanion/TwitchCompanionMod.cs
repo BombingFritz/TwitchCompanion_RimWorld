@@ -81,8 +81,8 @@ namespace TwitchCompanion.RimWorld
         public int greetPrice = Greetings.DefaultPrice;
         /// <summary>Kriegsschrei (Nutzer, 17.12.2026; #68).</summary>
         public bool warCryEnabled = true;
-        public int warCryPrice = WarCries.DefaultPrice, warCryCooldownMinutes = WarCries.DefaultCooldownMinutes;
-        public float warCryVolume = 1f;
+        public int warCryPrice = WarCries.DefaultPrice, warCryCooldownMinutes = WarCries.DefaultCooldownMinutes, warCryBoostSeconds = WarCries.DefaultBoostSeconds;
+        public float warCryVolume = WarCries.DefaultVolume;
         /// <summary>Dulli-Trupp (Nutzer, 12.12.2026).</summary>
         public bool dullisEnabled = true;
         public float dulliPriceShare = DulliTroop.DefaultPriceShare;
@@ -225,7 +225,8 @@ namespace TwitchCompanion.RimWorld
             Scribe_Values.Look(ref warCryEnabled, "warCryEnabled", true);
             Scribe_Values.Look(ref warCryPrice, "warCryPrice", WarCries.DefaultPrice);
             Scribe_Values.Look(ref warCryCooldownMinutes, "warCryCooldownMinutes", WarCries.DefaultCooldownMinutes);
-            Scribe_Values.Look(ref warCryVolume, "warCryVolume", 1f);
+            Scribe_Values.Look(ref warCryVolume, "warCryVolume", WarCries.DefaultVolume);
+            Scribe_Values.Look(ref warCryBoostSeconds, "warCryBoostSeconds", WarCries.DefaultBoostSeconds);
             Scribe_Values.Look(ref dullisEnabled, "dullisEnabled", true);
             // Neue Schlüssel nach dem Stream vom 16.12.2026 (Dulli-Trupp 60 → 75 %, Fenster 90 → 45 s).
             Scribe_Values.Look(ref dulliPriceShare, "dulliPriceShare2", DulliTroop.DefaultPriceShare);
@@ -371,7 +372,7 @@ namespace TwitchCompanion.RimWorld
 
         private string _intervalBuffer, _voteSecondsBuffer, _optionsBuffer, _graceBuffer, _quietBuffer;
         private bool _showCatalog;
-        private string _rabbitWindowBuffer, _rabbitCooldownBuffer, _halfLifeBuffer, _karteiBuffer, _dulliWindowBuffer, _dulliCooldownBuffer, _greetPriceBuffer, _dulliTestJoinersBuffer, _karteiMaxKbBuffer, _dulliBonusBuffer, _dulliLeaderBuffer, _cryPriceBuffer, _cryCooldownBuffer;
+        private string _rabbitWindowBuffer, _rabbitCooldownBuffer, _halfLifeBuffer, _karteiBuffer, _dulliWindowBuffer, _dulliCooldownBuffer, _greetPriceBuffer, _dulliTestJoinersBuffer, _karteiMaxKbBuffer, _dulliBonusBuffer, _dulliLeaderBuffer, _cryPriceBuffer, _cryCooldownBuffer, _cryBoostBuffer;
         private string _lastCry;
 
         /// <summary>Ereignis-Abstimmung: Der Erzähler schlägt vor, der Chat wählt (Stufe 3, Feature-Issue #4).</summary>
@@ -402,14 +403,14 @@ namespace TwitchCompanion.RimWorld
             list.GapLine();
             list.Label("Twitch-Raids");
             list.CheckboxLabeled("Eingehende Raids im Spiel", ref Settings.twitchRaids,
-                "Der Server meldet einen Raid, die Mod öffnet das RICS-Beitrittsfenster; mit dabei ist nur, wer !joinraid schreibt. Der Anführer heißt wie der raidende Kanal. "
+                "Der Server meldet einen Raid, die Mod öffnet das RICS-Beitrittsfenster; mit dabei ist nur, wer $joinraid schreibt. Der Anführer heißt wie der raidende Kanal. "
                 + "Wer schon einen Kolonisten hat, heißt im Raid „Der böse …“ und ist Feind seines Kolonisten.");
-            list.CheckboxLabeled("  Im Chat einladen", ref Settings.raidChat, "Der Bot schreibt, sobald das Beitrittsfenster offen ist, wie man mit !joinraid mitmacht.");
+            list.CheckboxLabeled("  Im Chat einladen", ref Settings.raidChat, "Der Bot schreibt, sobald das Beitrittsfenster offen ist, wie man mit $joinraid mitmacht.");
             list.Label("  Folgeraid nach einem Angriff: bis " + (int)RaidRules.PeacefulWithin.TotalMinutes + " min friedlich (Besuch), bis "
                 + (int)RaidRules.HalfWithin.TotalMinutes + " min halbe Stärke, bis " + (int)RaidRules.VoteWithin.TotalMinutes + " min stimmt der Chat ab (ohne Ergebnis halbe Stärke).");
             if (Raids.LastAttackUtc.HasValue) list.Label("  Letzter Angriff: " + Raids.LastAttackUtc.Value.ToLocalTime().ToString("HH:mm"));
             if (Raids.LastRaid != null) list.Label("  Zuletzt: " + Raids.LastRaid);
-            list.CheckboxLabeled("  Entführte Kolonisten: Lösegeld im Chat sammeln (!lösegeld)", ref Settings.ransomEnabled,
+            list.CheckboxLabeled("  Entführte Kolonisten: Lösegeld im Chat sammeln ($lösegeld)", ref Settings.ransomEnabled,
                 "Twitch-Raids, Nackideis und Genies versuchen, Kolonisten zu entführen. Der Chat hat dann " + (int)Kidnapping.RansomWindow.TotalMinutes
                 + " min Zeit, das Lösegeld in Pfennig zusammenzulegen; sonst bleibt der Kolonist bei den Entführern und alle bekommen ihr Geld zurück.");
             if (RaidGoals.LastEvent != null) list.Label("  Zuletzt (Ziele, Lösegeld): " + RaidGoals.LastEvent);
@@ -420,7 +421,7 @@ namespace TwitchCompanion.RimWorld
             list.GapLine();
             list.Label("Karma");
             list.CheckboxLabeled("  Karma der Zuschauer und der Kolonie", ref Settings.karmaEnabled,
-                "Zuschauer: RICS-Karma (0 bis 200). Kauf von Waren +2, Killerkaninchen −20, mitmachen −10, !joinraid bei einem feindlichen Raid −10. "
+                "Zuschauer: RICS-Karma (0 bis 200). Kauf von Waren +2, Killerkaninchen −20, mitmachen −10, $joinraid bei einem feindlichen Raid −10. "
                 + "Kolonie (−100 bis +100): Waren +1, neuer Kolonist +5, gewähltes gutes Ereignis +5, schlechtes −5, je Kaninchen −2, je Raider −4; klingt mit der Halbwertszeit ab.");
             list.Label("  Karma der Kolonie: " + (Current.Game != null ? KarmaKeeper.ColonyText : "erst einen Spielstand laden"));
             list.CheckboxLabeled("  Neuer Kolonist nach Karma des Käufers", ref Settings.pawnFates,
@@ -454,9 +455,9 @@ namespace TwitchCompanion.RimWorld
             if (KarteiExport.LastSend != null) list.Label("  Senden: " + KarteiExport.LastSend);
 
             list.GapLine();
-            list.Label("Killerkaninchen ($Killerkaninchen, Mitmachen mit !joinraid)");
+            list.Label("Killerkaninchen ($Killerkaninchen, Mitmachen mit $joinraid)");
             list.CheckboxLabeled("  kaufbar", ref Settings.rabbitsEnabled);
-            list.CheckboxLabeled("  Im Chat einladen", ref Settings.rabbitChat, "Der Bot schreibt beim Kauf, wer das Kaninchen schickt und wie man mit !joinraid mitmacht.");
+            list.CheckboxLabeled("  Im Chat einladen", ref Settings.rabbitChat, "Der Bot schreibt beim Kauf, wer das Kaninchen schickt und wie man mit $joinraid mitmacht.");
             list.Label("  Preis: " + (int)Math.Round(Settings.rabbitPriceShare * 100) + " % eines neuen Kolonisten = " + (Rabbits.Price?.ToString() ?? "?") + " Pfennig");
             Settings.rabbitPriceShare = (float)Math.Round(list.Slider(Settings.rabbitPriceShare, 0.1f, 2f) * 20f) / 20f;
             list.TextFieldNumericLabeled("  Beitrittsfenster (s)", ref Settings.rabbitWindowSeconds, ref _rabbitWindowBuffer, 15, 600);
@@ -466,7 +467,7 @@ namespace TwitchCompanion.RimWorld
             if (Rabbits.LastAttack != null) list.Label("  Zuletzt: " + Rabbits.LastAttack);
 
             list.GapLine();
-            list.Label("Dulli-Trupp ($Dullitrupp, Mitmachen mit !joinraid)");
+            list.Label("Dulli-Trupp ($Dullitrupp, Mitmachen mit $joinraid)");
             list.CheckboxLabeled("  kaufbar", ref Settings.dullisEnabled,
                 "Zufällige Variante: Nackidei-Raid, Tattergreis-Attacke, Weihnachtsmarktbesucher (Spiel-Winter) bzw. Kegelclub, Genies (mit Biotech), im Dezember Weihnachtswichtel. Kaum oder gar nicht bewaffnet.");
             list.Label("  Preis: " + (int)Math.Round(Settings.dulliPriceShare * 100) + " % eines neuen Kolonisten = " + (Dullis.Price?.ToString() ?? "?") + " Pfennig");
@@ -484,7 +485,7 @@ namespace TwitchCompanion.RimWorld
             if ((Prefs.DevMode || Settings.testMode) && Current.Game != null)
             {
                 list.Label("  Test (nur Entwickler- oder Testmodus; ohne Pfennig, Karma und Abklingzeit):");
-                list.TextFieldNumericLabeled("    Simulierte Mitmacher (!joinraid)", ref Settings.dulliTestJoiners, ref _dulliTestJoinersBuffer, 0, 30);
+                list.TextFieldNumericLabeled("    Simulierte Mitmacher ($joinraid)", ref Settings.dulliTestJoiners, ref _dulliTestJoinersBuffer, 0, 30);
                 foreach (DulliVariant v in Enum.GetValues(typeof(DulliVariant)))
                     if (list.ButtonText("    " + DulliTroop.Title(v).TrimEnd('!') + " jetzt schicken")) Dullis.TestSpawn(v);
             }
@@ -498,11 +499,12 @@ namespace TwitchCompanion.RimWorld
             list.GapLine();
             list.Label("Kriegsschrei ($Grrr)");
             list.CheckboxLabeled("  kaufbar", ref Settings.warCryEnabled,
-                "Die Figur des Zuschauers schreit hörbar, oder ein Angreifer mit seinem Namen. Tonhöhe und Lautstärke passen zu Geschlecht, Alter, Körperbau und Wesen. Keine Wirkung im Spiel, kein Karma.");
+                "Die Figur des Zuschauers schreit hörbar, oder ein Angreifer mit seinem Namen. Tonhöhe und Lautstärke passen zu Geschlecht, Alter, Körperbau und Wesen. Danach ist sie kurz besser im Nahkampf, schneller und spürt weniger Schmerz. Kein Karma.");
             list.TextFieldNumericLabeled("  Preis (Pfennig)", ref Settings.warCryPrice, ref _cryPriceBuffer, 1, 100000);
             list.TextFieldNumericLabeled("  Je Zuschauer höchstens alle … min", ref Settings.warCryCooldownMinutes, ref _cryCooldownBuffer, 0, 600);
+            list.TextFieldNumericLabeled("  Wirkung in Sekunden (0 = nur Geräusch)", ref Settings.warCryBoostSeconds, ref _cryBoostBuffer, 0, 600);
             list.Label("  Lautstärke: " + (int)Math.Round(Settings.warCryVolume * 100) + " %");
-            Settings.warCryVolume = (float)Math.Round(list.Slider(Settings.warCryVolume, 0f, 2f) * 20f) / 20f;
+            Settings.warCryVolume = (float)Math.Round(list.Slider(Mathf.Clamp01(Settings.warCryVolume), 0f, 1f) * 20f) / 20f;
             if ((Prefs.DevMode || Settings.testMode) && Current.Game != null)
             {
                 Pawn chosen = Find.Selector.SingleSelectedThing as Pawn;

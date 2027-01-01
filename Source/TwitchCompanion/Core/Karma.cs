@@ -14,7 +14,7 @@ namespace TwitchCompanion.RimWorld.Core
         PawnPurchase,   // neuer Kolonist
         RabbitPurchase, // Killer-Kaninchen gekauft
         RabbitJoin,     // beim Kaninchen-Angriff mitgemacht
-        RaidJoin,       // mit !joinraid einem feindlichen Twitch-Raid beigetreten
+        RaidJoin,       // mit $joinraid einem feindlichen Twitch-Raid beigetreten
         DulliPurchase,  // Dulli-Trupp gekauft
         DulliJoin,      // beim Dulli-Trupp mitgemacht
         Greeting,       // Gruß an den Kolonisten eines anderen Zuschauers

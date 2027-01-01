@@ -3,6 +3,16 @@
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Versionen stehen nur hier und in Git-Tags (`vX.Y.Z`); Tags und Releases legt Fritz in der GitHub-Oberfläche an.
 
 ## [Unveröffentlicht]
+### Neu und geändert (nach dem Stream vom 30.12.2026, Nutzer 31.12.2026)
+- **Der Kriegsschrei wirkt:** 30 Sekunden lang trifft die Figur im Nahkampf besser (+2), läuft 20 % schneller und spürt 20 % weniger Schmerz. Blutrünstige, Psychopathen und Raufbolde bekommen das Anderthalbfache, Weicheier die Hälfte. Dauer einstellbar.
+- **Fünf Schreiarten** je Stimme statt einer, und jede Figur hat ihre eigene feste Tonhöhe. Bisher klangen alle fast gleich.
+- **Alle Befehle gehen mit `$`:** `$joinraid`, `$pawn`, `$joinqueue`, `$leave`, `$lösegeld`. Mit `!` gehen sie weiter. Einladungen und Hinweise nennen nur noch `$`.
+- **Wilderer ziehen gemeinsam ab:** Wer Beute hat, legt sie am Kartenrand ab, wartet und gibt den anderen Feuerschutz. Zu dritt hat einer eine schwere MP für nahe Gegner.
+### Geändert (Kriegsschrei, Nutzer 30.12.2026, #68)
+- Der Schrei klingt höher, schneller und comichafter. Männer haben eine tiefe Stimme, Frauen, Kinder und Kaninchen eine eigene hohe.
+- Leiser: Der Regler steht ab Werk auf 25 % und geht bis 100 %. Wartezeit je Zuschauer 10 statt 5 min.
+### Geprüft (RICS 1.59)
+- Das Update vom 29.12.2026 ändert keine Stelle, an der die Mod hängt; alle Patches werden gesetzt.
 ### Neu (Einladung im Chat bei Streamer-Raid und Killerkaninchen, Nutzer 27.12.2026)
 - Kommt ein Twitch-Raid an, schreibt der Bot in den Chat, wie man mitmacht: „Gleich wird geraidet! Wer mitraiden will, schreibt !joinraid in den Chat und nimmt teil, wenn noch Platz ist.“ Dazu die Zeit bis zum Angriff. Bisher stand die Einladung nur im Spiel. Bei einem friedlichen Folgeraid lädt er zum Besuch ein. Abschaltbar.
 - **Killerkaninchen:** Auch hier lädt der Bot beim Kauf im Chat ein, mit Käufer, Frist und `!joinraid`. Abschaltbar.
@@ -10,7 +20,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ### Neu (Kriegsschrei, Nutzer 17.12.2026, #68)
 - **`$Grrr`** (auch mit mehr „r“, oder `$Kriegsschrei`) lässt die eigene Figur hörbar schreien, mit Sprechblase. Ist gerade ein Angreifer mit dem Namen des Käufers da (Killerkaninchen, Dulli-Trupp, Twitch-Raid), schreit der.
 - Die Stimme passt zur Figur: Frauen, Kinder und Dünne höher, Alte und Dicke tiefer, Weicheier leiser, Blutrünstige lauter, Kaninchen sehr hoch.
-- 50 Pfennig, je Zuschauer höchstens alle 5 min, kein Karma, keine Wirkung im Spiel. Preis, Wartezeit und Lautstärke sind einstellbar, mit Testknopf für die ausgewählte Figur.
+- 50 Pfennig, je Zuschauer mit Wartezeit, kein Karma, keine Wirkung im Spiel. Preis, Wartezeit und Lautstärke sind einstellbar, mit Testknopf für die ausgewählte Figur.
 - Grundschrei: „Battlecry.wav“ von spookymodem (freesound.org, CC0).
 ### Neu und geändert (Dulli-Trupp nach dem Stream vom 23.12.2026, Nutzer 24.12.2026)
 - **Einladung im Chat:** Der Bot nennt beim Kauf den Trupp und den Anführer und lädt zum Mitmachen ein (`!joinraid`, jetzt 60 statt 45 s), erinnert 20 s vor Schluss und nennt danach, wer mit Beute entkam. Bisher stand die Einladung nur kurz im Spiel. Abschaltbar.

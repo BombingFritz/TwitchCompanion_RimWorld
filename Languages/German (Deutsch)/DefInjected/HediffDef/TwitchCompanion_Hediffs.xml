@@ -3,4 +3,6 @@
   <TC_Overweight.label>stark übergewichtig</TC_Overweight.label>
   <TC_Overweight.labelNoun>starkes Übergewicht</TC_Overweight.labelNoun>
   <TC_Overweight.description>Schleppt viel zusätzliches Gewicht mit sich herum. Laufen ist langsam und anstrengend.</TC_Overweight.description>
+  <TC_WarCry.label>Kriegsschrei</TC_WarCry.label>
+  <TC_WarCry.description>Noch aufgeputscht vom eigenen Kriegsschrei: trifft im Nahkampf besser, läuft schneller und spürt weniger Schmerz.</TC_WarCry.description>
 </LanguageData>

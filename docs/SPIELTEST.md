@@ -43,11 +43,16 @@ Regeln dafür:
 4. **Grenze 300** zwischen Schrotflinte und Sturmgewehr: passt sie zu deiner Kolonie? Die Einstellungen zeigen die aktuelle Bedrohung.
 5. **Geschenk ohne Chemfuel:** Kommt der Witz im Stream an, oder wirkt der kurze Auftritt am Kartenrand zu blass?
 
+### Offene Tests für den Nutzer, Wilderer mit Feuerschutz
+1. **In deiner Kolonie verfolgen:** Ist der gemeinsame Abzug spannend oder zu schwer zu stoppen? Die Fertigen warten höchstens vier Spielstunden.
+2. **Schwere MP beim Dritten:** Lohnt sich ein Nahkampfangriff noch?
+
 ### Offene Tests für den Nutzer, Kriegsschrei (#68)
 1. **Stimmen durchhören** (Entwicklermodus, Figur auswählen, Mod-Einstellungen, Testknopf): Klingen Mann, Frau, Kind, Alte und Dicke verschieden genug, und ist es lustig?
 2. **Lautstärke im Stream:** neben Musik und deiner Stimme gut hörbar, ohne zu erschrecken? Regler in den Einstellungen.
-3. **Preis und Wartezeit** (50 Pfennig, 5 min je Zuschauer): zu oft oder zu selten?
-4. **Reicht ein Grundschrei**, oder wird er nach dem zehnten Mal langweilig? Weitere Dateien lassen sich einfach dazulegen.
+3. **Preis und Wartezeit** (50 Pfennig, 10 min je Zuschauer): zu oft oder zu selten?
+4. **Sind die fünf Schreiarten** verschieden und lustig genug? Einzelne lassen sich löschen, weitere einfach dazulegen.
+5. **Passt die Wirkung** (30 s, Nahkampf, Tempo, Schmerz), auch wenn ein Angreifer schreit?
 
 ## Einrichten (einmalig)
 - **Eigener Datenordner**, nie der echte: einen Ordner anlegen und die echte `Config` hineinkopieren. Das Spiel legt den Rest selbst an. Der Ordner gehört nicht in einen Temp-Ordner; dort löscht ihn Windows irgendwann.
@@ -129,6 +134,7 @@ Diese kosten am meisten Zeit, weil sie wie Fehler der Mod aussehen.
 | Testkäufer ist pleite | Käufe scheitern still, es sieht aus, als käme die Variante nie (19.12.2026: drei Karten umsonst) | Startgeld geben und jeden Kauf im Log prüfen („Dulli-Trupp gekauft“); das Skript macht beides |
 | Zuschauer hat nie geschrieben | `!givecoins` landet auf einem Eintrag ohne Twitch-ID | erst eine Nachricht schicken |
 | Kauf scheitert an Grenzen für Zuschauer | sieht aus, als käme kein Trupp | `Send-Chat … -Mod` |
+| Mehr als fünf Befehle je Minute von einem Testzuschauer | Der Spamschutz verwirft den Befehl, er sieht kaputt aus (`$leave`, 01.01.2027) | Befehle auf mehrere Zuschauer verteilen |
 | PowerShell gibt bei nur einem Treffer kein Array zurück | `[-1]` liefert dann einen Buchstaben statt der Zeile | Ergebnisse immer in `@(…)` setzen |
 | Log am falschen Ort gesucht | leere Suche | Das Log liegt auch mit `-savedatafolder` im echten Log-Ordner; jeder Start überschreibt es |
 | Trupp kommt nicht | Auslosung oder kein erreichbares Erz | neue Karte; am 19.12.2026 kamen Raubzwerge einmal in 18 Käufen nicht |
@@ -141,7 +147,7 @@ Diese kosten am meisten Zeit, weil sie wie Fehler der Mod aussehen.
 
 ## Nicht abgedeckt
 - Laden eines Spielstands mit laufendem Wilderer- oder Raubzwerg-Trupp; nach dem Laden kennt die Mod ihn nicht mehr, er sollte dann einfach abziehen.
-- Früherer Abzug bei erschöpftem Vorkommen; Wilderer: Aufhören beim Rückzug, Schusswechsel auf Entfernung, Abzug nach Verlusten.
+- Früherer Abzug bei erschöpftem Vorkommen; Wilderer: Aufhören beim Rückzug, Schusswechsel auf Entfernung. Ablegen, Feuerschutz und Abzug nach Verlusten sind nur mit gestellten Szenen geprüft (01.01.2027).
 - Amerikaner: Laden mit laufendem Trupp, Abzug nach 16 Spielstunden, Geschütztürme, hinter ihnen zugemauertes Loch.
 - Tierschutz: zurückgelassenes Tier am Boden, wenn die Aktivisten entkommen sind.
 - Automatische Tests der übrigen Varianten, von Entführung und Lösegeld.

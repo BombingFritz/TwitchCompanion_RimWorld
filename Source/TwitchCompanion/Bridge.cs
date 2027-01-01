@@ -376,6 +376,8 @@ namespace TwitchCompanion.RimWorld
                 return;
             }
 
+            line.Text = CommandFilter.Canonical(line.Text); // $joinraid, $pawn usw. (Nutzer, 31.12.2026)
+
             // Ausmisten (Nutzer, 20.11.2026): Zuschauer nur erlaubte Befehle, still verworfen; Moderatoren und Streamer alles.
             bool privileged = line.IsBroadcaster || line.IsModerator;
 

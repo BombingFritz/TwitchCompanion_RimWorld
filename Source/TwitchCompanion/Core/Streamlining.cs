@@ -22,6 +22,21 @@ namespace TwitchCompanion.RimWorld.Core
             new HashSet<string>((list ?? string.Empty).Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(s => s.Trim().TrimStart('!', '$').ToLowerInvariant()), StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>Befehle, die auch mit <c>$</c> gehen (Nutzer, 31.12.2026: Zuschauer kamen mit zwei Zeichen durcheinander).</summary>
+        private static readonly HashSet<string> DollarCommands = new HashSet<string>(
+            new[] { "pawn", "joinqueue", "leave", "joinraid" }.Concat(Kidnapping.Commands), StringComparer.OrdinalIgnoreCase);
+
+        /// <summary><c>$joinraid</c> wird zu <c>!joinraid</c>; sonst wollte RICS eine Ware dieses Namens verkaufen. Alles andere bleibt, wie es ist.</summary>
+        public static string Canonical(string text, string prefix = "!", string buyPrefix = "$")
+        {
+            if (string.IsNullOrWhiteSpace(text) || string.IsNullOrEmpty(buyPrefix)) return text;
+            string trimmed = text.TrimStart();
+            if (!trimmed.StartsWith(buyPrefix, StringComparison.Ordinal)) return text;
+            string[] parts = trimmed.Substring(buyPrefix.Length).TrimStart().Split(new[] { ' ', '\t' }, 2);
+            string word = parts[0].TrimEnd('!', '.', ',', '?');
+            return DollarCommands.Contains(word) ? prefix + word.ToLowerInvariant() + (parts.Length > 1 ? " " + parts[1] : string.Empty) : text;
+        }
+
         /// <summary>Befehlswort ohne Präfix, klein; Käufe mit <c>$</c> zählen als <c>buy</c>; sonst <c>null</c>.</summary>
         public static string CommandWord(string text, string prefix = "!", string buyPrefix = "$")
         {

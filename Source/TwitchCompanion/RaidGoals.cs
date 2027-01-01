@@ -52,6 +52,10 @@ namespace TwitchCompanion.RimWorld
             public int StartTick, NextTick;
             public readonly Dictionary<Pawn, Pawn> Prey = new Dictionary<Pawn, Pawn>();
             public readonly Dictionary<Pawn, int> Tries = new Dictionary<Pawn, int>();
+            /// <summary>Wilderer: Sammelpunkt kurz vor dem Kartenrand, seit wann dort jemand wartet (0 = noch niemand), ob sie schon aufbrechen.</summary>
+            public IntVec3 Rally = IntVec3.Invalid;
+            public int WaitTick;
+            public bool Leaving;
             /// <summary>Raubzwerge: das gemeinsame Vorkommen und ab wann sie einpacken (0 = noch nicht).</summary>
             public OreVein Vein;
             public int PackTick;
@@ -244,7 +248,7 @@ namespace TwitchCompanion.RimWorld
             LeaveLord(pawn);
             // Mit „sich wehren“ bricht der Grundauftrag beim ersten Treffer den laufenden Auftrag ab, und was jemand auf dem Arm trägt, fällt zu
             // Boden (Stream vom 23.12.2026, Spieltest vom 26.12.2026). Träger laufen deshalb weiter; wer einsteckt, darf sich wehren.
-            bool onArm = job.def == JobDefOf.Steal || job.def == JobDefOf.Kidnap;
+            bool onArm = job.def == JobDefOf.Steal || job.def == JobDefOf.Kidnap || job.def == JobDefOf.HaulToCell;
             LordMaker.MakeNewLord(g.Faction, new LordJob_ExitMapBest(LocomotionUrgency.Jog, true, !onArm), g.Map, new List<Pawn> { pawn });
             pawn.jobs.StartJob(job, JobCondition.InterruptForced);
         }
@@ -529,7 +533,7 @@ namespace TwitchCompanion.RimWorld
             Ransom r = Ransoms.FirstOrDefault();
             if (r == null) return "Gerade wird kein Lösegeld gesammelt.";
             int? offered = Kidnapping.ParseAmount(line.Text);
-            if (offered == null) return "Lösegeld für " + r.OriginalNick + ": noch " + r.Collection.Missing + " Pfennig. Beitrag mit !lösegeld <Betrag>.";
+            if (offered == null) return "Lösegeld für " + r.OriginalNick + ": noch " + r.Collection.Missing + " Pfennig. Beitrag mit $lösegeld <Betrag>.";
             int take = r.Collection.Needed(offered.Value);
             if (take <= 0) return "Das Lösegeld ist schon zusammen.";
             if (!RicsEconomy.TakeCoins(line, take)) return "Zu wenig Pfennig für " + take + ".";

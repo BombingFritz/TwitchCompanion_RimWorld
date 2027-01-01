@@ -14,7 +14,7 @@ namespace TwitchCompanion.RimWorld.Tests
         public void EinladungNenntTruppAnfuehrerFristUndBelohnung()
         {
             string s = DulliChat.Invite(DulliVariant.Weihnachtsmarkt, "Anna", 60, 600, 900);
-            foreach (string part in new[] { "Weihnachtsmarktbesuchern", "Anna", "60 Sekunden", "!joinraid", "wenn noch Platz ist", "600", "900" }) Assert.Contains(part, s);
+            foreach (string part in new[] { "Weihnachtsmarktbesuchern", "Anna", "60 Sekunden", "$joinraid", "wenn noch Platz ist", "600", "900" }) Assert.Contains(part, s);
             Assert.DoesNotContain("kassiert", DulliChat.Invite(DulliVariant.Genies, "Anna", 60, 0, 0)); // Belohnung abgeschaltet
         }
 

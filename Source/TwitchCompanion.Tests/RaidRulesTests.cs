@@ -81,7 +81,7 @@ namespace TwitchCompanion.RimWorld.Tests
         [Fact]
         public void EinladungNenntBefehlPlatzUndZeit()
         {
-            Assert.Equal("⚔️ Gleich wird geraidet! Wer mitraiden will, schreibt !joinraid in den Chat und nimmt teil, wenn noch Platz ist. Zeit: 4 Minuten.",
+            Assert.Equal("⚔️ Gleich wird geraidet! Wer mitraiden will, schreibt $joinraid in den Chat und nimmt teil, wenn noch Platz ist. Zeit: 4 Minuten.",
                 RaidRules.Invite(RaidMode.Hostile, 240));
             Assert.Contains("geraidet", RaidRules.Invite(RaidMode.Half, 240));
             Assert.Contains("geraidet", RaidRules.Invite(RaidMode.Vote, 240));
@@ -91,7 +91,7 @@ namespace TwitchCompanion.RimWorld.Tests
             string visit = RaidRules.Invite(RaidMode.Peaceful, 240);
             Assert.Contains("friedlicher Besuch", visit);
             Assert.DoesNotContain("raidet", visit);
-            Assert.Contains("!joinraid", visit);
+            Assert.Contains("$joinraid", visit);
         }
 
         [Fact]

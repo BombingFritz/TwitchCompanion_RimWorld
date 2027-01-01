@@ -67,7 +67,7 @@ namespace TwitchCompanion.RimWorld
                 _evil = new Dictionary<string, string>();
                 string since = LastAttackUtc.HasValue ? ", " + (int)(DateTime.UtcNow - LastAttackUtc.Value).TotalMinutes + " min nach dem letzten Angriff" : string.Empty;
                 string minimum = RaidMinimum.WindowHint(RicsMinRaiders);
-                Note("Raid von " + who + " mit " + raid.Viewers + " Zuschauern: Beitrittsfenster offen (!joinraid), kommt " + RaidRules.Label(mode) + since + "."
+                Note("Raid von " + who + " mit " + raid.Viewers + " Zuschauern: Beitrittsfenster offen ($joinraid), kommt " + RaidRules.Label(mode) + since + "."
                     + (minimum != null ? " " + minimum : string.Empty));
                 if (mode != RaidMode.Hostile || minimum != null)
                     Messages.Message("Twitch-Raid von " + who + ": kommt " + RaidRules.Label(mode) + since + "." + (minimum != null ? " " + minimum : string.Empty),
