@@ -6,8 +6,8 @@ Einstieg für eine neue Sitzung. Stand: 20.12.2026, Version 0.2.0; ergänzt am 2
 1. `AGENTS.md` (Regeln), dann `docs/specs/mod.md`, `docs/ARCHITEKTUR.md`, `docs/OFFEN.md`, `docs/BUGS.md`.
 2. `docs/SPIELTEST.md`, bevor etwas im Spiel geprüft wird: Anleitung, automatischer Test, häufige Fehler.
 
-## Laufende Arbeit: Branch `stream-rueckmeldung-30-12` (Stand 31.12.2026)
-Enthält den überarbeiteten Kriegsschrei vom 30.12. (Stand `70267dd`, installiert und im Stream vom 30.12.2026 gelaufen) und die Rückmeldungen danach: Wirkung und fünf Schreiarten, Feuerschutz und schwere MP der Wilderer, alle Befehle auch mit `$`. Die Rückmeldungen sind gebaut und mit Unit-Tests geprüft, **im Spiel noch nicht geprüft, nicht installiert**. Spieltests nur auf Zuruf des Nutzers. Nach der Installation die Preisliste (`RimWorld-Preisliste`) anpassen: Befehle mit `$`, Wirkung des Schreis.
+## Laufende Arbeit: Branch `stream-rueckmeldung-30-12` (Stand 01.01.2027)
+Enthält den überarbeiteten Kriegsschrei vom 30.12. (Stand `70267dd`, installiert und im Stream vom 30.12.2026 gelaufen) und die Rückmeldungen danach: Wirkung und fünf Schreiarten, Feuerschutz und schwere MP der Wilderer, alle Befehle auch mit `$`. Die Rückmeldungen sind am 01.01.2027 im Testspiel geprüft (Ergebnis in `ARCHITEKTUR.md`) und auf dem Streaming-PC installiert (`387c166`); im Stream noch nicht gelaufen. Spieltests nur auf Zuruf des Nutzers. Als Nächstes die Preisliste (`RimWorld-Preisliste`) anpassen: Befehle mit `$`, Wirkung des Schreis.
 
 Einladung im Chat bei Raid und Kaninchen (PR #87) ist gemergt und installiert.
 Kriegsschrei (#68, PR #86) und #81 (PR #85) sind gemergt und auf dem Streaming-PC installiert; Beobachtung im Stream steht aus.
