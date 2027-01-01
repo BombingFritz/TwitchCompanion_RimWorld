@@ -50,9 +50,16 @@ namespace TwitchCompanion.RimWorld
             public int Taken;
             // Wilderer, Raubzwerge und Amerikaner (MapTroops.cs)
             public int StartTick, NextTick;
-            public readonly Dictionary<Pawn, Pawn> Prey = new Dictionary<Pawn, Pawn>();
             public readonly Dictionary<Pawn, int> Tries = new Dictionary<Pawn, int>();
-            /// <summary>Wilderer: Sammelpunkt kurz vor dem Kartenrand, seit wann dort jemand wartet (0 = noch niemand), ob sie schon aufbrechen.</summary>
+            /// <summary>Wilderer: das Tier, das gerade alle jagen, seit wann, wie oft angesetzt; was sie aufgegeben haben; wie viele Jagden es schon gab.</summary>
+            public Pawn Target;
+            public int TargetTick, TargetTries, Hunts;
+            public readonly HashSet<Pawn> Skipped = new HashSet<Pawn>();
+            /// <summary>Wilderer: erlegte Tiere, die noch ihnen gehören; wer sie einsammelt; wer beim Abzug welches nimmt.</summary>
+            public readonly List<Corpse> Bag = new List<Corpse>();
+            public Pawn Carrier;
+            public Dictionary<Pawn, Corpse> Load = new Dictionary<Pawn, Corpse>();
+            /// <summary>Wilderer: Sammelpunkt kurz vor dem Kartenrand, seit wann sie dort auf den Aufbruch warten (0 = sie jagen noch), ob sie schon aufbrechen.</summary>
             public IntVec3 Rally = IntVec3.Invalid;
             public int WaitTick;
             public bool Leaving;
@@ -571,19 +578,63 @@ namespace TwitchCompanion.RimWorld
         }
 
         /// <summary>Lösegeld bezahlt: Opfer kommt am Kartenrand zurück, mit altem Namen und vielleicht einer Folge.</summary>
-        private static void Release(Ransom r)
+        private static bool Release(Ransom r, bool byHand = false)
         {
             Ransoms.Remove(r);
             string effect = ReturnPawn(r.Victim, r.Faction, r.OriginalNick, r.Source);
-            if (effect == null) { Refund(r); return; }
+            if (effect == null) { Refund(r); return false; }
             Find.LetterStack.ReceiveLetter(r.OriginalNick + " ist zurück!",
-                "Der Chat hat " + r.Collection.Amount + " Pfennig Lösegeld zusammengelegt (" + r.Collection.Contributors + " Spender). " + r.OriginalNick + " ist wieder da." + effect,
+                Kidnapping.ReleasedLetter(r.OriginalNick, r.Collection.Amount, r.Collection.Paid, r.Collection.Contributors) + effect,
                 LetterDefOf.PositiveEvent, new LookTargets(r.Victim));
-            Note("Lösegeld bezahlt, Kolonist zurück.");
+            Note("Lösegeld " + (byHand ? "von Hand abgeschlossen" : "bezahlt") + ", Kolonist zurück.");
+            return true;
+        }
+
+        // ── Von Hand, falls der Chat-Befehl klemmt (Nutzer, 01.01.2027) ──
+
+        /// <summary>Entführte Kolonisten mit Stand der Sammlung, für die Einstellungen.</summary>
+        public static List<(Pawn pawn, string name, string status, bool collecting)> KidnappedColonists()
+        {
+            var result = new List<(Pawn, string, string, bool)>();
+            if (Find.FactionManager == null) return result;
+            foreach (Pawn p in Find.FactionManager.AllFactionsListForReading.Where(f => f.kidnapped != null).SelectMany(f => f.kidnapped.KidnappedPawnsListForReading))
+            {
+                if (p == null || p.Dead) continue;
+                Ransom r = Ransoms.FirstOrDefault(x => x.Victim == p);
+                string name = r?.OriginalNick ?? Kidnapping.WithoutPrefix((p.Name as NameTriple)?.Nick ?? p.Name?.ToStringShort);
+                result.Add((p, name, r == null ? "keine Sammlung" : Kidnapping.CollectionStatus(r.Collection, DateTime.UtcNow), r != null));
+            }
+            return result;
+        }
+
+        /// <summary>Kolonist sofort zurück. Beiträge einer laufenden Sammlung sind damit ausgegeben; ohne Sammlung gibt es keine Folge.</summary>
+        public static bool ReleaseByHand(Pawn pawn)
+        {
+            ForgetOldGame();
+            Ransom r = Ransoms.FirstOrDefault(x => x.Victim == pawn);
+            if (r != null) return Release(r, byHand: true);
+            Faction holder = Find.FactionManager.AllFactionsListForReading.FirstOrDefault(f => f.kidnapped != null && f.kidnapped.KidnappedPawnsListForReading.Contains(pawn));
+            if (holder == null) return false;
+            string nick = Kidnapping.WithoutPrefix((pawn.Name as NameTriple)?.Nick ?? pawn.Name?.ToStringShort);
+            if (ReturnPawn(pawn, holder, nick, KidnapSource.Other, withEffect: false) == null) return false;
+            Component?.LateReturns.RemoveAll(x => x.pawn == pawn);
+            Find.LetterStack.ReceiveLetter(nick + " ist zurück!", nick + " ist wieder da, ganz ohne Lösegeld.", LetterDefOf.PositiveEvent, new LookTargets(pawn));
+            Note("Entführter Kolonist von Hand zurückgeholt.");
+            return true;
+        }
+
+        /// <summary>Sammlung abbrechen: Alle bekommen ihre Pfennig zurück, der Kolonist bleibt bei den Entführern.</summary>
+        public static void CancelRansom(Pawn pawn)
+        {
+            Ransom r = Ransoms.FirstOrDefault(x => x.Victim == pawn);
+            if (r == null) return;
+            Ransoms.Remove(r);
+            Refund(r);
+            Note("Lösegeld-Sammlung von Hand beendet, " + r.Collection.Contributors + " Beiträge zurückgezahlt.");
         }
 
         /// <summary>Opfer am Kartenrand zurückbringen, Namen wiederherstellen; liefert den Text der Folge oder <c>null</c>, wenn es nicht geht.</summary>
-        private static string ReturnPawn(Pawn pawn, Faction faction, string nick, KidnapSource source)
+        private static string ReturnPawn(Pawn pawn, Faction faction, string nick, KidnapSource source, bool withEffect = true)
         {
             Map map = Find.Maps?.Where(m => m.IsPlayerHome).OrderByDescending(m => m.mapPawns.FreeColonistsSpawnedCount).FirstOrDefault();
             if (pawn == null || pawn.Dead || map == null) return null;
@@ -595,7 +646,7 @@ namespace TwitchCompanion.RimWorld
             if (!CellFinder.TryFindRandomEdgeCellWith(c => c.Standable(map) && map.reachability.CanReachColony(c), map, CellFinder.EdgeRoadChance_Friendly, out IntVec3 cell))
                 cell = CellFinder.RandomEdgeCell(map);
             GenSpawn.Spawn(pawn, cell, map);
-            return AfterEffect(pawn, source);
+            return withEffect ? AfterEffect(pawn, source) : string.Empty;
         }
 
         // ── Späte Rückgabe ──────────────────────────────────────────────

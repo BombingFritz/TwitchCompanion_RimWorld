@@ -43,8 +43,8 @@ Regeln dafür:
 4. **Grenze 300** zwischen Schrotflinte und Sturmgewehr: passt sie zu deiner Kolonie? Die Einstellungen zeigen die aktuelle Bedrohung.
 5. **Geschenk ohne Chemfuel:** Kommt der Witz im Stream an, oder wirkt der kurze Auftritt am Kartenrand zu blass?
 
-### Offene Tests für den Nutzer, Wilderer mit Feuerschutz
-1. **In deiner Kolonie verfolgen:** Ist der gemeinsame Abzug spannend oder zu schwer zu stoppen? Die Fertigen warten höchstens vier Spielstunden.
+### Offene Tests für den Nutzer, Wilderer jagen gemeinsam
+1. **In deiner Kolonie verfolgen** (Testknopf, vorher speichern): Ist die gemeinsame Jagd spannend oder zu schwer zu stoppen? Die Beute liegt bis zum Abzug unbewacht am Kartenrand; holt ihr sie ins Lager, ist sie für die Wilderer verloren.
 2. **Schwere MP beim Dritten:** Lohnt sich ein Nahkampfangriff noch?
 
 ### Offene Tests für den Nutzer, Kriegsschrei (#68)
@@ -147,7 +147,11 @@ Diese kosten am meisten Zeit, weil sie wie Fehler der Mod aussehen.
 
 ## Nicht abgedeckt
 - Laden eines Spielstands mit laufendem Wilderer- oder Raubzwerg-Trupp; nach dem Laden kennt die Mod ihn nicht mehr, er sollte dann einfach abziehen.
-- Früherer Abzug bei erschöpftem Vorkommen; Wilderer: Aufhören beim Rückzug, Schusswechsel auf Entfernung. Ablegen, Feuerschutz und Abzug nach Verlusten sind nur mit gestellten Szenen geprüft (01.01.2027).
+- Früherer Abzug bei erschöpftem Vorkommen; Wilderer: Aufhören beim Rückzug, Schusswechsel auf Entfernung. Ablegen, Feuerschutz und Abzug nach Verlusten sind nur mit gestellten Szenen geprüft (01.01.2027), und zwar in der Fassung, in der jeder allein jagte.
+- Wilderer, gemeinsame Jagd (seit 01.01.2027): in gestellten Szenen geprüft sind Mitschießen, höchstens ein Träger gleichzeitig, Träger fällt, Beute geklaut, Abzug mit Beute. Nach der letzten Korrektur (nach jedem Jagdauftrag warten) liefen am 01.01.2027 zwölf Szenen: keiner ging vorzeitig allein. Einmal ging einer leer aus, weil ein anderes Wesen die Beute gerade in Gebrauch hatte (vermutlich ein fressendes Tier). **Offen:** tollwütiges Tier.
+- Wilderer, die ohne Beute verschwinden, und im Log „Trupp Poach: … NullReferenceException“: Endet ein Jagdauftrag am Kartenrand (Tier tot, Schießen abgebrochen), ging der Schütze sofort allein weg. Seit dem 01.01.2027 wartet er danach (zwölf Szenen ohne Rückfall). Ein Trupp mit einer solchen Zeile ist immer ein Fehler.
+- Eigene Ereignisse (seit 01.01.2027): am 01.01.2027 in gestellten Szenen geprüft sind Razzia (mit und ohne Drogen, Türen, angegriffen, Wagen zerstört, mitten im Einsatz geladen, Blaulicht), Komet (Einschlag, Feuer, Erz) und Rudel (zwei Tiere, Abzug nach Stunden; bis zum Kartenrand brauchen sie im Schritt noch einige Stunden). **Offen:** große Rudel und der Start über eine echte Abstimmung.
+- Entführte von Hand zurückholen und Sammlung beenden: am 01.01.2027 mit und ohne laufende Sammlung geprüft, die Funktionen wurden direkt aufgerufen. **Offen:** das Anklicken der Knöpfe und die Rückzahlung schon gezahlter Beiträge.
 - Amerikaner: Laden mit laufendem Trupp, Abzug nach 16 Spielstunden, Geschütztürme, hinter ihnen zugemauertes Loch.
 - Tierschutz: zurückgelassenes Tier am Boden, wenn die Aktivisten entkommen sind.
 - Automatische Tests der übrigen Varianten, von Entführung und Lösegeld.

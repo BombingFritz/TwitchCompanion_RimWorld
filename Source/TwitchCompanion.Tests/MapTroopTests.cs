@@ -47,6 +47,47 @@ namespace TwitchCompanion.RimWorld.Tests
             Assert.Equal(new[] { 1, 2 }, Enumerable.Range(0, 200).Select(_ => OreVeins.Fields(rng)).Distinct().OrderBy(n => n));
         }
 
+        // ── Gemeinsame Jagd ──
+
+        [Theory]
+        [InlineData(0, 3, 0, true)]
+        [InlineData(2, 3, 2, true)]
+        [InlineData(3, 3, 3, false)]  // für jeden eins
+        [InlineData(2, 2, 2, false)]
+        [InlineData(1, 3, PoacherHunt.MaxHunts, false)] // zu viele entkommen
+        public void WildererJagenBisJederEinTierHat(int bagged, int standing, int hunts, bool expected) =>
+            Assert.Equal(expected, PoacherHunt.KeepHunting(bagged, standing, hunts));
+
+        [Fact]
+        public void EinerSammeltUndBleibtDabei()
+        {
+            var distance = new Dictionary<string, float> { ["a"] = 30f, ["b"] = 5f, ["c"] = 9f };
+            Assert.Equal("b", PoacherHunt.Carrier(distance.Keys.ToList(), null, p => distance[p]));
+            Assert.Equal("a", PoacherHunt.Carrier(distance.Keys.ToList(), "a", p => distance[p])); // weiter derselbe, obwohl er weiter weg ist
+            Assert.Equal("b", PoacherHunt.Carrier(distance.Keys.ToList(), "tot", p => distance[p]));
+            Assert.Null(PoacherHunt.Carrier(new List<string>(), "a", p => 0f));
+        }
+
+        [Fact]
+        public void BeimAbzugBekommtJederHoechstensEinTier()
+        {
+            Dictionary<int, int> viel = PoacherHunt.Share(new[] { 0, 10, 20 }, new[] { 1, 19 }, (p, l) => Math.Abs(p - l));
+            Assert.Equal(new Dictionary<int, int> { [0] = 1, [20] = 19 }, viel);
+            Dictionary<int, int> wenig = PoacherHunt.Share(new[] { 0 }, new[] { 5, 3 }, (p, l) => Math.Abs(p - l));
+            Assert.Equal(new Dictionary<int, int> { [0] = 3 }, wenig);
+            Assert.Empty(PoacherHunt.Share(new[] { 1 }, new int[0], (p, l) => 0f));
+        }
+
+        [Theory]
+        [InlineData(10f, 0f, true)]    // genau dazwischen
+        [InlineData(10f, 1f, true)]
+        [InlineData(10f, 3f, false)]   // daneben
+        [InlineData(2f, 0f, false)]    // direkt beim Schützen
+        [InlineData(-8f, 0f, false)]   // hinter ihm
+        [InlineData(25f, 0f, false)]   // hinter dem Ziel
+        public void NiemandSchiesstDurchEinenKameraden(float x, float z, bool expected) =>
+            Assert.Equal(expected, PoacherHunt.InLane(0f, 0f, 20f, 0f, x, z));
+
         // ── Verhalten gegenüber Kolonisten ──
 
         [Fact]

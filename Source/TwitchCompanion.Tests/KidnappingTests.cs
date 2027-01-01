@@ -78,6 +78,18 @@ namespace TwitchCompanion.RimWorld.Tests
         }
 
         [Fact]
+        public void StreamerKannVorzeitigAbschliessen()
+        {
+            Assert.Contains("600 Pfennig Lösegeld zusammengelegt (3 Spender). Bob ist wieder da.", Kidnapping.ReleasedLetter("Bob", 600, 600, 3));
+            Assert.Contains("200 von 600 Pfennig", Kidnapping.ReleasedLetter("Bob", 600, 200, 2));
+            Assert.StartsWith("Die Entführer haben das Lösegeld erlassen.", Kidnapping.ReleasedLetter("Bob", 600, 0, 0));
+            var c = new RansomCollection(600, T0, Kidnapping.RansomWindow);
+            c.Add("1", "a", 150);
+            Assert.Equal("150 von 600 Pfennig, noch 8 min", Kidnapping.CollectionStatus(c, T0.AddMinutes(2.5)));
+            Assert.Equal("150 von 600 Pfennig, noch 0 min", Kidnapping.CollectionStatus(c, T0.AddHours(1)));
+        }
+
+        [Fact]
         public void FristUndRueckzahlung()
         {
             var c = new RansomCollection(600, T0, Kidnapping.RansomWindow);

@@ -24,6 +24,7 @@ Diese Seite beschreibt, unter welcher Lizenz die Mod steht, worauf sie aufbaut u
 | RimWorld-Referenzen | NuGet `Krafs.Rimworld.Ref` | nur zum Bauen, nicht mitgeliefert |
 | .NET-Framework-Referenzen | NuGet `Microsoft.NETFramework.ReferenceAssemblies` | MIT; nur zum Bauen |
 | Testwerkzeuge | NuGet `xunit`, `xunit.runner.visualstudio`, `Microsoft.NET.Test.Sdk` | Apache-2.0 bzw. MIT; nur für Tests, nicht mitgeliefert |
+| Bilder in `Textures/TwitchCompanion` (Einsatzwagen, Komet, Lichtschein) | im Auftrag des Nutzers mit Claude Code per Skript gezeichnet (01.01.2027), ohne fremde Vorlage | AGPL-3.0 (dieses Repository) |
 | Alle Schreie in `Sounds/TwitchCompanion/Kriegsschrei/Tief` und `/Hoch` (#68) | [„Battlecry.wav“](https://freesound.org/people/spookymodem/sounds/249807/) von spookymodem, freesound.org, ausgewählt vom Nutzer | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), auf der Seite geprüft am 26.12.2026; mitgeliefert, bearbeitet: Stille abgeschnitten, Mono, lauter; daraus je fünf tiefe und hohe Fassungen mit veränderter Tonhöhe, Länge und Klangfarbe (30. und 31.12.2026). Nennung freiwillig |
 
 Fremder Code: keiner bisher. Die deutsche Sprachdatei übersetzt Texte aus RICS (AGPL-3.0) und steht wie die Mod unter AGPL-3.0.

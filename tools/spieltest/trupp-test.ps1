@@ -48,7 +48,7 @@ try {
         if (Test-Path $sicherung) { throw "Dort liegt noch die Mod eines abgebrochenen Tests: $sicherung. Erst zurücklegen." }
         Move-Item $mod $sicherung
         [void](New-Item -ItemType Directory $mod)
-        foreach ($n in 'About', '1.6', 'Defs', 'Languages', 'Sounds', 'LoadFolders.xml', 'LICENSE') { Copy-Item (Join-Path $script:Lauf.Repo $n) $mod -Recurse }
+        foreach ($n in 'About', '1.6', 'Defs', 'Languages', 'Sounds', 'Textures', 'LoadFolders.xml', 'LICENSE') { Copy-Item (Join-Path $script:Lauf.Repo $n) $mod -Recurse }
     }
     if ($Chemfuel) {
         Copy-Item $laden "$laden.vor-test" -Force
@@ -147,6 +147,8 @@ try {
         else {
             $beute = @(Find-Log 'Wilderer nimmt seine Beute mit')
             Test-Punkt 'Beute gemacht' ($beute.Count -gt 0) "$($beute.Count) von $($erster.Count)"
+            $abzug = @(Find-Log 'Wilderer brechen gemeinsam auf, (\d+) von (\d+) mit Beute')
+            Test-Punkt 'einmal gemeinsam aufgebrochen' ($abzug.Count -eq 1) $(if ($abzug.Count) { ($abzug[-1] -split '\] ')[-1] } else { 'keine Meldung im Log' })
         }
     }
 }

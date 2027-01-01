@@ -13,6 +13,7 @@ Version 0.1 (Feature-Issue #2): Anbindung an den Server-Vertrag „Chat-Brücke�
 | `Source/TwitchCompanion/Bridge.cs` | Hauptthread-Seite: Ereignisse des Servers an RICS, Ausgang, Testmodus, Statuszähler |
 | `Source/TwitchCompanion/TwitchCompanionMod.cs` | Mod-Einstellungen mit Status, Start, `GameComponent` als Hauptthread-Takt |
 | `Source/TwitchCompanion/RaidGoals.cs`, `MapTroops.cs`, `Americans.cs`, `Breach.cs` | Ziele der Angreifer: Entführen, Stehlen, Tiere, Lösegeld; in `Breach.cs` der gemeinsame Durchbruch (#81); in `MapTroops.cs` Wilderer und Raubzwerge (#73), in `Americans.cs` die Amerikaner (#77), reine Logik dazu in `Core/MapTroops.cs` |
+| `Source/TwitchCompanion/OwnEvents.cs`, `Police.cs`, `Core/OwnEvents.cs` | Eigene Ereignisse der Abstimmung: Rudel, Komet, Polizei-Razzia; Defs in `Defs/ThingDefs` und `Defs/FactionDefs`, Bilder in `Textures/` |
 | `Source/TwitchCompanion/WarCry.cs`, `Core/WarCries.cs` | Kriegsschrei (#68): Figur finden, Stimme berechnen, abspielen; Ton in `Defs/SoundDefs` und `Sounds/` |
 | `Source/TwitchCompanion.Tests/` | Unit-Tests für `Core/`, `ServerLink` gegen eine Attrappe (`FakeServer`, `HttpListener` auf localhost) |
 | `tools/attrappe-server.mjs` | Attrappe des Servers für Spieltests (Node, Port 3999, nur lokal) |
