@@ -58,6 +58,15 @@ Zusätzlich hat jede Runde eine ruhige Option: „Nichts passiert“ oder „Wet
 | `Disease_AnimalPlague` | Tierpest |
 | `NoxiousHaze` | Saurer Smog (Biotech) |
 
+### Schlecht, eigene Ereignisse der Mod
+Nutzer, 01.01.2027. Sie stehen nicht in der Ereignisliste des Spiels: Nur die Abstimmung löst sie aus, weder der Spiel-Erzähler noch ein Kauf über RICS. Jedes gewinnt höchstens einmal je Stream. Regeln in `specs/mod.md`, Abschnitt „Eigene Ereignisse“.
+
+| Ereignis (Kennung) | Beschreibung |
+|---|---|
+| `TC_PoliceRaid` „Polizei-Razzia“ | 3 bis 5 Beamte kommen mit dem Einsatzwagen und beschlagnahmen höchstens die Hälfte der Drogen |
+| `TC_FlamingComet` „Flammender Komet“ | schlägt mit Vorwarnung im Freien ein, legt Feuer und lässt etwas Erz zurück |
+| `TC_ManhunterPack` „Mordlustiges Rudel“ | mordlustige Tiere, 40 bis 100 % der aktuellen Bedrohung, ziehen nach 6 bis 10 Spielstunden ab |
+
 ## Draußen (Vorschlag)
 
 Verheerendes und extrem Gutes aus dieser Liste kommt seit dem Karma-System (Spec, Abschnitt „Karma“) über die ausgleichende Gerechtigkeit doch vor: Verheerendes, wenn das Karma der Kolonie sehr gut ist, extrem Gutes, wenn es sehr schlecht ist. Welche, steht in `EventCatalog.Doom` und `EventCatalog.Blessing`.

@@ -213,7 +213,7 @@ namespace TwitchCompanion.RimWorld
             return p;
         }
 
-        private static XenotypeDef Baseliner => ModsConfig.BiotechActive ? DefDatabase<XenotypeDef>.GetNamedSilentFail("Baseliner") : null;
+        internal static XenotypeDef Baseliner => ModsConfig.BiotechActive ? DefDatabase<XenotypeDef>.GetNamedSilentFail("Baseliner") : null;
 
         /// <summary>Wichtel: klein, flink und schwach (Nutzer, 12.12.2026): schmaler Körper, kaum Nahkampf; mit Biotech dazu Gene für schnell, zart, schwach.</summary>
         private static void MakeElf(Pawn p)
@@ -243,7 +243,7 @@ namespace TwitchCompanion.RimWorld
             h.Severity = 1f;
         }
 
-        private static void SetSkill(Pawn p, SkillDef def, int level)
+        internal static void SetSkill(Pawn p, SkillDef def, int level)
         {
             SkillRecord skill = p.skills?.GetSkill(def);
             if (skill != null) skill.Level = level;
@@ -357,7 +357,7 @@ namespace TwitchCompanion.RimWorld
             }
         }
 
-        private static void Wear(Pawn p, string defName, Color? color = null, QualityCategory? quality = null)
+        internal static void Wear(Pawn p, string defName, Color? color = null, QualityCategory? quality = null)
         {
             ThingDef def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
             if (def == null || p.apparel == null || !ApparelUtility.HasPartsToWear(p, def)) return;
@@ -367,7 +367,7 @@ namespace TwitchCompanion.RimWorld
             p.apparel.Wear(apparel, dropReplacedApparel: false);
         }
 
-        private static void Equip(Pawn p, string defName, QualityCategory? quality = null)
+        internal static void Equip(Pawn p, string defName, QualityCategory? quality = null)
         {
             ThingDef def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
             if (def == null || p.equipment == null) return;

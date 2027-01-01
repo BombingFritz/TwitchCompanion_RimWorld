@@ -9,6 +9,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - **Alle Befehle gehen mit `$`:** `$joinraid`, `$pawn`, `$joinqueue`, `$leave`, `$lösegeld`. Mit `!` gehen sie weiter. Einladungen und Hinweise nennen nur noch `$`.
 - **Wilderer ziehen gemeinsam ab:** Wer Beute hat, legt sie am Kartenrand ab, wartet und gibt den anderen Feuerschutz. Zu dritt hat einer eine schwere MP für nahe Gegner.
 ### Neu und geändert (Nutzer 01.01.2027)
+- **Drei eigene Ereignisse für die Erzähler-Abstimmung:** Bei der **Polizei-Razzia** kommen Beamte mit Einsatzwagen und Blaulicht und beschlagnahmen Drogen; sie kämpfen nur, wenn ihr sie angreift. Der **flammende Komet** schlägt mit Vorwarnung im Freien ein, legt Feuer und lässt Erz zurück. Das **mordlustige Rudel** hat zufällige Stärke und zieht nach 6 bis 10 Spielstunden ab.
 - **Wilderer jagen zusammen:** Alle schießen auf dasselbe Tier, einer trägt es an den Kartenrand, die übrigen nehmen sich schon das nächste vor. Hat jeder eines, ziehen sie gemeinsam ab. Vorher jagte jeder allein, was bei wehrhaftem Wild schiefging.
 - **Entführte von Hand zurückholen:** Klemmt `$lösegeld`, steht der Kolonist in den Mod-Einstellungen unter „Twitch-Raids“ mit Knöpfen zum Zurückholen und zum Beenden der Sammlung.
 ### Geändert (Kriegsschrei, Nutzer 30.12.2026, #68)

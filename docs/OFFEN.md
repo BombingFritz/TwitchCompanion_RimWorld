@@ -94,7 +94,7 @@ Einzelne Entscheidungen dazu (Zuschläge, Karma, Startguthaben, Lieferung, Konte
 - Raid-Rollen Verbündete und Händler (Besuch gibt es als friedlichen Folgeraid). Automatischer Beitritt: entfernt (Nutzer, 03.12.2026).
 - Übersichts-PDF (`docs/uebersicht/`): Wilderer, Raubzwerge und Amerikaner fehlen in Quelle und PDF. Auf dem Streaming-PC nicht erzeugbar (Playwright und die Schriften Inter und Noto Color Emoji fehlen).
 - Raubzwerge gehen manchmal nicht ganz gleichzeitig von der Karte (Spieltest vom 20.12.2026: bei zwei von neun Läufen 818 und 1033 Ticks Abstand, sonst höchstens 360). Vermutlich wählt jeder seinen Ausgang selbst; ein gemeinsamer Ausgang würde es beheben.
-- **Ideen für eigene Ereignisse in der Erzähler-Abstimmung** (Nutzer, 01.01.2027, noch nicht beauftragt): Polizei beschlagnahmt Drogen, mit Einsatzfahrzeug oder Pferden und Blaulicht; flammender Komet, der Feuer legt; Rudel mordlustiger Tiere in zufälliger Stärke, das nicht lange bleibt. Umfang und Regeln sind mit dem Nutzer zu klären.
+- **Eigene Ereignisse in der Abstimmung** (Razzia, Komet, Rudel): Spielgefühl und Stärke beurteilt der Nutzer im Stream; die Grenze „höchstens die Hälfte der Drogen“ ist ein Vorschlag von Claude [Bestätigung offen].
 - Ob Twitch nur einen festen Kanalpunkte-Preis je Abstimmung kennt.
 - Status des Steam-Workshop-Eintrags von RICS (laut einer Suchmaschinen-Kopie entfernt); GitHub-Releases als Quelle.
 

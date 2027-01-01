@@ -400,6 +400,10 @@ namespace TwitchCompanion.RimWorld
             if (EventVotes.Pending != null) list.Label("  Wartet: " + EventVotes.Pending.Label + " (Ruhe nach Ereignis des Spiel-Erzählers)");
             list.CheckboxLabeled("  Einblendung im Spiel", ref Settings.eventOverlay, "Fenster oben mit Optionen und Restzeit; im Test mit Knöpfen für Stimmen.");
             if (EventVotes.Current != null) list.Label("  Läuft: " + string.Join(" · ", EventVotes.Current.OptionTitles));
+            if ((Prefs.DevMode || Settings.testMode) && Current.Game != null)
+                foreach (CatalogEntry e in EventCatalog.Default.Where(x => x.IsOwn))
+                    if (list.ButtonText("    Test: " + e.OwnLabel + " jetzt auslösen") && !EventVotes.Fire(new EventCandidate { DefName = e.DefName }))
+                        Messages.Message(e.OwnLabel + " geht gerade nicht.", MessageTypeDefOf.RejectInput, false);
             list.GapLine();
             list.Label("Twitch-Raids");
             list.CheckboxLabeled("Eingehende Raids im Spiel", ref Settings.twitchRaids,

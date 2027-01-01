@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Twitch Companion for RimWorld (AGPL-3.0-or-later): Polizei für die Razzia. Versteckt; entsteht erst mit dem ersten Einsatz (Police.cs). -->
+<Defs>
+  <FactionDef ParentName="AncientsBase">
+    <defName>TC_Police</defName>
+    <label>police</label>
+    <fixedName>Polizei</fixedName>
+    <pawnSingular>officer</pawnSingular>
+    <pawnsPlural>officers</pawnsPlural>
+    <requiredCountAtGameStart>0</requiredCountAtGameStart>
+    <maxConfigurableAtWorldCreation>0</maxConfigurableAtWorldCreation>
+    <rescueesCanJoin>false</rescueesCanJoin>
+    <techLevel>Industrial</techLevel>
+    <messageDefendersAttacking>The police are fighting back.</messageDefendersAttacking>
+  </FactionDef>
+</Defs>

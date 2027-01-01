@@ -11,7 +11,15 @@ namespace TwitchCompanion.RimWorld.Core
         public readonly string DefName;
         public readonly EventKarma Karma;
         public readonly string Beschreibung;
-        public CatalogEntry(string defName, EventKarma karma, string beschreibung) { DefName = defName; Karma = karma; Beschreibung = beschreibung; }
+        /// <summary>Nur bei eigenen Ereignissen der Mod (<see cref="OwnEvent"/>): Name in der Abstimmung; sonst kommt er aus dem Spiel.</summary>
+        public readonly string OwnLabel;
+        public bool IsOwn => OwnLabel != null;
+        /// <summary>Häufigkeit eigener Ereignisse, wie <c>IncidentDef.baseChance</c>; 2 wie das Rudel im Spiel.</summary>
+        public const float OwnWeight = 2f;
+        public CatalogEntry(string defName, EventKarma karma, string beschreibung, string ownLabel = null)
+        {
+            DefName = defName; Karma = karma; Beschreibung = beschreibung; OwnLabel = ownLabel;
+        }
     }
 
     /// <summary>
@@ -62,6 +70,10 @@ namespace TwitchCompanion.RimWorld.Core
             new CatalogEntry("Disease_AnimalFlu", EventKarma.Bad, "Tiergrippe"),
             new CatalogEntry("Disease_AnimalPlague", EventKarma.Bad, "Tierpest"),
             new CatalogEntry("NoxiousHaze", EventKarma.Bad, "Saurer Smog (Biotech)"),
+            // Eigene Ereignisse der Mod (Nutzer, 01.01.2027), höchstens einmal je Stream
+            new CatalogEntry(OwnEvent.Police, EventKarma.Bad, "Polizei beschlagnahmt Drogen", "Polizei-Razzia"),
+            new CatalogEntry(OwnEvent.Comet, EventKarma.Bad, "Komet schlägt ein und legt Feuer", "Flammender Komet"),
+            new CatalogEntry(OwnEvent.Pack, EventKarma.Bad, "Mordlustige Tiere in zufälliger Stärke, ziehen nach Stunden ab", "Mordlustiges Rudel"),
         };
 
         /// <summary>Verheerend: nur über die ausgleichende Gerechtigkeit, wenn das Karma der Kolonie sehr gut ist.</summary>

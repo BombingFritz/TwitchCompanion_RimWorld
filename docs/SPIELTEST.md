@@ -149,6 +149,7 @@ Diese kosten am meisten Zeit, weil sie wie Fehler der Mod aussehen.
 - Laden eines Spielstands mit laufendem Wilderer- oder Raubzwerg-Trupp; nach dem Laden kennt die Mod ihn nicht mehr, er sollte dann einfach abziehen.
 - Früherer Abzug bei erschöpftem Vorkommen; Wilderer: Aufhören beim Rückzug, Schusswechsel auf Entfernung. Ablegen, Feuerschutz und Abzug nach Verlusten sind nur mit gestellten Szenen geprüft (01.01.2027), und zwar in der Fassung, in der jeder allein jagte.
 - Wilderer, gemeinsame Jagd (seit 01.01.2027): alles, auch Mitschießen, ein Träger, tollwütiges Tier, Beute zurückholen, einer fällt.
+- Eigene Ereignisse (seit 01.01.2027): Razzia mit und ohne Drogen, hinter Türen, angegriffen, Wagen zerstört, mitten im Einsatz gespeichert und geladen, Bild und Blaulicht; Komet mit Vorwarnung, Feuer und Erz; Rudel mit Abzug nach Stunden.
 - Entführte von Hand zurückholen und Sammlung beenden (Knöpfe in den Einstellungen), mit und ohne laufende Sammlung.
 - Amerikaner: Laden mit laufendem Trupp, Abzug nach 16 Spielstunden, Geschütztürme, hinter ihnen zugemauertes Loch.
 - Tierschutz: zurückgelassenes Tier am Boden, wenn die Aktivisten entkommen sind.

@@ -44,6 +44,7 @@ jobs:
           mkdir -p "paket/$NAME"
           cp -r About 1.6 Defs Languages LoadFolders.xml LICENSE "paket/$NAME/"
           if [ -d Sounds ]; then cp -r Sounds "paket/$NAME/"; fi
+          if [ -d Textures ]; then cp -r Textures "paket/$NAME/"; fi
           test -f "paket/$NAME/1.6/Assemblies/TwitchCompanion.RimWorld.dll"
           (cd paket && zip -qr "../$NAME-$VERSION.zip" "$NAME")
           echo "name=$NAME-$VERSION" >> "$GITHUB_OUTPUT"

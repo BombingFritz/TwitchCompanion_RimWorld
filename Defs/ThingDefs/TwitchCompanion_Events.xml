@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Twitch Companion for RimWorld (AGPL-3.0-or-later): eigene Ereignisse für die Abstimmung: flammender Komet und Einsatzwagen (Nutzer, 01.01.2027). -->
+<Defs>
+  <!-- Fällt langsamer als ein Meteorit und mit Vorwarnung (rund 20 bis 25 s bei einfachem Tempo). Feuer und Erz: OwnEvents.cs. -->
+  <ThingDef ParentName="SkyfallerBase">
+    <defName>TC_CometIncoming</defName>
+    <label>flaming comet (incoming)</label>
+    <thingClass>TwitchCompanion.RimWorld.FlamingComet</thingClass>
+    <size>(2, 2)</size>
+    <graphicData>
+      <texPath>TwitchCompanion/Komet</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <shaderType>Transparent</shaderType>
+      <drawSize>(12, 12)</drawSize>
+    </graphicData>
+    <skyfaller>
+      <shadowSize>(3, 3)</shadowSize>
+      <ticksToImpactRange>1200~1500</ticksToImpactRange>
+      <explosionRadius>4.9</explosionRadius>
+      <explosionDamage>Flame</explosionDamage>
+      <rotateGraphicTowardsDirection>true</rotateGraphicTowardsDirection>
+      <speed>0.5</speed>
+    </skyfaller>
+  </ThingDef>
+
+  <!-- Nicht baubar. Bleibt er ohne Fahrer zurück, darf die Kolonie ihn zerlegen. -->
+  <ThingDef ParentName="BuildingBase">
+    <defName>TC_PoliceCar</defName>
+    <label>police car</label>
+    <description>A police car with flashing blue lights. Someone must have called them.</description>
+    <thingClass>TwitchCompanion.RimWorld.PoliceCar</thingClass>
+    <tickerType>Normal</tickerType>
+    <drawerType>RealtimeOnly</drawerType>
+    <drawOffscreen>true</drawOffscreen>
+    <graphicData>
+      <texPath>TwitchCompanion/Einsatzwagen</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <drawSize>(2, 4)</drawSize>
+      <shadowData>
+        <volume>(1.7, 0.6, 3.6)</volume>
+      </shadowData>
+    </graphicData>
+    <size>(2, 4)</size>
+    <rotatable>true</rotatable>
+    <fillPercent>0.5</fillPercent>
+    <passability>PassThroughOnly</passability>
+    <pathCost>50</pathCost>
+    <canOverlapZones>false</canOverlapZones>
+    <statBases>
+      <MaxHitPoints>500</MaxHitPoints>
+      <WorkToBuild>3000</WorkToBuild>
+      <Mass>900</Mass>
+      <Flammability>0.3</Flammability>
+    </statBases>
+    <costList>
+      <Steel>120</Steel>
+      <ComponentIndustrial>2</ComponentIndustrial>
+    </costList>
+  </ThingDef>
+</Defs>

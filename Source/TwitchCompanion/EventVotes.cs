@@ -247,6 +247,12 @@ namespace TwitchCompanion.RimWorld
             if (map == null) return result;
             foreach (CatalogEntry e in EventCatalog.Default)
             {
+                if (e.IsOwn)
+                {
+                    if (Settings.eventsUsedThisStream?.Contains(e.DefName) == true || !OwnEvents.CanFire(e.DefName, map)) continue;
+                    result.Add(new EventCandidate { DefName = e.DefName, Label = e.OwnLabel, Karma = e.Karma, Weight = CatalogEntry.OwnWeight });
+                    continue;
+                }
                 IncidentDef def = DefDatabase<IncidentDef>.GetNamedSilentFail(e.DefName);
                 if (def?.Worker == null || !CanFire(def, map)) continue;
                 result.Add(new EventCandidate { DefName = def.defName, Label = def.LabelCap.ToString(), Karma = e.Karma, Weight = def.baseChance });
@@ -260,6 +266,7 @@ namespace TwitchCompanion.RimWorld
             foreach (CatalogEntry e in EventCatalog.Default)
             {
                 IncidentDef def = DefDatabase<IncidentDef>.GetNamedSilentFail(e.DefName);
+                if (e.IsOwn) { yield return "• " + e.OwnLabel + " (" + VoteRound.KarmaWord(new EventCandidate { Karma = e.Karma }) + ", von dieser Mod)"; continue; }
                 yield return (def == null ? "– " : "• ") + (def?.LabelCap.ToString() ?? e.DefName) + " (" + VoteRound.KarmaWord(new EventCandidate { Karma = e.Karma })
                     + (def == null ? ", nicht im Spiel" : string.Empty) + ")";
             }
@@ -289,6 +296,8 @@ namespace TwitchCompanion.RimWorld
                     home.weatherDecider.StartNextWeather();
                     return true;
                 }
+                if (EventCatalog.Default.Any(e => e.IsOwn && e.DefName == c.DefName))
+                    return Find.Maps.Where(m => m.IsPlayerHome).InRandomOrder().ToList().Any(m => OwnEvents.Fire(c.DefName, m));
                 IncidentDef def = DefDatabase<IncidentDef>.GetNamedSilentFail(c.DefName);
                 if (def?.Worker == null) return false;
                 foreach (Map map in Find.Maps.Where(m => m.IsPlayerHome).InRandomOrder())
