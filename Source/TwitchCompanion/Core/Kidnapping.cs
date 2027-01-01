@@ -136,6 +136,17 @@ namespace TwitchCompanion.RimWorld.Core
             }
         }
 
+        /// <summary>Brief zur Rückkehr. Hat der Streamer die Sammlung vorzeitig abgeschlossen, fehlt noch etwas.</summary>
+        public static string ReleasedLetter(string name, int amount, int paid, int contributors) =>
+            (paid >= amount ? "Der Chat hat " + amount + " Pfennig Lösegeld zusammengelegt (" + contributors + " Spender)."
+                : paid > 0 ? "Der Chat hat " + paid + " von " + amount + " Pfennig Lösegeld zusammengelegt (" + contributors + " Spender), den Rest haben die Entführer erlassen."
+                : "Die Entführer haben das Lösegeld erlassen.")
+            + " " + name + " ist wieder da.";
+
+        /// <summary>Stand einer Sammlung für die Einstellungen.</summary>
+        public static string CollectionStatus(RansomCollection c, DateTime nowUtc) =>
+            c.Paid + " von " + c.Amount + " Pfennig, noch " + Math.Max(0, (int)Math.Ceiling((c.DeadlineUtc - nowUtc).TotalMinutes)) + " min";
+
         /// <summary>Wie gut die Entführer die Wunden versorgen (0 bis 1): mäßig, aber die Blutung steht.</summary>
         public const float TendQuality = 0.5f;
 

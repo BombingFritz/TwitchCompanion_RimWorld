@@ -20,8 +20,11 @@ namespace TwitchCompanion.RimWorld
         private const int MapTroopCheckTicks = 30;
         /// <summary>Spätestens dann ziehen sie ab: Wilderer nach rund 16, Raubzwerge nach 12 Spielstunden.</summary>
         private const int PoachTicks = 40000, MineTicks = 30000;
-        private const int MaxHuntTries = 6;
-        /// <summary>Fertige Wilderer warten höchstens so lange auf die anderen (4 Spielstunden).</summary>
+        /// <summary>So oft nimmt ein Wilderer beim Abzug seine Beute wieder auf.</summary>
+        private const int MaxCarryTries = 6;
+        /// <summary>Nach Verlusten holen sie nur noch Beute, die so nahe liegt (Felder).</summary>
+        private const float GrabOnTheRun = 25f;
+        /// <summary>Nach der Jagd warten sie am Sammelpunkt höchstens so lange aufeinander (4 Spielstunden).</summary>
         private const int MaxWaitTicks = 10000;
         /// <summary>Sammelpunkt der Wilderer: so weit vom Kartenrand (Felder), sonst gingen sie zwischen zwei Prüfungen vom Feld.</summary>
         private const int RallyInset = 8;
@@ -86,10 +89,13 @@ namespace TwitchCompanion.RimWorld
         private static void PackUp(Group g, List<Pawn> standing)
         {
             g.Done = true;
-            // Wilderer am Sammelpunkt oder auf dem Weg dorthin: mit der Beute gleich ganz hinaus.
+            // Wilderer: mit dem, was sie tragen oder was in der Nähe liegt, gleich ganz hinaus.
             if (g.Motive == RaidMotive.Poach)
-                foreach (Pawn p in standing.Where(p => !p.InMentalState && p.CurJobDef != JobDefOf.Steal))
-                    if (g.Prey.TryGetValue(p, out Pawn prey) && prey != null && prey.Dead && prey.Corpse is Corpse c && (c.Spawned || p.carryTracker?.CarriedThing == c)) Carry(g, p, c, 1);
+            {
+                UpdateBag(g, standing);
+                ShareLoot(g, standing, GrabOnTheRun);
+                foreach (Pawn p in standing.Where(p => !p.InMentalState && p.CurJobDef != JobDefOf.Steal)) TakeLoot(g, p);
+            }
             // Amerikaner, die erst auf dem Weg zum Chemfuel sind, drehen um.
             List<Pawn> empty = standing.Where(p => (p.CurJobDef != JobDefOf.Steal || g.Motive == RaidMotive.StealFuel) && p.carryTracker?.CarriedThing == null).ToList();
             if (empty.Count > 0)
@@ -155,37 +161,173 @@ namespace TwitchCompanion.RimWorld
                 && a.kindDef.combatPower <= MaxPreyPower && !(a.RaceProps.DeathActionWorker?.DangerousInMelee ?? false)); // nichts, was explodiert
 
         /// <summary>
-        /// Sie ziehen gemeinsam ab (Nutzer, 31.12.2026; im Stream fiel der Letzte mit Beute auf dem Arm): Wer Beute hat, legt sie kurz vor dem
-        /// Kartenrand ab, wartet dort und gibt den anderen Feuerschutz. Jagt keiner mehr, nehmen alle ihre Beute und gehen.
+        /// Sie jagen zusammen ein Tier nach dem anderen. Höchstens einer trägt das Erlegte zum Sammelpunkt kurz vor dem Kartenrand, die übrigen
+        /// jagen weiter und geben ihm Feuerschutz (Nutzer, 31.12.2026 und 01.01.2027). Hat jeder ein Tier oder gibt es kein Wild mehr, treffen sich
+        /// alle dort, nehmen die Beute und gehen.
         /// </summary>
         private static void CheckPoachers(Group g, List<Pawn> standing, List<Pawn> colonists, int now)
         {
-            bool late = now - g.StartTick > PoachTicks;
-            bool gather = !g.Leaving && !late && standing.Count > 1 && (g.WaitTick == 0 || now - g.WaitTick <= MaxWaitTicks);
+            UpdateBag(g, standing);
+            if (g.Leaving) { LeaveWithLoot(g, standing, colonists, now); return; }
+            if (now - g.StartTick > PoachTicks || (g.WaitTick > 0 && now - g.WaitTick > MaxWaitTicks)) { BreakUp(g, standing); return; }
+
             bool busy = false;
-            var waiting = new List<Pawn>();
+            var free = new List<Pawn>();
             foreach (Pawn p in standing)
             {
-                if (p.InMentalState || p.CurJobDef == JobDefOf.Steal) continue;
-                if (p.CurJobDef == JobDefOf.HaulToCell || p.carryTracker?.CarriedThing != null) { busy = true; continue; }
-                bool ready = gather && AtRally(g, p);
-                if (ready) waiting.Add(p);
-                if (Defend(g, p, colonists, now, false, ready ? standing : null)) { busy = true; continue; }
-                if (ready) Linger(p);
-                else if (Hunt(g, p, late, gather)) busy = true;
+                if (p.InMentalState) continue;
+                if (IsCarrying(p)) { busy = true; continue; }
+                if (Defend(g, p, colonists, now, false, standing)) busy = true;
+                else free.Add(p);
             }
-            if (waiting.Count == 0) return;
+
+            bool alone = standing.Count == 1;
+            if (!alone && !standing.Any(IsCarrying) && SendCarrier(g, free)) busy = true;
+
+            Pawn attacker = Attacker(g, standing);
+            if (attacker != null && g.Target != attacker) SetTarget(g, attacker, now);
+            else if (g.Target == null && free.Count > 0 && PoacherHunt.KeepHunting(g.Bag.Count, standing.Count, g.Hunts)) PickTarget(g, free, now);
+            if (g.Target != null)
+            {
+                g.WaitTick = 0;
+                if (free.Count > 0) HuntTogether(g, free, standing, now);
+                return;
+            }
+            if (alone || g.Bag.Count == 0 || !g.Rally.IsValid)
+            {
+                if (!busy) { BreakUp(g, standing); return; }
+                foreach (Pawn p in free) Linger(p);
+                return;
+            }
             if (g.WaitTick == 0) g.WaitTick = now;
-            if (busy) return;
-            g.Leaving = true;
-            Note("Wilderer brechen gemeinsam auf, " + waiting.Count + " mit Beute.");
-            foreach (Pawn p in waiting) Hunt(g, p, late, false);
+            foreach (Pawn p in free) if (!GoToRally(g, p)) busy = true;
+            if (!busy) BreakUp(g, standing);
         }
 
-        /// <summary>Hat <paramref name="p"/> seine Beute schon am Sammelpunkt abgelegt?</summary>
-        private static bool AtRally(Group g, Pawn p) =>
-            g.Rally.IsValid && g.Prey.TryGetValue(p, out Pawn prey) && prey != null && prey.Dead && prey.Corpse is Corpse c && c.Spawned && c.Map == g.Map
-            && c.Position.InHorDistOf(g.Rally, RallyNear) && p.Position.InHorDistOf(g.Rally, RallyNear + 4f);
+        private static bool IsCarrying(Pawn p) => p.CurJobDef == JobDefOf.HaulToCell || p.CurJobDef == JobDefOf.Steal || p.carryTracker?.CarriedThing != null;
+
+        /// <summary>Was ihnen noch gehört. Holt sich die Kolonie ein Tier, ist es für sie verloren.</summary>
+        private static void UpdateBag(Group g, List<Pawn> standing)
+        {
+            Pawn prey = g.Target;
+            if (prey != null)
+            {
+                if (prey.Dead)
+                {
+                    if (prey.Corpse is Corpse c && !g.Bag.Contains(c)) g.Bag.Add(c); // ob es ihnen noch gehört, klärt die Zeile unten
+                    g.Target = null;
+                }
+                else if (!prey.Spawned || prey.Map != g.Map || prey.Faction != null) g.Target = null;
+            }
+            g.Bag.RemoveAll(c => c == null || c.Destroyed
+                || (c.Spawned ? c.Map != g.Map || c.IsInAnyStorage() : !standing.Any(p => p.carryTracker?.CarriedThing == c)));
+            if (g.Carrier != null && (!standing.Contains(g.Carrier) || g.Carrier.InMentalState)) g.Carrier = null;
+        }
+
+        private static bool AtRally(Group g, Thing thing) => g.Rally.IsValid && thing.Position.InHorDistOf(g.Rally, RallyNear);
+
+        /// <summary>Einen losschicken, der das nächste erlegte Tier zum Sammelpunkt trägt. Er fehlt dann in <paramref name="free"/>.</summary>
+        private static bool SendCarrier(Group g, List<Pawn> free)
+        {
+            foreach (Corpse corpse in g.Bag.Where(c => c.Spawned && !AtRally(g, c)).ToList())
+            {
+                List<Pawn> able = free.Where(p => CanCarry(p) && p.CanReserve(corpse) && p.CanReach(corpse, PathEndMode.ClosestTouch, Danger.Deadly)).ToList();
+                Pawn carrier = PoacherHunt.Carrier(able, g.Carrier, p => p.Position.DistanceToSquared(corpse.Position));
+                if (carrier == null || !BringToRally(g, carrier, corpse)) continue;
+                g.Carrier = carrier;
+                free.Remove(carrier);
+                Note("Wilderer bringt Beute zum Sammelpunkt, die anderen jagen weiter.");
+                return true;
+            }
+            return false;
+        }
+
+        // ── Gemeinsame Jagd ──
+
+        private static void SetTarget(Group g, Pawn prey, int now)
+        {
+            g.Target = prey;
+            g.TargetTick = now;
+            g.TargetTries = 0;
+            g.Hunts++;
+        }
+
+        private static void PickTarget(Group g, List<Pawn> hunters, int now)
+        {
+            Pawn first = hunters[0];
+            List<Pawn> colonists = g.Map.mapPawns.FreeColonistsSpawned.ToList();
+            Pawn next = Wildlife(g.Map).Where(a => !g.Skipped.Contains(a) && first.CanReserve(a))
+                .OrderBy(a => colonists.Any(c => c.Position.InHorDistOf(a.Position, PreyAwayFromColony)) ? 1 : 0)
+                .ThenBy(a => a.BodySize >= 1f ? 0 : a.BodySize >= 0.5f ? 1 : 2) // Hirsch vor Fuchs vor Ratte; Kleines ist kaum zu treffen
+                .ThenBy(a => a.Position.DistanceToSquared(first.Position))
+                .FirstOrDefault(a => first.CanReach(a, PathEndMode.Touch, Danger.Deadly));
+            if (next != null) SetTarget(g, next, now);
+        }
+
+        /// <summary>Ein tollwütiges Tier dicht an einem von ihnen, zum Beispiel die Herde des angeschossenen.</summary>
+        private static Pawn Attacker(Group g, List<Pawn> standing)
+        {
+            if (g.Target != null && g.Target.InAggroMentalState) return null;
+            return g.Map.mapPawns.AllPawnsSpawned.Where(a => a.RaceProps.Animal && a.Faction == null && !a.Dead && !a.Downed && a.InAggroMentalState
+                    && !g.Skipped.Contains(a) && standing.Any(p => p.Position.InHorDistOf(a.Position, PoacherHunt.AttackerNear)))
+                .OrderBy(a => standing.Min(p => p.Position.DistanceToSquared(a.Position))).FirstOrDefault();
+        }
+
+        /// <summary>Einer jagt mit dem Auftrag des Spiels (<c>Hunt</c>, er reserviert das Tier), die übrigen schießen mit.</summary>
+        private static void HuntTogether(Group g, List<Pawn> hunters, List<Pawn> standing, int now)
+        {
+            Pawn prey = g.Target;
+            Pawn lead = hunters.FirstOrDefault(p => p.CurJobDef == JobDefOf.Hunt && p.CurJob.targetA.Thing == prey);
+            if (lead == null || now - g.TargetTick > PoacherHunt.MaxTicksPerPrey)
+            {
+                if (now - g.TargetTick <= PoacherHunt.MaxTicksPerPrey && g.TargetTries < PoacherHunt.MaxTries)
+                    lead = hunters.Where(p => p.CanReserve(prey) && p.CanReach(prey, PathEndMode.Touch, Danger.Deadly))
+                        .OrderBy(p => p.Position.DistanceToSquared(prey.Position)).FirstOrDefault();
+                else lead = null;
+                if (lead == null) // entkommen oder unerreichbar: bei der nächsten Prüfung ein anderes
+                {
+                    g.Skipped.Add(prey);
+                    g.Target = null;
+                    foreach (Pawn p in hunters) { if (p.CurJobDef == JobDefOf.Hunt) p.jobs.EndCurrentJob(JobCondition.InterruptForced); Linger(p); }
+                    return;
+                }
+                g.TargetTries++;
+                Job job = JobMaker.MakeJob(JobDefOf.Hunt, prey);
+                job.ignoreDesignations = true; // sonst verlangt das Spiel eine Jagdmarkierung des Spielers
+                Order(lead, job);
+            }
+            foreach (Pawn p in hunters) if (p != lead) Assist(p, prey, standing);
+        }
+
+        /// <summary>Mitschießen, aber nicht durch einen Kameraden hindurch; außer Schussweite näher heran.</summary>
+        private static void Assist(Pawn p, Pawn prey, List<Pawn> standing)
+        {
+            Verb verb = p.equipment?.PrimaryEq?.PrimaryVerb;
+            if (verb == null) { Linger(p); return; }
+            if (verb.CanHitTarget(prey))
+            {
+                if (standing.Any(x => x != p && PoacherHunt.InLane(p.Position.x, p.Position.z, prey.Position.x, prey.Position.z, x.Position.x, x.Position.z))) { Linger(p); return; }
+                if (p.CurJobDef == JobDefOf.AttackStatic && p.CurJob.targetA.Thing == prey) return;
+                Job shoot = JobMaker.MakeJob(JobDefOf.AttackStatic, prey);
+                shoot.expiryInterval = 300;
+                shoot.endIfCantShootTargetFromCurPos = true;
+                Order(p, shoot);
+                return;
+            }
+            float range = verb.verbProps.range * 0.9f;
+            if (p.CurJobDef == JobDefOf.Goto && !p.CurJob.exitMapOnArrival && p.CurJob.targetA.Cell.InHorDistOf(prey.Position, range)) return;
+            var request = new CastPositionRequest { caster = p, target = prey, verb = verb, maxRangeFromTarget = range, wantCoverFromTarget = false };
+            if (CastPositionFinder.TryFindCastPosition(request, out IntVec3 cell) && cell != p.Position) GoTo(p, cell);
+            else Linger(p);
+        }
+
+        private static void GoTo(Pawn p, IntVec3 cell)
+        {
+            Job job = JobMaker.MakeJob(JobDefOf.Goto, cell);
+            job.locomotionUrgency = LocomotionUrgency.Jog;
+            job.expiryInterval = 2000;
+            Order(p, job);
+        }
 
         /// <summary>Ohne eigenen Auftrag ginge er allein vom Feld.</summary>
         private static void Linger(Pawn p)
@@ -196,10 +338,25 @@ namespace TwitchCompanion.RimWorld
             Order(p, job);
         }
 
-        /// <summary>Beute zum Sammelpunkt tragen; der Erste legt ihn fest. Falsch, wenn sich kein Platz findet: Dann geht er wie bisher allein.</summary>
+        // ── Sammelpunkt und Abzug ──
+
+        /// <summary>Wahr, sobald <paramref name="p"/> dort ist (oder nicht hinkommt).</summary>
+        private static bool GoToRally(Group g, Pawn p)
+        {
+            if (p.Position.InHorDistOf(g.Rally, RallyNear + 2f)) { Linger(p); return true; }
+            if (p.CurJobDef == JobDefOf.Goto && !p.CurJob.exitMapOnArrival && p.CurJob.targetA.Cell.InHorDistOf(g.Rally, RallyNear)) return false;
+            if (!CellFinder.TryFindRandomReachableNearbyCell(g.Rally, g.Map, 3, TraverseParms.For(p, Danger.Deadly), c => c.Standable(g.Map) && c.DistanceToEdge(g.Map) >= RallyInset - 3, null, out IntVec3 cell))
+            {
+                Linger(p);
+                return true;
+            }
+            GoTo(p, cell);
+            return false;
+        }
+
+        /// <summary>Beute zum Sammelpunkt tragen; der Erste legt ihn fest. Falsch, wenn sich kein Platz findet.</summary>
         private static bool BringToRally(Group g, Pawn p, Corpse corpse)
         {
-            if (!CanCarry(p)) return false;
             TraverseParms way = TraverseParms.For(p, Danger.Deadly);
             if (!g.Rally.IsValid)
             {
@@ -219,51 +376,47 @@ namespace TwitchCompanion.RimWorld
         private static bool FreeCell(IntVec3 c, Map map) =>
             c.InBounds(map) && c.Standable(map) && !c.Fogged(map) && c.DistanceToEdge(map) >= RallyInset && c.GetFirstItem(map) == null;
 
-        /// <summary>Wahr, solange <paramref name="p"/> jagt oder Beute holt. <paramref name="gather"/>: Beute zum Sammelpunkt statt gleich hinaus.</summary>
-        private static bool Hunt(Group g, Pawn p, bool late, bool gather)
+        /// <summary>Jagd vorbei: Jeder bekommt höchstens ein Tier, alle gehen los.</summary>
+        private static void BreakUp(Group g, List<Pawn> standing)
         {
-            if (g.Prey.TryGetValue(p, out Pawn prey) && prey != null)
-            {
-                if (prey.Dead)
-                {
-                    Corpse corpse = prey.Corpse;
-                    if (corpse != null && corpse.Spawned && p.CanReserve(corpse) && p.CanReach(corpse, PathEndMode.ClosestTouch, Danger.Deadly))
-                    {
-                        if (gather && BringToRally(g, p, corpse)) { Note("Wilderer bringt seine Beute zum Sammelpunkt."); return true; }
-                        if (Carry(g, p, corpse, 1)) { Note("Wilderer nimmt seine Beute mit."); return true; }
-                    }
-                }
-                else if (prey.Spawned && !late)
-                {
-                    if (p.CurJobDef == JobDefOf.Hunt) return true;
-                    if (StartHunt(g, p, prey)) return true;
-                }
-                g.Prey.Remove(p);
-            }
-            if (late || Tries(g, p) >= MaxHuntTries) return false; // geht, wie es der Grundauftrag sagt
-
-            List<Pawn> colonists = g.Map.mapPawns.FreeColonistsSpawned.ToList();
-            Pawn next = Wildlife(g.Map).Where(a => !g.Prey.ContainsValue(a) && p.CanReserve(a))
-                .OrderBy(a => colonists.Any(c => c.Position.InHorDistOf(a.Position, PreyAwayFromColony)) ? 1 : 0)
-                .ThenBy(a => a.BodySize >= 1f ? 0 : a.BodySize >= 0.5f ? 1 : 2) // Hirsch vor Fuchs vor Ratte; Kleines ist kaum zu treffen
-                .ThenBy(a => a.Position.DistanceToSquared(p.Position))
-                .FirstOrDefault(a => p.CanReach(a, PathEndMode.Touch, Danger.Deadly));
-            return next != null && StartHunt(g, p, next);
+            g.Leaving = true;
+            g.Target = null;
+            ShareLoot(g, standing, float.MaxValue);
+            Note("Wilderer brechen gemeinsam auf, " + g.Load.Count + " von " + standing.Count + " mit Beute.");
+            foreach (Pawn p in standing) if (!p.InMentalState && !TakeLoot(g, p)) p.jobs.EndCurrentJob(JobCondition.InterruptForced); // Grundauftrag: Karte verlassen
         }
 
-        private static int Tries(Group g, Pawn p) => g.Tries.TryGetValue(p, out int n) ? n : 0;
-
-        private static bool StartHunt(Group g, Pawn p, Pawn prey)
+        private static void ShareLoot(Group g, List<Pawn> standing, float maxDistance)
         {
-            if (Tries(g, p) >= MaxHuntTries) return false;
-            g.Tries[p] = Tries(g, p) + 1;
-            g.Prey[p] = prey;
-            Job job = JobMaker.MakeJob(JobDefOf.Hunt, prey);
-            job.ignoreDesignations = true; // sonst verlangt das Spiel eine Jagdmarkierung des Spielers
-            Order(p, job);
+            g.Load = standing.Where(p => g.Bag.Contains(p.carryTracker?.CarriedThing as Corpse)).ToDictionary(p => p, p => (Corpse)p.carryTracker.CarriedThing);
+            List<Corpse> lying = g.Bag.Where(c => c.Spawned).ToList();
+            List<Pawn> empty = standing.Where(p => !g.Load.ContainsKey(p) && !p.InMentalState && CanCarry(p)).ToList();
+            lying.RemoveAll(c => !empty.Any(p => p.CanReach(c, PathEndMode.ClosestTouch, Danger.Deadly) && p.Position.InHorDistOf(c.Position, maxDistance)));
+            foreach (KeyValuePair<Pawn, Corpse> x in PoacherHunt.Share(empty, lying, (p, c) => p.Position.DistanceToSquared(c.Position))) g.Load[x.Key] = x.Value;
+        }
+
+        /// <summary>Mit dem zugeteilten Tier die Karte verlassen. Falsch, wenn es keines (mehr) gibt.</summary>
+        private static bool TakeLoot(Group g, Pawn p)
+        {
+            if (!g.Load.TryGetValue(p, out Corpse c) || c == null || c.Destroyed || !g.Bag.Contains(c) || (c.Spawned && !p.CanReserve(c))) return false;
+            if (!Carry(g, p, c, 1)) return false;
+            Note("Wilderer nimmt seine Beute mit.");
             return true;
         }
 
+        /// <summary>Auf dem Weg hinaus: wehren, und nach einer Störung die Beute wieder aufnehmen.</summary>
+        private static void LeaveWithLoot(Group g, List<Pawn> standing, List<Pawn> colonists, int now)
+        {
+            foreach (Pawn p in standing)
+            {
+                if (p.InMentalState || p.CurJobDef == JobDefOf.Steal || p.carryTracker?.CarriedThing != null || Defend(g, p, colonists, now, false)) continue;
+                if (!g.Load.ContainsKey(p) || Tries(g, p) >= MaxCarryTries) continue;
+                g.Tries[p] = Tries(g, p) + 1;
+                TakeLoot(g, p);
+            }
+        }
+
+        private static int Tries(Group g, Pawn p) => g.Tries.TryGetValue(p, out int n) ? n : 0;
         private static bool Carry(Group g, Pawn p, Thing thing, int count)
         {
             if (!CanCarry(p) || !RCellFinder.TryFindBestExitSpot(p, out IntVec3 exit)) return false;

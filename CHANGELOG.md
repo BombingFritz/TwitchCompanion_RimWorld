@@ -8,6 +8,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 - **Fünf Schreiarten** je Stimme statt einer, und jede Figur hat ihre eigene feste Tonhöhe. Bisher klangen alle fast gleich.
 - **Alle Befehle gehen mit `$`:** `$joinraid`, `$pawn`, `$joinqueue`, `$leave`, `$lösegeld`. Mit `!` gehen sie weiter. Einladungen und Hinweise nennen nur noch `$`.
 - **Wilderer ziehen gemeinsam ab:** Wer Beute hat, legt sie am Kartenrand ab, wartet und gibt den anderen Feuerschutz. Zu dritt hat einer eine schwere MP für nahe Gegner.
+### Neu und geändert (Nutzer 01.01.2027)
+- **Wilderer jagen zusammen:** Alle schießen auf dasselbe Tier, einer trägt es an den Kartenrand, die übrigen nehmen sich schon das nächste vor. Hat jeder eines, ziehen sie gemeinsam ab. Vorher jagte jeder allein, was bei wehrhaftem Wild schiefging.
+- **Entführte von Hand zurückholen:** Klemmt `$lösegeld`, steht der Kolonist in den Mod-Einstellungen unter „Twitch-Raids“ mit Knöpfen zum Zurückholen und zum Beenden der Sammlung.
 ### Geändert (Kriegsschrei, Nutzer 30.12.2026, #68)
 - Der Schrei klingt höher, schneller und comichafter. Männer haben eine tiefe Stimme, Frauen, Kinder und Kaninchen eine eigene hohe.
 - Leiser: Der Regler steht ab Werk auf 25 % und geht bis 100 %. Wartezeit je Zuschauer 10 statt 5 min.

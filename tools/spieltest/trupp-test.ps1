@@ -147,6 +147,8 @@ try {
         else {
             $beute = @(Find-Log 'Wilderer nimmt seine Beute mit')
             Test-Punkt 'Beute gemacht' ($beute.Count -gt 0) "$($beute.Count) von $($erster.Count)"
+            $abzug = @(Find-Log 'Wilderer brechen gemeinsam auf, (\d+) von (\d+) mit Beute')
+            Test-Punkt 'einmal gemeinsam aufgebrochen' ($abzug.Count -eq 1) $(if ($abzug.Count) { ($abzug[-1] -split '\] ')[-1] } else { 'keine Meldung im Log' })
         }
     }
 }

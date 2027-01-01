@@ -43,8 +43,8 @@ Regeln dafür:
 4. **Grenze 300** zwischen Schrotflinte und Sturmgewehr: passt sie zu deiner Kolonie? Die Einstellungen zeigen die aktuelle Bedrohung.
 5. **Geschenk ohne Chemfuel:** Kommt der Witz im Stream an, oder wirkt der kurze Auftritt am Kartenrand zu blass?
 
-### Offene Tests für den Nutzer, Wilderer mit Feuerschutz
-1. **In deiner Kolonie verfolgen:** Ist der gemeinsame Abzug spannend oder zu schwer zu stoppen? Die Fertigen warten höchstens vier Spielstunden.
+### Offene Tests für den Nutzer, Wilderer jagen gemeinsam
+1. **In deiner Kolonie verfolgen** (Testknopf, vorher speichern): Ist die gemeinsame Jagd spannend oder zu schwer zu stoppen? Die Beute liegt bis zum Abzug unbewacht am Kartenrand; holt ihr sie ins Lager, ist sie für die Wilderer verloren.
 2. **Schwere MP beim Dritten:** Lohnt sich ein Nahkampfangriff noch?
 
 ### Offene Tests für den Nutzer, Kriegsschrei (#68)
@@ -147,7 +147,9 @@ Diese kosten am meisten Zeit, weil sie wie Fehler der Mod aussehen.
 
 ## Nicht abgedeckt
 - Laden eines Spielstands mit laufendem Wilderer- oder Raubzwerg-Trupp; nach dem Laden kennt die Mod ihn nicht mehr, er sollte dann einfach abziehen.
-- Früherer Abzug bei erschöpftem Vorkommen; Wilderer: Aufhören beim Rückzug, Schusswechsel auf Entfernung. Ablegen, Feuerschutz und Abzug nach Verlusten sind nur mit gestellten Szenen geprüft (01.01.2027).
+- Früherer Abzug bei erschöpftem Vorkommen; Wilderer: Aufhören beim Rückzug, Schusswechsel auf Entfernung. Ablegen, Feuerschutz und Abzug nach Verlusten sind nur mit gestellten Szenen geprüft (01.01.2027), und zwar in der Fassung, in der jeder allein jagte.
+- Wilderer, gemeinsame Jagd (seit 01.01.2027): alles, auch Mitschießen, ein Träger, tollwütiges Tier, Beute zurückholen, einer fällt.
+- Entführte von Hand zurückholen und Sammlung beenden (Knöpfe in den Einstellungen), mit und ohne laufende Sammlung.
 - Amerikaner: Laden mit laufendem Trupp, Abzug nach 16 Spielstunden, Geschütztürme, hinter ihnen zugemauertes Loch.
 - Tierschutz: zurückgelassenes Tier am Boden, wenn die Aktivisten entkommen sind.
 - Automatische Tests der übrigen Varianten, von Entführung und Lösegeld.

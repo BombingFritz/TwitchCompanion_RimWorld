@@ -413,6 +413,7 @@ namespace TwitchCompanion.RimWorld
             list.CheckboxLabeled("  Entführte Kolonisten: Lösegeld im Chat sammeln ($lösegeld)", ref Settings.ransomEnabled,
                 "Twitch-Raids, Nackideis und Genies versuchen, Kolonisten zu entführen. Der Chat hat dann " + (int)Kidnapping.RansomWindow.TotalMinutes
                 + " min Zeit, das Lösegeld in Pfennig zusammenzulegen; sonst bleibt der Kolonist bei den Entführern und alle bekommen ihr Geld zurück.");
+            if (Current.Game != null) DrawKidnapped(list);
             if (RaidGoals.LastEvent != null) list.Label("  Zuletzt (Ziele, Lösegeld): " + RaidGoals.LastEvent);
             list.Label("  Stärke: so viele Kämpfer, wie ein normaler Raid gleicher Bedrohung hätte, mal " + Settings.raidStrengthFactor.ToString("0.0#")
                 + " (mindestens einer; der raidende Kanal ist immer dabei, die übrigen werden ausgelost)");
@@ -528,6 +529,25 @@ namespace TwitchCompanion.RimWorld
     {
         private string _factorBuffer;
         private string _cooldownBuffer;
+
+        /// <summary>Entführte von Hand auslösen, falls der Chat-Befehl klemmt (Nutzer, 01.01.2027).</summary>
+        private static void DrawKidnapped(Listing_Standard list)
+        {
+            foreach (var (pawn, name, status, collecting) in RaidGoals.KidnappedColonists())
+            {
+                list.Label("  Entführt: " + name + " – " + status);
+                if (list.ButtonText("    " + name + " jetzt zurückholen"))
+                    Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
+                        name + " kommt sofort am Kartenrand zurück." + (collecting ? " Was der Chat schon gezahlt hat, gilt als Lösegeld." : string.Empty),
+                        () =>
+                        {
+                            if (!RaidGoals.ReleaseByHand(pawn)) Messages.Message(name + " konnte nicht zurückgeholt werden.", MessageTypeDefOf.RejectInput, false);
+                        }));
+                if (collecting && list.ButtonText("    Sammlung beenden, Pfennig zurückzahlen"))
+                    Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
+                        "Alle bekommen ihre Pfennig zurück, " + name + " bleibt bei den Entführern.", () => RaidGoals.CancelRansom(pawn)));
+            }
+        }
 
         /// <summary>Wirtschaft: Zuschaustunde, Preis-Werkzeug, Lootbox-Chancen, Wettbonus (Feature-Issues #10, #11).</summary>
         private void DrawEconomy(Listing_Standard list)

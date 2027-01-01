@@ -50,6 +50,51 @@ namespace TwitchCompanion.RimWorld.Core
         }
     }
 
+    /// <summary>
+    /// Wilderer jagen zusammen (Nutzer, 01.01.2027; im Test tötete ein Karibu einen, der allein jagte): Alle schießen auf dasselbe Tier, höchstens
+    /// einer sammelt das Erlegte am Kartenrand, die übrigen nehmen sich das nächste vor.
+    /// </summary>
+    public static class PoacherHunt
+    {
+        /// <summary>So viele Tiere nehmen sie sich höchstens vor, auch wenn einige entkommen.</summary>
+        public const int MaxHunts = 10;
+        /// <summary>So oft setzen sie auf dasselbe Tier an, und so lange (Ticks) sind sie höchstens hinter ihm her.</summary>
+        public const int MaxTries = 6, MaxTicksPerPrey = 10000;
+        /// <summary>Ein tollwütiges Tier so nahe (Felder) geht vor.</summary>
+        public const float AttackerNear = 12f;
+
+        /// <summary>Für jeden ein Tier, mehr können sie nicht tragen.</summary>
+        public static bool KeepHunting(int bagged, int standing, int hunts) => bagged < standing && hunts < MaxHunts;
+
+        /// <summary>Wer einsammelt: weiter derselbe, sonst der Nächste.</summary>
+        public static T Carrier<T>(IReadOnlyCollection<T> able, T current, Func<T, float> distance) where T : class =>
+            current != null && able.Contains(current) ? current : able.OrderBy(distance).FirstOrDefault();
+
+        /// <summary>Beute beim Abzug verteilen: jedem höchstens eine, die kürzesten Wege zuerst.</summary>
+        public static Dictionary<TPawn, TLoot> Share<TPawn, TLoot>(IEnumerable<TPawn> pawns, IEnumerable<TLoot> loot, Func<TPawn, TLoot, float> distance)
+        {
+            var result = new Dictionary<TPawn, TLoot>();
+            var taken = new HashSet<TLoot>();
+            List<TLoot> all = loot.ToList();
+            foreach (var x in pawns.SelectMany(p => all.Select(l => (p, l, d: distance(p, l)))).OrderBy(x => x.d).ToList())
+                if (!result.ContainsKey(x.p) && taken.Add(x.l)) result[x.p] = x.l;
+            return result;
+        }
+
+        /// <summary>So weit neben der Schusslinie (Felder) ist ein Kamerad sicher; direkt neben dem Schützen trifft das Spiel niemanden.</summary>
+        public const float LaneWidth = 1.5f, LaneStart = 5f;
+
+        /// <summary>Steht jemand bei (<paramref name="ox"/>, <paramref name="oz"/>) zwischen Schütze (s) und Ziel (t)?</summary>
+        public static bool InLane(float sx, float sz, float tx, float tz, float ox, float oz)
+        {
+            float dx = tx - sx, dz = tz - sz, length = (float)Math.Sqrt(dx * dx + dz * dz);
+            if (length < 0.01f) return false;
+            float along = ((ox - sx) * dx + (oz - sz) * dz) / length;
+            float beside = Math.Abs((ox - sx) * dz - (oz - sz) * dx) / length;
+            return along >= LaneStart && along <= length + 1f && beside < LaneWidth;
+        }
+    }
+
     /// <summary>Womit Wilderer kommen.</summary>
     public static class PoacherGuns
     {
