@@ -112,6 +112,7 @@ Für Fälle, die der automatische Test nicht herbeiführt (Chemfuel hinter Wänd
 | **Trupp zu gründlich** | Raubzwerge bauten zu dritt 81 Felder ab (erste Fassung, nie ausgeliefert) | liegen gebliebene Stapel zählen | automatisch (höchstens 2 Felder je Zwerg) |
 | **Verweis auf Gelöschtes beim Speichern** | `Lord_… is referenced … but is not deep-saved` nach einem Auftragswechsel | Warnung im Log beim Speichern | automatisch |
 | **Statischer Zustand überlebt das Laden** | Lösegeld-Sammlung lief im geladenen Stand weiter | zwei Stände nacheinander laden, dann alte Befehle probieren | von Hand |
+| **Zahlenfeld des Spiels korrigiert beim Tippen** | aus „55“ wurde 15, 515, dann 600 | im Feld mit Mindestwert zweistellig tippen; eigenes Feld über `NumberInput` | von Hand |
 | **Zu früh abgemeldet** | kein Lösegeld, weil der Trupp beim Zugreifen schon vergessen war | Brief oder Umbenennung fehlt | von Hand |
 | **Fehler in jedem Bild** | Takt lief nach gescheitertem Start weiter | Log wächst sehr schnell | automatisch (Fehlerzeilen) |
 

@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using RimWorld;
 using TwitchCompanion.RimWorld.Core;
@@ -99,7 +100,7 @@ namespace TwitchCompanion.RimWorld
         }
 
         /// <summary>Erklärung oder Zustand, grau abgesetzt von den Einstellungen.</summary>
-        private static void Hint(Listing_Standard list, string text) => Colored(list, text, Color.gray);
+        private static void Hint(Listing_Standard list, string text) => Colored(list, text, new Color(0.7f, 0.7f, 0.7f));
 
         private static void Warn(Listing_Standard list, string text) => Colored(list, "⚠ " + text, Color.yellow);
 
@@ -111,18 +112,53 @@ namespace TwitchCompanion.RimWorld
             GUI.color = old;
         }
 
-        /// <summary>Zahlenfeld: Beschriftung links, schmales Feld rechts.</summary>
-        private void Number<T>(Listing_Standard list, string label, string key, ref T value, float min, float max, string tip = null) where T : struct
+        private void Number(Listing_Standard list, string label, string key, ref int value, float min, float max, string tip = null)
+        {
+            if (NumberRow(list, label, key, value.ToString(CultureInfo.InvariantCulture), min, max, true, tip, out float entered)) value = (int)entered;
+        }
+
+        private void Number(Listing_Standard list, string label, string key, ref float value, float min, float max, string tip = null)
+        {
+            if (NumberRow(list, label, key, value.ToString("0.###"), min, max, false, tip, out float entered)) value = entered;
+        }
+
+        /// <summary>
+        /// Zahlenfeld: Beschriftung links, schmales Feld rechts. Wahr bei einer neuen Zahl im erlaubten Bereich (<see cref="NumberInput"/>);
+        /// bis dahin gilt der alte Wert und die Eingabe ist rot. Nach dem Verlassen zeigt das Feld wieder, was gilt.
+        /// </summary>
+        private bool NumberRow(Listing_Standard list, string label, string key, string current, float min, float max, bool whole, string tip, out float entered)
         {
             const float field = 90f;
             float width = list.ColumnWidth - field - 10f;
             Rect row = list.GetRect(Math.Max(24f, Text.CalcHeight(label, width)));
             Widgets.Label(new Rect(row.x, row.y, width, row.height), label);
-            _buffers.TryGetValue(key, out string buffer);
-            Widgets.TextFieldNumeric(new Rect(row.xMax - field, row.y, field, 24f), ref value, ref buffer, min, max);
-            _buffers[key] = buffer;
-            if (tip != null) TooltipHandler.TipRegion(row, tip);
+
+            string control = "TwitchCompanion." + key;
+            if (GUI.GetNameOfFocusedControl() != control) _buffers.Remove(key);
+            string shown = _buffers.TryGetValue(key, out string buffer) ? buffer : current;
+            Color old = GUI.color;
+            if (!NumberInput.TryRead(shown, min, max, whole, out _)) GUI.color = new Color(1f, 0.45f, 0.45f);
+            GUI.SetNextControlName(control);
+            string text = Widgets.TextField(new Rect(row.xMax - field, row.y, field, 24f), shown);
+            GUI.color = old;
+
+            string range = "Erlaubt: " + min.ToString("0.##") + " bis " + max.ToString("0.##") + ".";
+            TooltipHandler.TipRegion(row, tip == null ? range : tip + "\n" + range);
             list.Gap(4f);
+            entered = 0f;
+            if (text == shown) return false;
+            _buffers[key] = text;
+            return NumberInput.TryRead(text, min, max, whole, out entered);
+        }
+
+        /// <summary>Textfeld: Beschriftung links, Feld über die rechte Hälfte.</summary>
+        private static string TextRow(Listing_Standard list, string label, string value)
+        {
+            Rect row = list.GetRect(24f);
+            Widgets.Label(row.LeftHalf(), label);
+            value = Widgets.TextField(row.RightHalf(), value);
+            list.Gap(4f);
+            return value;
         }
 
         /// <summary>Regler mit Beschriftung darüber; rastet auf 1/<paramref name="steps"/> ein.</summary>
@@ -139,15 +175,16 @@ namespace TwitchCompanion.RimWorld
             ServerLink link = Bridge.Link;
             DrawWarnings(list, link);
 
-            Section(list, "Verbindung", first: true);
-            list.CheckboxLabeled("Brücke aktiv", ref Settings.enabled,
-                "RICS bekommt Befehle über den Server und antwortet über ihn. In RICS keinen Twitch-Token eintragen.");
-            list.CheckboxLabeled("Nur in der Twitch-Kategorie RimWorld", ref Settings.requireCategory,
-                "Befehle, Käufe und Coins nur, solange der Server die Kategorie RimWorld meldet. Ausschalten nur, wenn der Server die Kategorie noch nicht liefern kann.");
-            list.CheckboxLabeled("Testmodus (ohne Server)", ref Settings.testMode,
-                "Keine Serververbindung. Antworten von RICS gehen ins Log statt in den Chat. Testnachrichten können im Reiter „Test“ eingespeist werden.");
-            Settings.serverUrl = list.TextEntryLabeled("Server-Adresse", Settings.serverUrl);
-            if (Bridge.ServerUrlOverridden) Hint(list, "Gerade überschrieben durch die Befehlszeile: " + Bridge.ServerUrl);
+            Section(list, "Von Hand eingreifen", first: true);
+            if (Current.Game == null) Hint(list, "Erst einen Spielstand laden.");
+            else
+            {
+                DrawKidnapped(list);
+                if (EventVotes.Current != null) list.Label("Abstimmung läuft: " + string.Join(" · ", EventVotes.Current.OptionTitles));
+                else if (list.ButtonText(EventVotes.UseTwitch ? "Twitch-Abstimmung jetzt starten" : "Test-Abstimmung jetzt starten")
+                    && !EventVotes.Start(DateTime.UtcNow))
+                    Messages.Message(EventVotes.LastResult ?? "Keine Abstimmung möglich.", MessageTypeDefOf.RejectInput, false);
+            }
 
             Section(list, "Status");
             if (Settings.testMode) list.Label("Verbindung: Testmodus (ohne Server)");
@@ -167,13 +204,15 @@ namespace TwitchCompanion.RimWorld
             Hint(list, "Brücke: " + (Bridge.IsActive ? "aktiv" : "aus") + ", RICS: " + (RicsApi.Available ? "gefunden" : "nicht nutzbar")
                 + ", Mod-Version: " + (Bridge.ModVersion ?? "unbekannt") + " (beim Server „" + ClientInfo.Name + "“)");
 
-            Section(list, "Von Hand eingreifen");
-            if (Current.Game == null) { Hint(list, "Erst einen Spielstand laden."); return; }
-            if (EventVotes.Current != null) list.Label("Abstimmung läuft: " + string.Join(" · ", EventVotes.Current.OptionTitles));
-            else if (list.ButtonText(EventVotes.UseTwitch ? "Twitch-Abstimmung jetzt starten" : "Test-Abstimmung jetzt starten")
-                && !EventVotes.Start(DateTime.UtcNow))
-                Messages.Message(EventVotes.LastResult ?? "Keine Abstimmung möglich.", MessageTypeDefOf.RejectInput, false);
-            DrawKidnapped(list);
+            Section(list, "Verbindung");
+            list.CheckboxLabeled("Brücke aktiv", ref Settings.enabled,
+                "RICS bekommt Befehle über den Server und antwortet über ihn. In RICS keinen Twitch-Token eintragen.");
+            list.CheckboxLabeled("Nur in der Twitch-Kategorie RimWorld", ref Settings.requireCategory,
+                "Befehle, Käufe und Coins nur, solange der Server die Kategorie RimWorld meldet. Ausschalten nur, wenn der Server die Kategorie noch nicht liefern kann.");
+            list.CheckboxLabeled("Testmodus (ohne Server)", ref Settings.testMode,
+                "Keine Serververbindung. Antworten von RICS gehen ins Log statt in den Chat. Testnachrichten können im Reiter „Test“ eingespeist werden.");
+            Settings.serverUrl = TextRow(list, "Server-Adresse", Settings.serverUrl);
+            if (Bridge.ServerUrlOverridden) Hint(list, "Gerade überschrieben durch die Befehlszeile: " + Bridge.ServerUrl);
         }
 
         /// <summary>Alles, was im Stream stören würde, zuerst und an einer Stelle.</summary>
@@ -451,14 +490,14 @@ namespace TwitchCompanion.RimWorld
             {
                 Section(list, "Eigene Ereignisse");
                 foreach (CatalogEntry e in EventCatalog.Default.Where(x => x.IsOwn))
-                    if (list.ButtonText(e.OwnLabel + " jetzt auslösen") && !EventVotes.Fire(new EventCandidate { DefName = e.DefName }))
+                    if (list.ButtonText("Jetzt auslösen: " + e.OwnLabel) && !EventVotes.Fire(new EventCandidate { DefName = e.DefName }))
                         Messages.Message(e.OwnLabel + " geht gerade nicht.", MessageTypeDefOf.RejectInput, false);
 
                 Section(list, "Dulli-Trupp");
                 Hint(list, "Ohne Pfennig, Karma und Abklingzeit.");
                 Number(list, "Simulierte Mitmacher ($joinraid)", nameof(Settings.dulliTestJoiners), ref Settings.dulliTestJoiners, 0, 30);
                 foreach (DulliVariant v in Enum.GetValues(typeof(DulliVariant)))
-                    if (list.ButtonText(DulliTroop.Title(v).TrimEnd('!') + " jetzt schicken")) Dullis.TestSpawn(v);
+                    if (list.ButtonText("Jetzt schicken: " + DulliTroop.Title(v).TrimEnd('!'))) Dullis.TestSpawn(v);
 
                 Section(list, "Kriegsschrei");
                 Pawn chosen = Find.Selector.SingleSelectedThing as Pawn;
@@ -470,8 +509,8 @@ namespace TwitchCompanion.RimWorld
             Section(list, "Testnachricht einspeisen");
             if (!Settings.testMode) { Hint(list, "Geht nur im Testmodus (Reiter „Übersicht“)."); return; }
             Hint(list, "Läuft wie eine Chatnachricht durch RICS.");
-            _testName = list.TextEntryLabeled("Login", _testName);
-            _testText = list.TextEntryLabeled("Text", _testText);
+            _testName = TextRow(list, "Login", _testName);
+            _testText = TextRow(list, "Text", _testText);
             list.CheckboxLabeled("Moderator", ref _testMod);
             list.CheckboxLabeled("VIP", ref _testVip);
             list.CheckboxLabeled("Subscriber", ref _testSub);

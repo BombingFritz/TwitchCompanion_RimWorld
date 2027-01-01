@@ -107,7 +107,7 @@ Brücke an/aus, Server-Adresse (Vorgabe `http://localhost:3000`; die Befehlszeil
 
 | Reiter | Inhalt |
 |---|---|
-| Übersicht | Warnungen zuerst (RICS nicht nutzbar, Brücke aus, Testmodus an, keine Verbindung, RICS-Raids aus, Mindestzahl der Mitmacher, letzter Fehler), Verbindung, Status, von Hand eingreifen (Abstimmung starten, Entführte) |
+| Übersicht | Warnungen zuerst (RICS nicht nutzbar, Brücke aus, Testmodus an, keine Verbindung, RICS-Raids aus, Mindestzahl der Mitmacher, letzter Fehler), von Hand eingreifen (Entführte, Abstimmung starten), Status, Verbindung |
 | Raids | Twitch-Raids, Lösegeld an/aus |
 | Abstimmung | an/aus, Zeiten, Optionen, Ereignisliste |
 | Käufe | Killerkaninchen, Dulli-Trupp, Gruß, Kriegsschrei |
@@ -115,7 +115,7 @@ Brücke an/aus, Server-Adresse (Vorgabe `http://localhost:3000`; die Befehlszeil
 | Karma & Kartei | Karma, ausgleichende Gerechtigkeit, Stream-Kartei |
 | Test | alle Testknöpfe und die Testnachricht; nur im Entwickler- oder Testmodus sichtbar |
 
-Ein neuer Wert gehört in den Reiter seines Themas, Testknöpfe nur in „Test“, Warnungen zusätzlich in die Übersicht. Erklärungen stehen grau oder als Hinweis beim Darüberfahren. Die Namen, unter denen Werte gespeichert sind, ändern sich durch das Fenster nicht.
+Ein neuer Wert gehört in den Reiter seines Themas, Testknöpfe nur in „Test“, Warnungen zusätzlich in die Übersicht. Erklärungen stehen grau oder als Hinweis beim Darüberfahren. Die Namen, unter denen Werte gespeichert sind, ändern sich durch das Fenster nicht. Zahlenfelder (`Core/NumberInput.cs`) übernehmen eine Zahl erst, wenn sie im erlaubten Bereich liegt; bis dahin gilt der alte Wert und die Eingabe ist rot. Das Feld des Spiels hob schon die erste Ziffer auf den Mindestwert an (aus „55“ wurde 600). Der Bereich steht beim Darüberfahren, Komma und Punkt gehen beide.
 
 **Testmodus:** keine Serververbindung. Im Reiter „Test“ lässt sich eine Testnachricht mit Login, Text und Rollen einspeisen; sie läuft wie eine Chatnachricht durch RICS. Antworten landen im Log (`[Twitch Companion] Chat ← …`). Die Kategorieprüfung und P4 gelten im Testmodus nicht.
 

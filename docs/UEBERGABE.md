@@ -7,7 +7,7 @@ Einstieg für eine neue Sitzung. Stand: 20.12.2026, Version 0.2.0; ergänzt am 2
 2. `docs/SPIELTEST.md`, bevor etwas im Spiel geprüft wird: Anleitung, automatischer Test, häufige Fehler.
 
 ## Laufende Arbeit: Branch `einstellungsmenue` (Stand 01.01.2027)
-Das Einstellungsfenster hat Reiter statt einer langen Seite (`SettingsWindow.cs`, Spec „Einstellungsfenster“). Gebaut und mit Unit-Tests geprüft, **im Spiel noch nicht angesehen und nicht installiert**. Spieltests nur auf Zuruf des Nutzers.
+Das Einstellungsfenster hat Reiter statt einer langen Seite (`SettingsWindow.cs`, Spec „Einstellungsfenster“). Mit Unit-Tests und im Testspiel geprüft (`ARCHITEKTUR.md`, „RimWorld-Stand“). Spieltests nur auf Zuruf des Nutzers.
 
 Gemergt (PR #90, #91) und installiert (`376a64a`, Rückweg `387c166`), im Stream noch nicht gelaufen: Wirkung und fünf Arten des Kriegsschreis, Befehle mit `$`, gemeinsame Jagd der Wilderer, Entführte von Hand zurückholen, drei eigene Ereignisse (Razzia, Komet, Rudel). Die Preisliste ist angepasst und gemergt.
 
