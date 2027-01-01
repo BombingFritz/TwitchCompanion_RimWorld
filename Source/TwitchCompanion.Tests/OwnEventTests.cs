@@ -76,6 +76,12 @@ namespace TwitchCompanion.RimWorld.Tests
         public void HoechstensDieHaelfteDerDrogen(int stock, int expected) => Assert.Equal(expected, PoliceRules.Cap(stock));
 
         [Theory]
+        [InlineData(73, 3, 25)]
+        [InlineData(1, 5, 1)]
+        [InlineData(10, 0, 10)]
+        public void AllePackenMitAn(int cap, int officers, int expected) => Assert.Equal(expected, PoliceRules.Share(cap, officers));
+
+        [Theory]
         [InlineData("Social", false, true)]
         [InlineData("Hard", false, true)]
         [InlineData("Social", true, false)] // Bier

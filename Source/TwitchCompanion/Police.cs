@@ -229,7 +229,7 @@ namespace TwitchCompanion.RimWorld
                 if (left <= 0) break;
                 Thing drug = drugs.OrderBy(t => t.Position.DistanceToSquared(p.Position)).FirstOrDefault(t => p.CanReserve(t) && p.CanReach(t, PathEndMode.ClosestTouch, Danger.Deadly));
                 if (drug == null) continue;
-                int count = Math.Min(left, Math.Min(drug.stackCount, MassUtility.CountToPickUpUntilOverEncumbered(p, drug)));
+                int count = Math.Min(Math.Min(left, PoliceRules.Share(_cap, standing.Count)), Math.Min(drug.stackCount, MassUtility.CountToPickUpUntilOverEncumbered(p, drug)));
                 if (count <= 0) continue;
                 Job job = JobMaker.MakeJob(JobDefOf.TakeInventory, drug);
                 job.count = count;

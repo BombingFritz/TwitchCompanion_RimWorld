@@ -92,6 +92,7 @@ namespace TwitchCompanion.RimWorld
             // Wilderer: mit dem, was sie tragen oder was in der Nähe liegt, gleich ganz hinaus.
             if (g.Motive == RaidMotive.Poach)
             {
+                foreach (Pawn p in standing) LetGo(p);
                 UpdateBag(g, standing);
                 ShareLoot(g, standing, GrabOnTheRun);
                 foreach (Pawn p in standing.Where(p => !p.InMentalState && p.CurJobDef != JobDefOf.Steal)) TakeLoot(g, p);
@@ -122,6 +123,7 @@ namespace TwitchCompanion.RimWorld
         {
             JobDef attack = dwarves ? JobDefOf.AttackMelee : JobDefOf.AttackStatic;
             Pawn current = p.CurJobDef == attack ? p.CurJob.targetA.Thing as Pawn : null;
+            if (current?.Faction != Faction.OfPlayer) current = null; // er schießt auf Wild, nicht auf die Kolonie (Spieltest, 01.01.2027)
             Pawn enemy = null;
             float best = float.MaxValue;
             foreach (Pawn c in colonists)
@@ -141,14 +143,16 @@ namespace TwitchCompanion.RimWorld
             }
             if (enemy == null)
             {
-                if (current != null) p.jobs.EndCurrentJob(JobCondition.InterruptForced); // zurückgewichen: in Ruhe lassen
+                // Zurückgewichen: in Ruhe lassen. Bei der Jagd ausdrücklich warten; am Kartenrand ginge er mit dem Grundauftrag sofort allein weg.
+                if (current != null && comrades != null) Linger(p);
+                else if (current != null) p.jobs.EndCurrentJob(JobCondition.InterruptForced);
                 return false;
             }
             if (enemy == current) return true;
             Job job = JobMaker.MakeJob(attack, enemy);
             job.expiryInterval = 300;
             if (!dwarves) job.endIfCantShootTargetFromCurPos = true;
-            Order(p, job);
+            if (comrades != null) OrderAndStay(p, job); else Order(p, job);
             return true;
         }
 
@@ -294,9 +298,9 @@ namespace TwitchCompanion.RimWorld
                 g.TargetTries++;
                 Job job = JobMaker.MakeJob(JobDefOf.Hunt, prey);
                 job.ignoreDesignations = true; // sonst verlangt das Spiel eine Jagdmarkierung des Spielers
-                Order(lead, job);
+                OrderAndStay(lead, job);
             }
-            foreach (Pawn p in hunters) if (p != lead) Assist(p, prey, standing);
+            foreach (Pawn p in hunters) if (p != lead && p.Spawned) Assist(p, prey, standing);
         }
 
         /// <summary>Mitschießen, aber nicht durch einen Kameraden hindurch; außer Schussweite näher heran.</summary>
@@ -311,7 +315,7 @@ namespace TwitchCompanion.RimWorld
                 Job shoot = JobMaker.MakeJob(JobDefOf.AttackStatic, prey);
                 shoot.expiryInterval = 300;
                 shoot.endIfCantShootTargetFromCurPos = true;
-                Order(p, shoot);
+                OrderAndStay(p, shoot);
                 return;
             }
             float range = verb.verbProps.range * 0.9f;
@@ -326,17 +330,35 @@ namespace TwitchCompanion.RimWorld
             Job job = JobMaker.MakeJob(JobDefOf.Goto, cell);
             job.locomotionUrgency = LocomotionUrgency.Jog;
             job.expiryInterval = 2000;
-            Order(p, job);
+            OrderAndStay(p, job);
         }
 
         /// <summary>Ohne eigenen Auftrag ginge er allein vom Feld.</summary>
         private static void Linger(Pawn p)
         {
             if (p.CurJobDef == JobDefOf.Wait) return;
+            Order(p, WaitHere());
+        }
+
+        private static Job WaitHere()
+        {
             Job job = JobMaker.MakeJob(JobDefOf.Wait);
             job.expiryInterval = 2000;
-            Order(p, job);
+            return job;
         }
+
+        /// <summary>
+        /// Auftrag geben und dahinter „hier warten“ einreihen. Endet der Auftrag zwischen zwei Prüfungen, etwa weil das Tier tot ist, gälte sonst
+        /// der Grundauftrag, und wer am Kartenrand steht, ist sofort allein weg (Spieltest, 01.01.2027). <see cref="LetGo"/> hebt es auf.
+        /// </summary>
+        private static void OrderAndStay(Pawn p, Job job)
+        {
+            LetGo(p);
+            Order(p, job);
+            p.jobs.jobQueue.EnqueueLast(WaitHere());
+        }
+
+        private static void LetGo(Pawn p) => p.jobs.ClearQueuedJobs();
 
         // ── Sammelpunkt und Abzug ──
 
@@ -383,6 +405,7 @@ namespace TwitchCompanion.RimWorld
             g.Target = null;
             ShareLoot(g, standing, float.MaxValue);
             Note("Wilderer brechen gemeinsam auf, " + g.Load.Count + " von " + standing.Count + " mit Beute.");
+            foreach (Pawn p in standing) LetGo(p);
             foreach (Pawn p in standing) if (!p.InMentalState && !TakeLoot(g, p)) p.jobs.EndCurrentJob(JobCondition.InterruptForced); // Grundauftrag: Karte verlassen
         }
 

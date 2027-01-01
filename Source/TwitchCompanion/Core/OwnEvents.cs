@@ -72,12 +72,15 @@ namespace TwitchCompanion.RimWorld.Core
     {
         public const int MinOfficers = 3, MaxOfficers = 5;
         /// <summary>So lange rollt der Wagen herein bzw. hinaus, sucht die Polizei höchstens und wartet der Wagen auf Nachzügler (Ticks).</summary>
-        public const int DriveTicks = 180, SearchTicks = 10000, LookAroundTicks = 2500, ReturnTicks = 5000;
+        public const int DriveTicks = 180, SearchTicks = 10000, LookAroundTicks = 2500, ReturnTicks = 7500;
 
         public static int Officers(int colonists) => Math.Max(MinOfficers, Math.Min(MaxOfficers, 2 + colonists / 4));
 
         /// <summary>Höchstens die Hälfte des Bestands, aufgerundet: schmerzt, ruiniert aber niemanden.</summary>
         public static int Cap(int stock) => stock <= 0 ? 0 : (stock + 1) / 2;
+
+        /// <summary>So viel nimmt jeder je Griff, damit alle mit anpacken und nicht einer allein sammelt.</summary>
+        public static int Share(int cap, int officers) => officers <= 0 ? cap : Math.Max(1, (cap + officers - 1) / officers);
 
         /// <summary>Genuss- und harte Drogen; nicht Arznei (Penoxycylin, Luciferium), nichts mit Alkohol.</summary>
         public static bool Seizes(string drugCategory, bool alcohol) => !alcohol && (drugCategory == "Social" || drugCategory == "Hard");

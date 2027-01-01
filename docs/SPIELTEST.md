@@ -148,9 +148,10 @@ Diese kosten am meisten Zeit, weil sie wie Fehler der Mod aussehen.
 ## Nicht abgedeckt
 - Laden eines Spielstands mit laufendem Wilderer- oder Raubzwerg-Trupp; nach dem Laden kennt die Mod ihn nicht mehr, er sollte dann einfach abziehen.
 - Früherer Abzug bei erschöpftem Vorkommen; Wilderer: Aufhören beim Rückzug, Schusswechsel auf Entfernung. Ablegen, Feuerschutz und Abzug nach Verlusten sind nur mit gestellten Szenen geprüft (01.01.2027), und zwar in der Fassung, in der jeder allein jagte.
-- Wilderer, gemeinsame Jagd (seit 01.01.2027): alles, auch Mitschießen, ein Träger, tollwütiges Tier, Beute zurückholen, einer fällt.
-- Eigene Ereignisse (seit 01.01.2027): Razzia mit und ohne Drogen, hinter Türen, angegriffen, Wagen zerstört, mitten im Einsatz gespeichert und geladen, Bild und Blaulicht; Komet mit Vorwarnung, Feuer und Erz; Rudel mit Abzug nach Stunden.
-- Entführte von Hand zurückholen und Sammlung beenden (Knöpfe in den Einstellungen), mit und ohne laufende Sammlung.
+- Wilderer, gemeinsame Jagd (seit 01.01.2027): in gestellten Szenen geprüft sind Mitschießen, höchstens ein Träger gleichzeitig, Träger fällt, Beute geklaut, Abzug mit Beute. **Offen:** die letzte Korrektur (nach jedem Jagdauftrag warten, damit am Kartenrand keiner allein geht) ist nur gebaut; die Jagdszenen müssen damit noch einmal laufen. Auch offen: tollwütiges Tier.
+- Wilderer, die ohne Beute verschwinden, und im Log „Trupp Poach: … NullReferenceException“: Endet ein Jagdauftrag am Kartenrand (Tier tot, Schießen abgebrochen), ging der Schütze sofort allein weg. Seit dem 01.01.2027 wartet er danach; im Spiel noch nachzuprüfen. Ein Trupp mit einer solchen Zeile ist immer ein Fehler.
+- Eigene Ereignisse (seit 01.01.2027): am 01.01.2027 in gestellten Szenen geprüft sind Razzia (mit und ohne Drogen, Türen, angegriffen, Wagen zerstört, mitten im Einsatz geladen, Blaulicht), Komet (Einschlag, Feuer, Erz) und Rudel (zwei Tiere, Abzug nach Stunden; bis zum Kartenrand brauchen sie im Schritt noch einige Stunden). **Offen:** große Rudel und der Start über eine echte Abstimmung.
+- Entführte von Hand zurückholen und Sammlung beenden: am 01.01.2027 mit und ohne laufende Sammlung geprüft, die Funktionen wurden direkt aufgerufen. **Offen:** das Anklicken der Knöpfe und die Rückzahlung schon gezahlter Beiträge.
 - Amerikaner: Laden mit laufendem Trupp, Abzug nach 16 Spielstunden, Geschütztürme, hinter ihnen zugemauertes Loch.
 - Tierschutz: zurückgelassenes Tier am Boden, wenn die Aktivisten entkommen sind.
 - Automatische Tests der übrigen Varianten, von Entführung und Lösegeld.
