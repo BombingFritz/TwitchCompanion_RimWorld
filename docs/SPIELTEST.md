@@ -47,8 +47,12 @@ Regeln dafür:
 1. **In deiner Kolonie verfolgen** (Testknopf, vorher speichern): Ist die gemeinsame Jagd spannend oder zu schwer zu stoppen? Die Beute liegt bis zum Abzug unbewacht am Kartenrand; holt ihr sie ins Lager, ist sie für die Wilderer verloren.
 2. **Schwere MP beim Dritten:** Lohnt sich ein Nahkampfangriff noch?
 
+### Offene Tests für den Nutzer, Einstellungsfenster
+1. **Findest du alles wieder**, und steht jede Einstellung dort, wo du sie suchst?
+2. **Reicht die Übersicht im Stream**, oder fehlt dort ein Knopf?
+
 ### Offene Tests für den Nutzer, Kriegsschrei (#68)
-1. **Stimmen durchhören** (Entwicklermodus, Figur auswählen, Mod-Einstellungen, Testknopf): Klingen Mann, Frau, Kind, Alte und Dicke verschieden genug, und ist es lustig?
+1. **Stimmen durchhören** (Entwicklermodus, Figur auswählen, Mod-Einstellungen, Reiter „Test“): Klingen Mann, Frau, Kind, Alte und Dicke verschieden genug, und ist es lustig?
 2. **Lautstärke im Stream:** neben Musik und deiner Stimme gut hörbar, ohne zu erschrecken? Regler in den Einstellungen.
 3. **Preis und Wartezeit** (50 Pfennig, 10 min je Zuschauer): zu oft oder zu selten?
 4. **Sind die fünf Schreiarten** verschieden und lustig genug? Einzelne lassen sich löschen, weitere einfach dazulegen.
@@ -85,7 +89,7 @@ powershell -ExecutionPolicy Bypass -File tools\spieltest\trupp-test.ps1 -Trupp R
 | `Get-EchteDaten`, `Compare-EchteDaten` | prüfen, dass echte Einstellungen und Spielstände unberührt bleiben |
 
 ## Von Hand
-- **Trupp schicken:** Mod-Einstellungen „Twitch Companion“, ganz unten, je Variante ein Knopf (nur im Entwickler- oder Testmodus).
+- **Trupp schicken:** Mod-Einstellungen „Twitch Companion“, Reiter „Test“, je Variante ein Knopf (nur im Entwickler- oder Testmodus).
 - **Begegnungen nachstellen:** Entwickler-Aktionen öffnen und im Suchfeld „teleport“ oder „kill“ eingeben. „T: Teleport“ nimmt eine Figur auf und setzt sie anderswo ab, auch nachdem man über den Brief zum Trupp gesprungen ist. Hinterherlaufen klappt nicht, der Trupp ist zu schnell weg.
 - Vorher prüfen, ob der Kolonist kämpfen darf; die Schnelltest-Kolonisten verweigern oft Gewalt.
 - **Auswerten:** speichern und den Stand lesen ist genauer als Bildschirmfotos. Ein Screenshot zeigt weder Auftrag noch Tasche.
@@ -108,6 +112,7 @@ Für Fälle, die der automatische Test nicht herbeiführt (Chemfuel hinter Wänd
 | **Trupp zu gründlich** | Raubzwerge bauten zu dritt 81 Felder ab (erste Fassung, nie ausgeliefert) | liegen gebliebene Stapel zählen | automatisch (höchstens 2 Felder je Zwerg) |
 | **Verweis auf Gelöschtes beim Speichern** | `Lord_… is referenced … but is not deep-saved` nach einem Auftragswechsel | Warnung im Log beim Speichern | automatisch |
 | **Statischer Zustand überlebt das Laden** | Lösegeld-Sammlung lief im geladenen Stand weiter | zwei Stände nacheinander laden, dann alte Befehle probieren | von Hand |
+| **Zahlenfeld des Spiels korrigiert beim Tippen** | aus „55“ wurde 15, 515, dann 600 | im Feld mit Mindestwert zweistellig tippen; eigenes Feld über `NumberInput` | von Hand |
 | **Zu früh abgemeldet** | kein Lösegeld, weil der Trupp beim Zugreifen schon vergessen war | Brief oder Umbenennung fehlt | von Hand |
 | **Fehler in jedem Bild** | Takt lief nach gescheitertem Start weiter | Log wächst sehr schnell | automatisch (Fehlerzeilen) |
 

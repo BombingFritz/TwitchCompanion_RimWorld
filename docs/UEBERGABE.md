@@ -6,10 +6,12 @@ Einstieg für eine neue Sitzung. Stand: 20.12.2026, Version 0.2.0; ergänzt am 2
 1. `AGENTS.md` (Regeln), dann `docs/specs/mod.md`, `docs/ARCHITEKTUR.md`, `docs/OFFEN.md`, `docs/BUGS.md`.
 2. `docs/SPIELTEST.md`, bevor etwas im Spiel geprüft wird: Anleitung, automatischer Test, häufige Fehler.
 
-## Laufende Arbeit: Branch `stream-rueckmeldung-30-12` (Stand 01.01.2027)
-Enthält den überarbeiteten Kriegsschrei vom 30.12. (Stand `70267dd`, installiert und im Stream vom 30.12.2026 gelaufen) und die Rückmeldungen danach: Wirkung und fünf Schreiarten, Feuerschutz und schwere MP der Wilderer, alle Befehle auch mit `$`. Die Rückmeldungen sind am 01.01.2027 im Testspiel geprüft (Ergebnis in `ARCHITEKTUR.md`) und auf dem Streaming-PC installiert (`387c166`); im Stream noch nicht gelaufen. Spieltests nur auf Zuruf des Nutzers. Die Preisliste (`RimWorld-Preisliste`) ist auf ihrem Branch `dollar-befehle` angepasst.
+## Laufende Arbeit: Branch `einstellungsmenue` (Stand 01.01.2027)
+Das Einstellungsfenster hat Reiter statt einer langen Seite (`SettingsWindow.cs`, Spec „Einstellungsfenster“). Mit Unit-Tests und im Testspiel geprüft (`ARCHITEKTUR.md`, „RimWorld-Stand“) und installiert (`14bf6d6`, Rückweg `376a64a`). Spieltests nur auf Zuruf des Nutzers.
 
-Darauf aufbauend der Branch `wilderer-gemeinsam` (01.01.2027): Wilderer jagen zusammen, höchstens einer sammelt; Entführte lassen sich in den Einstellungen von Hand zurückholen; drei eigene Ereignisse für die Abstimmung (Polizei-Razzia, flammender Komet, mordlustiges Rudel). Alles am 01.01.2027 in gestellten Szenen geprüft und **installiert** (`376a64a`); offene Fälle stehen in `docs/SPIELTEST.md`. Rückweg: `387c166`. Erst nach dem Merge von `stream-rueckmeldung-30-12` als eigener PR.
+Gemergt (PR #90, #91) und installiert, im Stream noch nicht gelaufen: Wirkung und fünf Arten des Kriegsschreis, Befehle mit `$`, gemeinsame Jagd der Wilderer, Entführte von Hand zurückholen, drei eigene Ereignisse (Razzia, Komet, Rudel). Die Preisliste ist angepasst und gemergt.
+
+Reihenfolge des Nutzers (01.01.2027): Handtests, Stream und Release, Einstellungsfenster, danach Pawn umbauen (#65) in einer neuen Diskussion. Den Zeitpunkt des Releases entscheidet der Nutzer; Vorschlag: 0.3.0 nach dem nächsten Stream.
 
 Einladung im Chat bei Raid und Kaninchen (PR #87) ist gemergt und installiert.
 Kriegsschrei (#68, PR #86) und #81 (PR #85) sind gemergt und auf dem Streaming-PC installiert; Beobachtung im Stream steht aus.

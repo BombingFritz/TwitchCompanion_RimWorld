@@ -11,7 +11,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 ### Neu und geändert (Nutzer 01.01.2027)
 - **Drei eigene Ereignisse für die Erzähler-Abstimmung:** Bei der **Polizei-Razzia** kommen Beamte mit Einsatzwagen und Blaulicht und beschlagnahmen Drogen; sie kämpfen nur, wenn ihr sie angreift. Der **flammende Komet** schlägt mit Vorwarnung im Freien ein, legt Feuer und lässt Erz zurück. Das **mordlustige Rudel** hat zufällige Stärke und zieht nach 6 bis 10 Spielstunden ab.
 - **Wilderer jagen zusammen:** Alle schießen auf dasselbe Tier, einer trägt es an den Kartenrand, die übrigen nehmen sich schon das nächste vor. Hat jeder eines, ziehen sie gemeinsam ab. Vorher jagte jeder allein, was bei wehrhaftem Wild schiefging.
-- **Entführte von Hand zurückholen:** Klemmt `$lösegeld`, steht der Kolonist in den Mod-Einstellungen unter „Twitch-Raids“ mit Knöpfen zum Zurückholen und zum Beenden der Sammlung.
+- **Entführte von Hand zurückholen:** Klemmt `$lösegeld`, steht der Kolonist in den Mod-Einstellungen unter „Übersicht“ mit Knöpfen zum Zurückholen und zum Beenden der Sammlung.
+- **Einstellungen mit Reitern** statt einer langen Seite: Übersicht, Raids, Abstimmung, Käufe, Laden & Chat, Karma & Kartei. Warnungen stehen gesammelt ganz oben in der Übersicht, dort sind auch die Knöpfe für den Notfall. Alle Testknöpfe liegen in einem eigenen Reiter, den nur der Entwickler- oder Testmodus zeigt. Gespeicherte Werte bleiben erhalten. Zahlenfelder ändern die Eingabe beim Tippen nicht mehr: Eine unerlaubte Zahl wird rot, bis dahin gilt der alte Wert.
 ### Geändert (Kriegsschrei, Nutzer 30.12.2026, #68)
 - Der Schrei klingt höher, schneller und comichafter. Männer haben eine tiefe Stimme, Frauen, Kinder und Kaninchen eine eigene hohe.
 - Leiser: Der Regler steht ab Werk auf 25 % und geht bis 100 %. Wartezeit je Zuschauer 10 statt 5 min.
